@@ -8,3 +8,8 @@ out/
 .DS_Store
 *.tsbuildinfo
 coverage/
+.open-next/
+.wrangler/
+worker-dry-run/
+.dev.vars
+*.log
