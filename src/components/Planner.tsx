@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight,ArrowUpRight,Banknote,BriefcaseBusiness,CalendarClock,CalendarDays,CarFront,Check,ChevronDown,ChevronRight,Clock3,Coffee,Compass,ExternalLink,House,Hotel,Info,LoaderCircle,MapPin,Menu,Minus,Navigation,Plus,RefreshCw,Search,ShieldAlert,ShoppingBasket,Sparkles,Store,TrainFront,Truck,Users,Wallet,X} from 'lucide-react';
 import type {GeocodeResult,Place,Rental,RouteResult,TravelMode} from '@/lib/types';
 import {addDays,currency,haversine,shortDate} from '@/lib/planning';
@@ -8,7 +8,7 @@ import LocationSearch from './LocationSearch';
 import LiveMap from './LiveMap';
 import GoogleMap from './GoogleMap';
 
-type Plan={city:GeocodeResult;office:GeocodeResult;salary:number;startDate:string;arrival:string;household:Household};
+type Plan={city:GeocodeResult;office:GeocodeResult;origin?:GeocodeResult;salary:number;startDate:string;arrival:string;household:Household};
 type Advice={mode:'ai'|'rules';summary:string;insights:string[];questions:string[];notice?:string};
 const TODAY=new Date().toISOString().slice(0,10);
 const GOOGLE=process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY||'';
@@ -26,8 +26,10 @@ function Counter({label,value,min,max,onChange,foot}:{label:string;value:number;
 function Trust({children}:{children:React.ReactNode}){return <span className="trust"><Info size={13}/>{children}</span>}
 function MoneyRow({name,value,sub}:{name:string;value:number;sub?:string}){return <div className="money-row"><span>{name}{sub&&<small>{sub}</small>}</span><strong>{fmt(value)}</strong></div>}
 export default function Planner(){
- const [draft,setDraft]=useState({city:'',office:'',salary:'90000',start:addDays(TODAY,35)});
- const [where,setWhere]=useState<GeocodeResult|null>(null),[work,setWork]=useState<GeocodeResult|null>(null);
+ const [draft,setDraft]=useState({origin:'',city:'',office:'',salary:'90000',start:addDays(TODAY,35)});
+ const [where,setWhere]=useState<GeocodeResult|null>(null),[work,setWork]=useState<GeocodeResult|null>(null),[from,setFrom]=useState<GeocodeResult|null>(null);
+ const [locating,setLocating]=useState(false),[originMessage,setOriginMessage]=useState('');
+ const originRevision=useRef(0);
  const [household,setHousehold]=useState<Household>({adults:1,children:0});
  const [plan,setPlan]=useState<Plan|null>(null),[editing,setEditing]=useState(false),[creating,setCreating]=useState(false),[error,setError]=useState('');
  const [rentals,setRentals]=useState<Rental[]>([]),[manual,setManual]=useState<Rental[]>([]),[selectedId,setSelectedId]=useState('');
@@ -73,14 +75,36 @@ export default function Planner(){
  useEffect(()=>{if(!nearbyCenter)return;let ignore=false;setPoiBusy(true);setLocalError('');dataJson<{results:Place[]}>(`/api/places?lat=${nearbyCenter.lat}&lon=${nearbyCenter.lon}&kind=${poiKind}&radius=3500`).then(d=>{if(!ignore)setPois(d.results||[])}).catch(e=>{if(!ignore){setPois([]);setLocalError(e instanceof Error?e.message:'Nearby locations unavailable')}}).finally(()=>{if(!ignore)setPoiBusy(false)});return()=>{ignore=true}},[nearbyCenter?.lat,nearbyCenter?.lon,poiKind]);
  useEffect(()=>{setRoute(null);setAi(null)},[selectedId,mode,plan?.city.lat]);
  const geocode=async(label:string,selection:GeocodeResult|null)=>selection?.label===label?selection:(await dataJson<{result:GeocodeResult}>(`/api/geocode?q=${encodeURIComponent(label)}`)).result;
+ const detectOrigin=()=>{
+  setOriginMessage('');
+  if(typeof window==='undefined'||!window.isSecureContext||!navigator.geolocation){setOriginMessage('Location access is unavailable here. Enter your departure city manually.');return}
+  const revision=originRevision.current;
+  setLocating(true);
+  navigator.geolocation.getCurrentPosition(async pos=>{
+   try{
+    const r=await fetch('/api/reverse-city',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({lat:pos.coords.latitude,lon:pos.coords.longitude})});
+    const data=await r.json() as {result?:GeocodeResult;error?:string};
+    if(!r.ok||!data.result)throw Error(data.error||'Unable to identify your city.');
+    if(originRevision.current!==revision)return;
+    setDraft(s=>({...s,origin:data.result!.label}));
+    setFrom(data.result);
+    setOriginMessage('Suggested departure city found. You can edit it if your flight departs elsewhere.');
+   }catch(e){
+    if(originRevision.current===revision)setOriginMessage((e instanceof Error?e.message:'City lookup unavailable')+' Enter your city manually.');
+   }finally{setLocating(false)}
+  },err=>{
+   setLocating(false);
+   setOriginMessage(err.code===err.PERMISSION_DENIED?'Location permission declined. Enter your departure city manually.':'Device location unavailable. Enter your departure city manually.');
+  },{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
+ };
  const submit=async(e:React.FormEvent)=>{
   e.preventDefault();setError('');if(!draft.city.trim()||!draft.office.trim()){setError('Enter the destination city and workplace address.');return}
   const salary=Number(draft.salary);if(!Number.isFinite(salary)||salary<15000||salary>2_000_000){setError('Enter a valid annual gross salary.');return}
   if(!freshDate(draft.start)){setError('Choose a valid job start date.');return}
   setCreating(true);
-  try{const [c,o]=await Promise.all([geocode(draft.city,where),geocode(draft.office,work)]);
+  try{const [c,o,origin]=await Promise.all([geocode(draft.city,where),geocode(draft.office,work),draft.origin.trim()?geocode(draft.origin,from):Promise.resolve(undefined)]);
    if(haversine(c,o)>135){setError('Your workplace appears far from your chosen city. Please check the two locations.');return}
-   const next={city:c,office:o,salary,startDate:draft.start,arrival:recommendArrival(draft.start),household};
+   const next={city:c,office:o,origin,salary,startDate:draft.start,arrival:recommendArrival(draft.start),household};
    setPlan(next);setEditing(false);setSelectedId('');setRentals([]);setRentState('idle');setArrivalOverride('');setLeaseOverride('');setAi(null);setPois([]);
    setTimeout(()=>jump('overview'),80);
   }catch(e){setError(e instanceof Error?e.message:'Location verification failed')}
@@ -105,17 +129,22 @@ export default function Planner(){
   finally{setAiBusy(false)}
  };
  return <div className="app-frame">
-  <header className="app-header"><div className="header-inner"><a href="#top" className="brand"><span className="brand-mark"><Navigation size={21} fill="currentColor"/></span>mova<span className="brand-dot">.</span><span className="brand-beta">BETA</span></a><div className="header-right"><span className="head-note"><span className="pulse"/> Your move, figured out</span>{plan&&<button type="button" className="header-edit" onClick={()=>{setDraft({city:plan.city.label,office:plan.office.label,salary:String(plan.salary),start:plan.startDate});setWhere(plan.city);setWork(plan.office);setHousehold(plan.household);setEditing(true);jump('top')}}>Edit plan <ChevronRight size={15}/></button>}</div></div></header>
+  <header className="app-header"><div className="header-inner"><a href="#top" className="brand"><span className="brand-mark"><Navigation size={21} fill="currentColor"/></span>mova<span className="brand-dot">.</span><span className="brand-beta">BETA</span></a><div className="header-right"><span className="head-note"><span className="pulse"/> Your move, figured out</span>{plan&&<button type="button" className="header-edit" onClick={()=>{setDraft({origin:plan.origin?.label||'',city:plan.city.label,office:plan.office.label,salary:String(plan.salary),start:plan.startDate});setFrom(plan.origin||null);setOriginMessage('');setWhere(plan.city);setWork(plan.office);setHousehold(plan.household);setEditing(true);jump('top')}}>Edit plan <ChevronRight size={15}/></button>}</div></div></header>
   <main id="top" className="main">
    {!showPlanning? <><div className="onboard-top"><div className="intro-badge"><Sparkles size={15}/> The smarter way to land somewhere new</div><h1>New job. New city.<br/><span>Everything, sorted.</span></h1><p>One simple plan for where to live, how to get there, what it costs, and how to feel at home.</p></div>
     <div className="onboard-grid"><form className="onboard-card" onSubmit={submit}><div className="form-head"><div><Eyebrow>YOUR MOVE PROFILE</Eyebrow><h2>Tell us the basics.</h2></div><span className="quick">~60 sec</span></div>
-     <div className="form-group"><LocationSearch label="Where are you moving?" value={draft.city} onChange={v=>{setDraft(s=>({...s,city:v}));setWhere(null)}} onSelect={setWhere} selected={where} kind="city" placeholder="Search a city, e.g. Phoenix, Arizona"/><LocationSearch label="Where will you work?" value={draft.office} onChange={v=>{setDraft(s=>({...s,office:v}));setWork(null)}} onSelect={setWork} selected={work} placeholder="Company address, office or landmark"/></div>
+     <div className="form-group">
+      <div><LocationSearch label="Where are you moving from? (optional)" value={draft.origin} onChange={v=>{originRevision.current+=1;setDraft(s=>({...s,origin:v}));setFrom(null);setOriginMessage('')}} onSelect={setFrom} selected={from} kind="city" placeholder="Current city, e.g. Boston, Massachusetts"/>
+       <div className="origin-controls"><button type="button" className="location-action" disabled={locating} onClick={detectOrigin}>{locating?<LoaderCircle size={15} className="spin"/>:<Navigation size={15}/>} {locating?'Finding your city…':'Use my current location'}</button><span>City only · optional · editable</span></div>
+       {originMessage&&<p className="origin-message" role="status">{originMessage}</p>}
+      </div>
+      <LocationSearch label="Where are you moving to?" value={draft.city} onChange={v=>{setDraft(s=>({...s,city:v}));setWhere(null)}} onSelect={setWhere} selected={where} kind="city" placeholder="Search a city, e.g. Phoenix, Arizona"/><LocationSearch label="Where will you work?" value={draft.office} onChange={v=>{setDraft(s=>({...s,office:v}));setWork(null)}} onSelect={setWork} selected={work} placeholder="Company address, office or landmark"/></div>
      <div className="form-duo"><label className="normal-field">Annual gross salary <span>USD</span><div className="input-shell"><Banknote size={19}/><input inputMode="numeric" type="number" min="15000" max="2000000" value={draft.salary} onChange={e=>setDraft(s=>({...s,salary:e.target.value}))}/></div></label><label className="normal-field">First day at work<div className="input-shell"><CalendarDays size={18}/><input type="date" value={draft.start} onChange={e=>setDraft(s=>({...s,start:e.target.value}))}/></div></label></div>
      <div className="party-panel"><div><strong>Who’s making the move?</strong><p>We’ll adjust room needs, groceries and short-stay costs.</p></div><div className="party-two"><Counter label="Adults" value={household.adults} min={1} max={10} onChange={v=>setHousehold(s=>({...s,adults:v}))}/><Counter label="Children" value={household.children} min={0} max={10} onChange={v=>setHousehold(s=>({...s,children:v}))}/></div></div>
      {error&&<div className="form-error">{error}</div>}<button className="primary-btn form-submit" disabled={creating}>{creating?<><LoaderCircle size={18} className="spin"/> Building your plan…</>:<>Build my move plan <ArrowRight size={19}/></>}</button><p className="privacy-foot"><Check size={15}/> No account needed. Inputs stay on this device unless you use live search or AI features.</p>
     </form><aside className="onboard-preview"><div className="preview-orb preview-orb-one"/><div className="preview-orb preview-orb-two"/><div className="preview-top"><span className="preview-pin"><MapPin size={17}/></span> YOUR PERSONAL MOVE PLAN</div><div className="preview-card first"><div className="preview-slim"><span className="preview-dot"/> HOME MATCH</div><strong>Know where you’ll fit.</strong><span>Real rentals + commute + affordability</span></div><div className="preview-card second"><div className="preview-slim"><span className="preview-dot green"/> LANDING PLAN</div><strong>Bridge the in-between.</strong><span>Temporary stays, storage, move-in gaps</span></div><div className="preview-card third"><div className="preview-slim"><span className="preview-dot violet"/> LIFE IN YOUR NEW CITY</div><strong>Feel local, faster.</strong><span>Groceries, gyms, cafés, community</span></div><div className="preview-bottom">Less tab switching. More living. <Sparkles size={18}/></div></aside></div>
    </>:<>
-    <section id="overview" className="plan-hero"><div className="plan-hero-text"><div className="hero-kicker"><Sparkles size={15}/> YOUR RELOCATION PLAYBOOK</div><h1>Let’s get you settled<br/>in <span>{cityName}.</span></h1><p>{groupSize(plan!.household)} {groupSize(plan!.household)===1?'person':'people'} moving · Work starts {shortDate(plan!.startDate)} · {plan!.office.label}</p><div className="hero-buttons"><button onClick={()=>jump('housing')} className="white-btn">Explore homes <ArrowRight size={17}/></button><button onClick={()=>jump('ai')} className="ghost-btn"><Sparkles size={17}/> Ask Mova AI</button></div></div><div className="plan-hero-graphic"><div className="graphic-marker"><MapPin size={25}/></div><span className="graphic-orbit orbit-a"/><span className="graphic-orbit orbit-b"/><div className="graphic-label"><span className="pulse"/> Your next chapter</div></div></section>
+    <section id="overview" className="plan-hero"><div className="plan-hero-text"><div className="hero-kicker"><Sparkles size={15}/> YOUR RELOCATION PLAYBOOK</div><h1>Let’s get you settled<br/>in <span>{cityName}.</span></h1><p>{groupSize(plan!.household)} {groupSize(plan!.household)===1?'person':'people'} moving{plan!.origin?` from ${plan!.origin.city||plan!.origin.label.split(',')[0]}`:''} · Work starts {shortDate(plan!.startDate)} · {plan!.office.label}</p><div className="hero-buttons"><button onClick={()=>jump('housing')} className="white-btn">Explore homes <ArrowRight size={17}/></button><button onClick={()=>jump('ai')} className="ghost-btn"><Sparkles size={17}/> Ask Mova AI</button></div></div><div className="plan-hero-graphic"><div className="graphic-marker"><MapPin size={25}/></div><span className="graphic-orbit orbit-a"/><span className="graphic-orbit orbit-b"/><div className="graphic-label"><span className="pulse"/> Your next chapter</div></div></section>
     <div className="metrics-row"><div className="metric"><span>Rent to explore</span><strong>{fmt(guidance.low)}–{fmt(guidance.high)}</strong><small>Based on estimated single-income pay</small></div><div className="metric"><span>Suggested bedrooms</span><strong>{guidance.beds}+ bed</strong><small>{groupSize(plan!.household)} people · adjustable in search</small></div><div className="metric"><span>Landing gap scenario</span><strong>{landing?.nights||0} {landing?.nights===1?'night':'nights'}</strong><small>{landing?.basis==='first-of-month-scenario'?'Next 1st of month (what-if)':'Based on selected move-in date'}</small></div><div className="metric"><span>Estimated net income</span><strong>{fmt(guidance.net)}<em>/mo</em></strong><small>Federal/FICA model, not payroll</small></div></div>
     <section className="section" id="landing"><SectionTitle n="01 / YOUR ARRIVAL" title="Land smoothly. Not expensively." description="See what happens between arriving and getting your keys. We won’t assume every city only leases on the 1st." action={<span className="small-pill"><CalendarClock size={14}/> Date-aware</span>}/>
       <div className="landing-layout"><div className="card landing-primary"><div className="timeline"><div className="timeline-stop"><div className="timeline-icon"><Navigation size={18}/></div><div><span>You arrive</span><strong>{shortDate(arrival)}</strong></div></div><div className="timeline-track"><div className="timeline-track-text">{landing?.nights||0} night gap</div></div><div className="timeline-stop"><div className="timeline-icon key-icon"><House size={18}/></div><div><span>Target lease start</span><strong>{shortDate(landing?.date||'')}</strong></div></div></div>
