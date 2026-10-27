@@ -36,3 +36,26 @@
 .work-options svg{flex:none}
 .work-remote-note{padding:11px 13px;margin:0;border-radius:12px;background:#f2f8f4;color:#52685b;font-size:12px;line-height:1.5}
 @media(max-width:540px){.work-options{grid-template-columns:1fr}.work-options label{min-height:44px}}
+
+/* MOVA-70: truthful, accessible feedback only during actual location verification. */
+.onboard-card{position:relative}
+.plan-build-overlay{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:25px;background:rgba(249,253,249,.97);backdrop-filter:blur(6px);border-radius:23px;text-align:center}
+.plan-build-body{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.plan-build-graphic{width:220px;height:160px;position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:15px}
+.plan-build-orbit{position:absolute;border:2px solid #cfe7dc;border-radius:50%;opacity:.7;animation:plan-build-breathe 2.2s ease-in-out infinite}
+.plan-build-orbit.orbit-one{inset:20px 40px}.plan-build-orbit.orbit-two{inset:1px 14px;animation-delay:.35s;opacity:.35}
+.plan-build-pin{position:absolute;width:55px;height:55px;border-radius:17px;display:grid;place-items:center;box-shadow:0 9px 24px rgba(15,71,53,.12);z-index:1}
+.plan-build-pin.origin-pin{left:24px;top:52px;background:#eefaf2;color:#156d55}
+.plan-build-pin.destination-pin{right:24px;top:52px;background:#165e4b;color:white;animation:plan-build-float 2.2s ease-in-out infinite}
+.plan-build-dash{width:96px;position:absolute;top:80px;border-top:3px dashed #39a97b;opacity:.8}
+.plan-build-caption{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;letter-spacing:1px;font-weight:900;color:#238f69;margin-bottom:10px}
+.plan-build-body h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:24px;letter-spacing:-.9px;line-height:1.2;color:#1a3d31;margin:0 0 11px}
+.plan-build-body p{font-size:13px;line-height:1.65;max-width:300px;color:#5d7468;margin:0}
+.plan-build-body small{font-size:10px;color:#71877c;max-width:300px;line-height:1.5;margin-top:17px}
+.plan-build-indicator{display:flex;gap:7px;justify-content:center;margin-top:18px}
+.plan-build-indicator span{width:8px;height:8px;background:#288c6b;border-radius:99px;animation:plan-build-breathe 1.35s ease-in-out infinite}
+.plan-build-indicator span:nth-child(2){animation-delay:.2s}.plan-build-indicator span:nth-child(3){animation-delay:.4s}
+@keyframes plan-build-breathe{0%,100%{transform:scale(.85);opacity:.35}50%{transform:scale(1.12);opacity:1}}
+@keyframes plan-build-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media(max-width:600px){.plan-build-overlay{padding:14px}.plan-build-graphic{transform:scale(.8);margin-bottom:0}.plan-build-body h3{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.plan-build-orbit,.plan-build-pin.destination-pin,.plan-build-indicator span{animation:none!important;transform:none;opacity:1}.plan-build-overlay{backdrop-filter:none}}
