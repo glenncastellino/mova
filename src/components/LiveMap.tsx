@@ -16,7 +16,7 @@ export default function LiveMap({center,office,rentals,places,selected,onSelect}
     import("maplibre-gl").then(ml=>{
       if(cancelled||!root.current)return;
       try{
-        const m=new ml.Map({container:root.current,style:"https://tiles.openfreemap.org/styles/liberty",center:[center.lon,center.lat],zoom:11.3,attributionControl:true});
+        const m=new ml.Map({container:root.current,style:"https://tiles.openfreemap.org/styles/liberty",center:[center.lon,center.lat],zoom:11.3});
         m.addControl(new ml.NavigationControl({showCompass:false}),"top-right");
         m.on("load",()=>setReady(true));m.on("error",(e)=>{const msg=e.error?.message||"";if(/fetch|network|failed/i.test(msg))setError("Map tiles could not load. Check your connection.")});
         map.current=m;
