@@ -4,7 +4,7 @@ export type WorkMode='remote'|'workplace';
 export function effectiveWorkMode(plan?:{workMode?:WorkMode}|null):WorkMode{
  return plan?.workMode==='remote'?'remote':'workplace';
 }
-export function workLocation(plan:{city:Coord;office?:Coord;workMode?:WorkMode}):Coord{
+export function workLocation<T extends Coord>(plan:{city:T;office?:T;workMode?:WorkMode}):T{
  return effectiveWorkMode(plan)==='workplace'&&plan.office?plan.office:plan.city;
 }
 /** For remote users the rent ranking considers affordability only, not distance to an office. */
