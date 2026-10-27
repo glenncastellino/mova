@@ -25,3 +25,14 @@
 .location-action:focus-visible{outline:3px solid #34a183;outline-offset:3px;border-radius:3px}
 .location-action:disabled{opacity:.65;cursor:wait}
 .origin-message{font-size:12px;color:#536761;margin:4px 0 0;line-height:1.5}
+
+/* MOVA-69: explicit work mode, with accessible radio controls and no remote commute UI. */
+.work-arrangement-title{font-size:12px;font-weight:800;color:#435052;margin-bottom:10px}
+.work-options{display:grid;grid-template-columns:1fr 1.35fr;gap:9px;margin-bottom:11px}
+.work-options label{display:flex;align-items:center;gap:8px;min-width:0;padding:12px 10px;border:1px solid #dce3df;border-radius:12px;font-size:12px;font-weight:750;color:#44554f;cursor:pointer}
+.work-options label.selected{background:#effaf5;border-color:#2b9975;color:#12614d}
+.work-options label:focus-within{outline:3px solid #34a183;outline-offset:2px}
+.work-options input{accent-color:#16876a;flex:none}
+.work-options svg{flex:none}
+.work-remote-note{padding:11px 13px;margin:0;border-radius:12px;background:#f2f8f4;color:#52685b;font-size:12px;line-height:1.5}
+@media(max-width:540px){.work-options{grid-template-columns:1fr}.work-options label{min-height:44px}}
