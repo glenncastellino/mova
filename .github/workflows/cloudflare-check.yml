@@ -32,3 +32,38 @@ jobs:
         run: npm run build:worker
       - name: Validate Worker bundle without deploying
         run: npx wrangler deploy --dry-run --outdir ./worker-dry-run
+      - name: Smoke-test actual Worker response
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler dev --ip 127.0.0.1 --port 8787 > /tmp/mova-worker.log 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+
+          response_ok=0
+          for attempt in $(seq 1 40); do
+            if curl --silent --fail --max-time 3 http://127.0.0.1:8787/ --output /tmp/mova-home.html; then
+              response_ok=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$response_ok" -ne 1 ]; then
+            echo "Worker failed to serve the homepage"
+            cat /tmp/mova-worker.log
+            exit 1
+          fi
+
+          if ! grep -qi "mova" /tmp/mova-home.html; then
+            echo "Homepage did not render Mova"
+            head -c 800 /tmp/mova-home.html
+            cat /tmp/mova-worker.log
+            exit 1
+          fi
+
+          # 2-character query does not call an external geocoding provider.
+          curl --silent --show-error --fail --max-time 10 \
+            "http://127.0.0.1:8787/api/autocomplete?q=ab" \
+            | grep -q '"results"'
+          echo "Mova homepage and API endpoint responded successfully."
