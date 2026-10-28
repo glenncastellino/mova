@@ -1,0 +1,46 @@
+name: Tag approved MOVA release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Approved Semantic Version, e.g. 0.4.0. Must equal package.json."
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  release:
+    name: Create immutable release tag for an approved main commit
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify version and previous tag
+        env:
+          APPROVED_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$APPROVED_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release version"; exit 1; }
+          actual=$(node -p "require('./package.json').version")
+          [[ "$APPROVED_VERSION" == "$actual" ]] || { echo "package.json version does not match requested release"; exit 1; }
+          if git ls-remote --tags origin "refs/tags/v$APPROVED_VERSION" | grep -q "refs/tags/"; then
+            echo "Release tag already exists"
+            exit 1
+          fi
+          grep -q "## v$APPROVED_VERSION" CHANGELOG.md
+      - name: Tag and publish release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$APPROVED_VERSION" -m "MOVA approved release v$APPROVED_VERSION"
+          git push origin "v$APPROVED_VERSION"
+          gh release create "v$APPROVED_VERSION" --target "$GITHUB_SHA" --title "MOVA v$APPROVED_VERSION" --notes "Approved release for Git commit $GITHUB_SHA. See CHANGELOG.md for features, evidence and known limitations. Deployment/UAT acceptance is separately recorded in MOVA Jira."
