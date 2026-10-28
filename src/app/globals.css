@@ -105,3 +105,15 @@
 .ai-evidence-row{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:5px;border-bottom:1px dashed #e6efe9;padding:9px 0}
 .ai-evidence-row span{font-size:12px;color:#294c3d}.ai-evidence-row small{font-size:10px;color:#617e70}
 .ai-evidence p{font-size:11px;color:#5c7767;line-height:1.5}
+
+/* MOVA-74: the root landing page remains accessible even when a saved plan exists. */
+.resume-plan-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#eaf7f0;border:1px solid #acd9c5;border-radius:16px;padding:16px 20px;margin:0 0 20px}
+.resume-plan-banner>div{display:flex;flex-direction:column;gap:5px;flex:1;min-width:210px}
+.resume-plan-banner strong{color:#164b36;font-size:14px}
+.resume-plan-banner span{font-size:12px;color:#536c5d;line-height:1.45}
+.resume-plan-banner button{white-space:nowrap;min-height:44px}
+@media(max-width:600px){.resume-plan-banner{align-items:stretch}.resume-plan-banner button{width:100%;justify-content:center}}
+/* MOVA-70: animation is visible from the submit button anywhere on the page. */
+.plan-build-overlay{position:fixed;inset:0;z-index:120;border-radius:0;padding:24px;background:rgba(248,253,249,.97)}
+.plan-build-body{margin:auto;max-width:420px}
+@media(prefers-reduced-motion:reduce){.plan-build-overlay{backdrop-filter:none}}
