@@ -39,7 +39,7 @@ export default function Planner(){
  const [rentals,setRentals]=useState<Rental[]>([]),[manual,setManual]=useState<Rental[]>([]),[selectedId,setSelectedId]=useState('');
  const [rentState,setRentState]=useState<'idle'|'loading'|'live'|'missing'|'error'>('idle'),[rentError,setRentError]=useState('');
  const [poiKind,setPoiKind]=useState('grocery'),[pois,setPois]=useState<Place[]>([]),[stayPlaces,setStayPlaces]=useState<Place[]>([]),[storagePlaces,setStoragePlaces]=useState<Place[]>([]),[poiBusy,setPoiBusy]=useState(false),[localError,setLocalError]=useState('');
- const [rentFilters,setRentFilters]=useState('smart'),[mode,setMode]=useState<TravelMode>('DRIVE'),[mapProvider,setMapProvider]=useState<'open'|'google'>('open');
+ const [rentFilters,setRentFilters]=useState('smart'),[mode,setMode]=useState<TravelMode>('DRIVE'),[mapProvider,setMapProvider]=useState<'open'|'google'>(GOOGLE?'google':'open');
  const [route,setRoute]=useState<RouteResult|null>(null),[routeBusy,setRouteBusy]=useState(false);
  const [leaseScenario,setLeaseScenario]=useState<'first-of-month'|'immediate'>('first-of-month'),[leaseOverride,setLeaseOverride]=useState(''),[arrivalOverride,setArrivalOverride]=useState('');
  const [nightRate,setNightRate]=useState(135),[storage,setStorage]=useState(false),[storageRate,setStorageRate]=useState(125);
