@@ -11,9 +11,10 @@ type Reply={configured:boolean;fares:Fare[];notice:string;source:string};
 const usd=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
 function FlightSearchLink({from,to,date,adults}:{from:string;to:string;date:string;adults:number}){
  const query='Flights from '+from+' to '+to+' on '+date+' for '+adults+' adult'+(adults===1?'':'s');
- // Natural-language Google Flights search is a discovery link, NOT a preserved booking quote.
- const href='https://www.google.com/travel/flights?q='+encodeURIComponent(query);
- return <a href={href} target="_blank" rel="noopener noreferrer" className="outline-btn">Compare live flights <ArrowUpRight size={15}/></a>;
+ // The search URL is a documented Google Search query, not an unsupported Google Flights deep-link format.
+ // The traveler opens flight results for the route/date and confirms details with the provider.
+ const href='https://www.google.com/search?q='+encodeURIComponent(query);
+ return <a href={href} target="_blank" rel="noopener noreferrer" className="outline-btn">Search flights for this date <ArrowUpRight size={15}/></a>;
 }
 export default function FlightPlanner({origin,destination,arrival,adults,children,onBudget,initialBudget}:{origin?:GeocodeResult|null;destination:GeocodeResult;arrival:string;adults:number;children:number;onBudget:(amount:number|null)=>void;initialBudget?:number|null}){
  const availableFrom=useMemo(()=>nearbyAirports(origin,7),[origin?.lat,origin?.lon]);
