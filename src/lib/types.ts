@@ -1,5 +1,5 @@
 export type Coord = {lat: number; lon: number};
-export type GeocodeResult = Coord & {label: string; city?:string; region?:string; regionCode?:string; country?:string};
+export type GeocodeResult = Coord & {label: string; city?:string; region?:string; regionCode?:string; country?:string;placeId?:string};
 export type Rental = Coord & {
   id: string; address:string; price:number; bedrooms:number|null; bathrooms:number|null;
   sqft:number|null; source:"RentCast"|"Your listing"; status:string; lastSeen?:string;

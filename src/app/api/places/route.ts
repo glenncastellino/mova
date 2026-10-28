@@ -21,6 +21,22 @@ export async function GET(req:NextRequest){
   if(!FILTERS[kind])return fail("Invalid nearby-place category.");
   if(!p.has("lat")||!p.has("lon")||!isCoordinate(lat,lon))return fail("Valid coordinates required.");
   const radius=Math.round(safeNumber(p.get("radius"),300,10000,1700));
+  const googleTypes:Record<string,string[]>={grocery:['supermarket','grocery_store'],cafe:['cafe','restaurant'],gym:['gym'],pharmacy:['pharmacy'],parks:['park'],social:['community_center','library'],hotel:['hotel','lodging'],childcare:['child_care_agency'],school:['school'],playground:['playground']};
+  // The browser never receives the server-only API credential.
+  if(process.env.GOOGLE_MAPS_SERVER_API_KEY&&googleTypes[kind])try{
+   const list=await cached('poi:google:'+kind+':'+lat.toFixed(3)+':'+lon.toFixed(3)+':'+radius,60*60*1000,async()=>{
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000);
+    try{
+     const resp=await fetch('https://places.googleapis.com/v1/places:searchNearby',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':process.env.GOOGLE_MAPS_SERVER_API_KEY!,'X-Goog-FieldMask':'places.id,places.displayName,places.location,places.formattedAddress,places.websiteUri'},body:JSON.stringify({includedTypes:googleTypes[kind],maxResultCount:20,locationRestriction:{circle:{center:{latitude:lat,longitude:lon},radius}}}),signal:ctrl.signal,cache:'no-store'});
+     if(!resp.ok)throw Error('Google nearby search failed');
+     return await resp.json() as {places?:Array<{id?:string;displayName?:{text?:string};location?:{latitude:number;longitude:number};formattedAddress?:string;websiteUri?:string}>};
+    }finally{clearTimeout(timer)}
+   });
+   const results:Place[]=(list.places||[]).filter(x=>x.displayName?.text&&x.location&&isCoordinate(x.location.latitude,x.location.longitude)).map(x=>({id:x.id||'',name:x.displayName!.text!,kind,lat:x.location!.latitude,lon:x.location!.longitude,address:x.formattedAddress,website:x.websiteUri}));
+   return NextResponse.json({source:'Google Places',status:'live',results,kind},{headers:{'Cache-Control':'public,max-age=900'}});
+  }catch{
+   // Provider failure is shown via a real fallback; no phantom nearby places.
+  }
   const query=`[out:json][timeout:16];(nwr(around:${radius},${lat.toFixed(5)},${lon.toFixed(5)})${FILTERS[kind]};);out center 60;`;
   try{
     const raw=await cached(`poi:${kind}:${lat.toFixed(3)}:${lon.toFixed(3)}:${radius}`,60*60*1000,async()=>{

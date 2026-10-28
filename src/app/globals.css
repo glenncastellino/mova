@@ -18,3 +18,90 @@
 .stay-research-links a{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;background:#fff;border:1px solid #d7e2d9;padding:11px 14px;border-radius:100px}
 .stay-research-links span{flex-basis:100%;font-size:12px;color:#7b8882}
 @media(max-width:660px){.early-key-prices strong{font-size:17px}.stay-research-links{gap:8px}.stay-research-links a{flex:1;justify-content:center;text-align:center;font-size:11px;padding:11px 7px}}
+
+/* MOVA-73: optional origin-city detection, deliberately non-blocking. */
+.origin-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;color:#76867e;font-size:11px}
+.location-action{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#086d57;font-size:12px;font-weight:800;padding:6px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.location-action:focus-visible{outline:3px solid #34a183;outline-offset:3px;border-radius:3px}
+.location-action:disabled{opacity:.65;cursor:wait}
+.origin-message{font-size:12px;color:#536761;margin:4px 0 0;line-height:1.5}
+
+/* MOVA-69: explicit work mode, with accessible radio controls and no remote commute UI. */
+.work-arrangement-title{font-size:12px;font-weight:800;color:#435052;margin-bottom:10px}
+.work-options{display:grid;grid-template-columns:1fr 1.35fr;gap:9px;margin-bottom:11px}
+.work-options label{display:flex;align-items:center;gap:8px;min-width:0;padding:12px 10px;border:1px solid #dce3df;border-radius:12px;font-size:12px;font-weight:750;color:#44554f;cursor:pointer}
+.work-options label.selected{background:#effaf5;border-color:#2b9975;color:#12614d}
+.work-options label:focus-within{outline:3px solid #34a183;outline-offset:2px}
+.work-options input{accent-color:#16876a;flex:none}
+.work-options svg{flex:none}
+.work-remote-note{padding:11px 13px;margin:0;border-radius:12px;background:#f2f8f4;color:#52685b;font-size:12px;line-height:1.5}
+@media(max-width:540px){.work-options{grid-template-columns:1fr}.work-options label{min-height:44px}}
+
+/* MOVA-70: truthful, accessible feedback only during actual location verification. */
+.onboard-card{position:relative}
+.plan-build-overlay{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:25px;background:rgba(249,253,249,.97);backdrop-filter:blur(6px);border-radius:23px;text-align:center}
+.plan-build-body{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.plan-build-graphic{width:220px;height:160px;position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:15px}
+.plan-build-orbit{position:absolute;border:2px solid #cfe7dc;border-radius:50%;opacity:.7;animation:plan-build-breathe 2.2s ease-in-out infinite}
+.plan-build-orbit.orbit-one{inset:20px 40px}.plan-build-orbit.orbit-two{inset:1px 14px;animation-delay:.35s;opacity:.35}
+.plan-build-pin{position:absolute;width:55px;height:55px;border-radius:17px;display:grid;place-items:center;box-shadow:0 9px 24px rgba(15,71,53,.12);z-index:1}
+.plan-build-pin.origin-pin{left:24px;top:52px;background:#eefaf2;color:#156d55}
+.plan-build-pin.destination-pin{right:24px;top:52px;background:#165e4b;color:white;animation:plan-build-float 2.2s ease-in-out infinite}
+.plan-build-dash{width:96px;position:absolute;top:80px;border-top:3px dashed #39a97b;opacity:.8}
+.plan-build-caption{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;letter-spacing:1px;font-weight:900;color:#238f69;margin-bottom:10px}
+.plan-build-body h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:24px;letter-spacing:-.9px;line-height:1.2;color:#1a3d31;margin:0 0 11px}
+.plan-build-body p{font-size:13px;line-height:1.65;max-width:300px;color:#5d7468;margin:0}
+.plan-build-body small{font-size:10px;color:#71877c;max-width:300px;line-height:1.5;margin-top:17px}
+.plan-build-indicator{display:flex;gap:7px;justify-content:center;margin-top:18px}
+.plan-build-indicator span{width:8px;height:8px;background:#288c6b;border-radius:99px;animation:plan-build-breathe 1.35s ease-in-out infinite}
+.plan-build-indicator span:nth-child(2){animation-delay:.2s}.plan-build-indicator span:nth-child(3){animation-delay:.4s}
+@keyframes plan-build-breathe{0%,100%{transform:scale(.85);opacity:.35}50%{transform:scale(1.12);opacity:1}}
+@keyframes plan-build-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media(max-width:600px){.plan-build-overlay{padding:14px}.plan-build-graphic{transform:scale(.8);margin-bottom:0}.plan-build-body h3{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.plan-build-orbit,.plan-build-pin.destination-pin,.plan-build-indicator span{animation:none!important;transform:none;opacity:1}.plan-build-overlay{backdrop-filter:none}}
+
+/* MOVA flights: progressive enhancement; all fare cells show only supplied or unavailable prices. */
+.flight-panel{padding:25px}
+.flight-route,.flight-settings{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.flight-route label{flex:1;min-width:210px}
+.flight-route>svg{color:#238f69;margin-bottom:14px}
+.flight-settings{margin-top:20px}
+.flight-settings label{flex:1;min-width:145px}
+.flight-route label,.flight-settings label,.flight-budget label{font-size:12px;color:#435052;font-weight:800;display:flex;flex-direction:column;gap:7px}
+.flight-route select,.flight-settings select,.flight-settings input,.flight-budget input{min-height:45px;border:1px solid #dce3df;border-radius:10px;background:#fff;padding:0 11px;max-width:100%;color:#234036;font-size:13px}
+.flight-calendar-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:28px;margin-bottom:14px}
+.flight-calendar-header strong,.flight-loading{display:inline-flex;align-items:center;gap:7px}
+.flight-calendar-header strong{color:#173f32;font-size:14px}.flight-loading{color:#64756c;font-size:12px}
+.flight-strip{display:grid;grid-auto-columns:minmax(85px,1fr);grid-auto-flow:column;gap:7px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x mandatory}
+.flight-strip button{border:1px solid #dce3df;border-radius:11px;background:white;min-height:85px;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;cursor:pointer;color:#284a3e;padding:8px}
+.flight-strip button span{font-size:11px;color:#75867d}.flight-strip button strong{font-size:12px}.flight-strip button small{font-size:11px;font-weight:800;color:#178362}
+.flight-strip button:disabled{cursor:default;opacity:.65}.flight-strip button.chosen{border-color:#208969;background:#eefaf4}
+.flight-notice{font-size:12px;color:#64786d;line-height:1.5}
+.flight-selected{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid #e4ece6;background:#f5faf6;padding:15px;border-radius:12px}
+.flight-selected>div{display:flex;flex-direction:column;gap:5px}.flight-selected strong{color:#225444;font-size:16px}.flight-selected span,.flight-selected small{font-size:12px;color:#566e62}
+.flight-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:13px;font-size:12px;color:#65756e}
+.flight-budget{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;padding-top:19px;margin-top:19px;border-top:1px solid #e4ece6}
+.flight-budget>div{flex:2;min-width:220px}.flight-budget strong{font-size:14px}.flight-budget p{font-size:12px;line-height:1.6;color:#6c7d75;margin:6px 0 0}
+.flight-budget label{flex:1;min-width:130px}.flight-confirm{display:inline-flex;align-items:center;gap:5px;color:#16785d;font-size:12px}
+@media(max-width:600px){.flight-panel{padding:14px}.flight-route{align-items:center}.flight-route>svg{display:none}.flight-route label{min-width:100%}.flight-strip{grid-auto-columns:92px}}
+
+/* MOVA-71: transparent wage tax calculation. */
+.tax-card{padding:22px;margin-bottom:17px}
+.tax-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.tax-head strong{font-size:16px;color:#20513c}.tax-head p{font-size:12px;color:#60766a;margin:6px 0 15px;line-height:1.5}.tax-head a{font-size:11px;color:#13795b;text-decoration:underline}
+.tax-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;align-items:end;margin-bottom:17px}
+.tax-controls label{display:flex;flex-direction:column;gap:6px;font-weight:750;font-size:11px;color:#43574e}
+.tax-controls select,.tax-controls input[type=number]{min-height:42px;border-radius:9px;border:1px solid #dce3df;background:#fff;padding:0 10px;font:inherit}
+.tax-controls .tax-fica{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:42px;font-size:11px}
+.tax-controls input[type=checkbox]{accent-color:#177b5c}
+.tax-breakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px}
+.tax-breakdown span{padding:11px;border:1px solid #e3ede8;border-radius:9px;color:#637b6d;font-size:11px;display:flex;flex-direction:column;gap:5px}
+.tax-breakdown strong{color:#225842;font-size:16px}
+.tax-disclaimer{font-size:11px;color:#65776c;line-height:1.6;margin:14px 0 0}
+
+/* MOVA-50: visible provenance for AI and rules-only advice */
+.ai-evidence{border-top:1px solid #dcebe4;border-bottom:1px solid #dcebe4;margin:16px 0;padding:14px 0}
+.ai-evidence>strong{font-size:13px;color:#1b5040}
+.ai-evidence-row{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:5px;border-bottom:1px dashed #e6efe9;padding:9px 0}
+.ai-evidence-row span{font-size:12px;color:#294c3d}.ai-evidence-row small{font-size:10px;color:#617e70}
+.ai-evidence p{font-size:11px;color:#5c7767;line-height:1.5}

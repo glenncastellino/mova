@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {cached,fail,requestJson} from '@/lib/net';
 import type {GeocodeResult} from '@/lib/types';
+import {hasGooglePlaces,googleSuggest} from '@/lib/google-places';
 export const runtime='nodejs';
 // Geoapify provides an app-ready service with free-tier quotas; Photon is a fair-use public demo for local testing only.
 export async function GET(req:NextRequest){
@@ -8,7 +9,9 @@ export async function GET(req:NextRequest){
  if(q.length<3)return NextResponse.json({results:[],source:'none'});
  try{
   let results:GeocodeResult[]=[];let source='';
-  if(process.env.GEOAPIFY_API_KEY){
+  if(hasGooglePlaces()){
+   source='Google Places';results=await cached('ac:google:'+kind+':'+q.toLowerCase(),3*60_000,()=>googleSuggest(q,kind));
+  }else if(process.env.GEOAPIFY_API_KEY){
    source='Geoapify';const url=new URL('https://api.geoapify.com/v1/geocode/autocomplete');
    url.searchParams.set('text',q);url.searchParams.set('type',kind==='city'?'city':'amenity');
    // An address-autocomplete query should permit street/building addresses; omit type restriction there.
