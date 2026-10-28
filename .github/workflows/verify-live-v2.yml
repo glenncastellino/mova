@@ -1,0 +1,29 @@
+name: Verify original MOVA v2 production site
+on:
+  push:
+    branches: [feat/MOVA-sprint2-flights-maps-taxes]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    name: Confirm original MOVA Worker serves v2
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check original homepage and Sprint 2 airfare API
+        shell: bash
+        run: |
+          set -euo pipefail
+          site="https://mova.glenncastellino54.workers.dev"
+          ok=0
+          for i in $(seq 1 12); do
+            page=$(curl -sSL --max-time 10 -o /tmp/mova-original-home.html -w '%{http_code}' "$site/" || true)
+            api=$(curl -sSL --max-time 10 -o /tmp/mova-original-flight.json -w '%{http_code}' "$site/api/flights?origin=XX&destination=PHX&date=2099-01-01" || true)
+            if [[ "$page" == "200" && "$api" == "400" ]] && grep -qi 'mova' /tmp/mova-original-home.html; then ok=1; break; fi
+            sleep 5
+          done
+          echo "Homepage status: ${page:-unknown}"
+          echo "Sprint 2 flight validation status: ${api:-unknown} (expected 400)"
+          if [[ "$ok" != 1 ]]; then echo "::error::Original MOVA URL does not serve the expected Sprint 2 app"; exit 1; fi
+          echo "Verified original MOVA production now serves the Sprint 2 flight API (older MOVA returned 404)."
