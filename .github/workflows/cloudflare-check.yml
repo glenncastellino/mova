@@ -32,3 +32,34 @@ jobs:
         run: npm run build:worker
       - name: Validate Worker bundle without deploying
         run: npx wrangler deploy --dry-run --outdir ./worker-dry-run
+
+      - name: Smoke-test actual Worker response and safe provider fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler dev --ip 127.0.0.1 --port 8787 > /tmp/mova-worker.log 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+
+          started=0
+          for attempt in $(seq 1 45); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8787/ -o /tmp/mova-home.html; then
+              started=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$started" -ne 1 ]; then
+            echo "Mova Worker did not serve the homepage"
+            tail -60 /tmp/mova-worker.log
+            exit 1
+          fi
+
+          grep -qi "mova" /tmp/mova-home.html
+          curl -fsS --max-time 10 "http://127.0.0.1:8787/api/autocomplete?q=ab" | grep -q '"results"'
+
+          # No paid external provider required: invalid route must reject before making an API call.
+          code=$(curl -sS --max-time 10 -o /tmp/mova-invalid-flight.json -w "%{http_code}" "http://127.0.0.1:8787/api/flights?origin=AB&destination=PHX&date=2099-01-01")
+          test "$code" = "400"
+          grep -q '"error"' /tmp/mova-invalid-flight.json
+          echo "Worker homepage and local API fallback passed without credentials."
