@@ -21,13 +21,13 @@ export function leaseModel(arrival:string,available?:string|null,chosen?:string|
  const date=chosen||available||(scenario==='immediate'?arrival:nextFirstOfMonth(arrival));
  return {date,basis:chosen?'user-chosen':available?'listing-reported':scenario==='immediate'?'move-in-on-arrival-scenario':'first-of-month-scenario',nights:daysBetween(arrival,date)};
 }
-export function housingGuidance(salary:number,h:Household){
+export function housingGuidance(salary:number,h:Household,monthlyNet?:number){
  // Net estimate is a single US filer model and is intentionally not changed by marital status or household members.
- const net=monthlyNetEstimate(salary);
+ const net=monthlyNet!==undefined&&Number.isFinite(monthlyNet)?Math.max(0,monthlyNet):monthlyNetEstimate(salary);
  return {net,low:round((net*.23)/25)*25,high:round((net*.34)/25)*25,beds:bedroomsSuggested(h)};
 }
-export function relocationCosts(args:{salary:number;rent:number;household:Household;arrival:string;lease:string;nightly:number;storage:boolean;storageMonthly:number;movingAllowance?:number}){
- const people=groupSize(args.household),rooms=roomCount(args.household),net=monthlyNetEstimate(args.salary);
+export function relocationCosts(args:{salary:number;rent:number;household:Household;arrival:string;lease:string;nightly:number;storage:boolean;storageMonthly:number;movingAllowance?:number;netMonthly?:number}){
+ const people=groupSize(args.household),rooms=roomCount(args.household),net=args.netMonthly!==undefined&&Number.isFinite(args.netMonthly)?Math.max(0,args.netMonthly):monthlyNetEstimate(args.salary);
  const nights=daysBetween(args.arrival,args.lease);
  const stay=round(nights*Math.max(0,args.nightly)*rooms);
  const storage= args.storage && nights>0 ? Math.ceil(nights/30)*Math.max(0,args.storageMonthly) : 0;
