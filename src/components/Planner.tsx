@@ -82,8 +82,8 @@ export default function Planner(){
   try{const d=await dataJson<{results:Place[]}>(`/api/places?lat=${x.lat}&lon=${x.lon}&kind=${kind}&radius=${radius}`);setter(d.results||[])}
   catch(e){setLocalError(e instanceof Error?e.message:'Local data source unavailable');setter([])}
  },[]);
- useEffect(()=>{if(!plan)return;const place=workLocation(plan);loadRentals(place);void loadPlaces(place,'hotel',setStayPlaces,6500);void loadPlaces(place,'storage',setStoragePlaces,6500)},[plan,loadRentals,loadPlaces]);
- useEffect(()=>{if(!nearbyCenter)return;let ignore=false;setPoiBusy(true);setLocalError('');dataJson<{results:Place[]}>(`/api/places?lat=${nearbyCenter.lat}&lon=${nearbyCenter.lon}&kind=${poiKind}&radius=3500`).then(d=>{if(!ignore)setPois(d.results||[])}).catch(e=>{if(!ignore){setPois([]);setLocalError(e instanceof Error?e.message:'Nearby locations unavailable')}}).finally(()=>{if(!ignore)setPoiBusy(false)});return()=>{ignore=true}},[nearbyCenter?.lat,nearbyCenter?.lon,poiKind]);
+ useEffect(()=>{if(!plan||!showPlanning)return;const place=workLocation(plan);loadRentals(place);void loadPlaces(place,'hotel',setStayPlaces,6500);void loadPlaces(place,'storage',setStoragePlaces,6500)},[plan,showPlanning,loadRentals,loadPlaces]);
+ useEffect(()=>{if(!nearbyCenter||!showPlanning)return;let ignore=false;setPoiBusy(true);setLocalError('');dataJson<{results:Place[]}>(`/api/places?lat=${nearbyCenter.lat}&lon=${nearbyCenter.lon}&kind=${poiKind}&radius=3500`).then(d=>{if(!ignore)setPois(d.results||[])}).catch(e=>{if(!ignore){setPois([]);setLocalError(e instanceof Error?e.message:'Nearby locations unavailable')}}).finally(()=>{if(!ignore)setPoiBusy(false)});return()=>{ignore=true}},[nearbyCenter?.lat,nearbyCenter?.lon,poiKind,showPlanning]);
  useEffect(()=>{setRoute(null);setAi(null)},[selectedId,mode,plan]);
  const geocode=async(label:string,selection:GeocodeResult|null,signal?:AbortSignal)=>selection?.label===label?selection:(await dataJson<{result:GeocodeResult}>(`/api/geocode?q=${encodeURIComponent(label)}`,{signal})).result;
  const detectOrigin=()=>{
