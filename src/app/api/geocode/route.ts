@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import type {GeocodeResult} from "@/lib/types";
 import {cached,fail,requestJson} from "@/lib/net";
+import {hasGooglePlaces,googleGeocode} from "@/lib/google-places";
 export const runtime="nodejs";
 
 const STATES:Record<string,string>={Alabama:"AL",Alaska:"AK",Arizona:"AZ",Arkansas:"AR",California:"CA",Colorado:"CO",Connecticut:"CT",Delaware:"DE",Florida:"FL",Georgia:"GA",Hawaii:"HI",Idaho:"ID",Illinois:"IL",Indiana:"IN",Iowa:"IA",Kansas:"KS",Kentucky:"KY",Louisiana:"LA",Maine:"ME",Maryland:"MD",Massachusetts:"MA",Michigan:"MI",Minnesota:"MN",Mississippi:"MS",Missouri:"MO",Montana:"MT",Nebraska:"NE",Nevada:"NV",NewHampshire:"NH",NewJersey:"NJ",NewMexico:"NM",NewYork:"NY",NorthCarolina:"NC",NorthDakota:"ND",Ohio:"OH",Oklahoma:"OK",Oregon:"OR",Pennsylvania:"PA",RhodeIsland:"RI",SouthCarolina:"SC",SouthDakota:"SD",Tennessee:"TN",Texas:"TX",Utah:"UT",Vermont:"VT",Virginia:"VA",Washington:"WA",WestVirginia:"WV",Wisconsin:"WI",Wyoming:"WY","District of Columbia":"DC"};
@@ -24,12 +25,13 @@ async function geoapify(q:string):Promise<GeocodeResult|null>{
   return {lat:Number(x.lat),lon:Number(x.lon),label:String(x.formatted||q),city:String(x.city||""),region:String(x.state||""),regionCode:String(x.state_code||""),country:String(x.country_code||"us")};
 }
 export async function GET(req:NextRequest){
-  const q=(req.nextUrl.searchParams.get("q")||"").trim();
+  const q=(req.nextUrl.searchParams.get("q")||"").trim(),placeId=(req.nextUrl.searchParams.get("placeId")||"").trim();
+  if(placeId&&hasGooglePlaces())try{const item=await googleGeocode({placeId});if(item)return NextResponse.json({result:item,provider:"Google Maps"},{headers:{"Cache-Control":"no-store"}})}catch{return fail("Google location lookup unavailable. Enter the address manually.",503)}
   if(q.length<3||q.length>220)return fail("Enter a city or workplace address (3–220 characters).");
   if(!process.env.GEOAPIFY_API_KEY&&process.env.REQUIRE_GEOCODING_KEY==="1")return fail("Connect GEOAPIFY_API_KEY to enable location search.",503,{code:"MISSING_GEOCODING_KEY"});
   try {
-    const provider=process.env.GEOAPIFY_API_KEY?"Geoapify":"OpenStreetMap Nominatim (development only)";
-    const item=await cached(`geo:${provider}:${q.toLowerCase()}`,30*24*3600*1000,()=>process.env.GEOAPIFY_API_KEY?geoapify(q):nimLookup(q));
+    const provider=hasGooglePlaces()?"Google Maps":process.env.GEOAPIFY_API_KEY?"Geoapify":"OpenStreetMap Nominatim (development only)";
+    const item=await cached(`geo:${provider}:${q.toLowerCase()}`,30*24*3600*1000,()=>hasGooglePlaces()?googleGeocode({q}):process.env.GEOAPIFY_API_KEY?geoapify(q):nimLookup(q));
     if(!item)return fail("Location not found. Try a more specific address or city and state.",404);
     return NextResponse.json({result:item,provider},{headers:{"Cache-Control":"public,max-age=900"}});
   } catch {return fail("Location provider is temporarily unavailable. Check API configuration or retry.",502)}
