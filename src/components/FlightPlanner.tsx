@@ -41,7 +41,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  const fareByDate=useMemo(()=>new Map(fares.map(f=>[f.date,f])),[fares]);
  const budgetEligible=manualTotal.trim()!==''&&Number.isFinite(Number(manualTotal))&&Number(manualTotal)>0;
  const confirm=()=>{if(!budgetEligible)return;const amount=Math.round(Number(manualTotal));setConfirmed(amount);onBudget(amount)};
- return <section id="flights" className="section"><div className="section-title"><div><div className="eyebrow">06 / GETTING THERE</div><h2>Plan your flight to your new city.</h2><p>Choose your airports, scan nearby dates, and compare actual offers before booking.</p></div></div>
+ return <section id="flights" className="section"><div className="section-title"><div><div className="eyebrow">01 / YOUR JOURNEY</div><h2>Plan your flight to your new city.</h2><p>Choose your airports, scan nearby dates, and compare actual offers before booking.</p></div></div>
   <div className="card flight-panel">
    {!origin?<p className="soft-note">Add your departure city by choosing <strong>Edit plan</strong> above, then select <strong>Where are you moving from?</strong>. Other parts of your move plan still work without flying.</p>:null}
    <div className="flight-route">
