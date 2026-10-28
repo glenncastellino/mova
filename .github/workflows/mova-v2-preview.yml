@@ -1,0 +1,92 @@
+name: Mova v2 Cloudflare preview
+on:
+  push:
+    branches: [feat/MOVA-sprint2-flights-maps-taxes]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mova-v2-preview
+  cancel-in-progress: true
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install, test, and build
+        run: |
+          npm install --no-audit --no-fund
+          npm run lint
+          npm test
+          npm run build:worker
+      - name: Deploy a distinct mova-v2-preview worker
+        id: publish
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Never print raw Wrangler output: temporary Cloudflare claim URLs are bearer credentials.
+          set +e
+          if [[ -n "$CF_TOKEN" && -n "$CF_ACCOUNT" ]]; then
+            export CLOUDFLARE_API_TOKEN="$CF_TOKEN" CLOUDFLARE_ACCOUNT_ID="$CF_ACCOUNT"
+            npx wrangler deploy --name mova-v2-preview > /tmp/deploy.log 2>&1
+            rc=$?
+            mode=existing-account
+          else
+            unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL
+            npx wrangler deploy --temporary --name mova-v2-preview > /tmp/deploy.log 2>&1
+            rc=$?
+            mode=temporary-account
+          fi
+          set -e
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('/tmp/deploy.log').read_text(errors='replace')
+          s=re.sub(r'https://dash\.cloudflare\.com/claim-preview\?[^\s]+','[redacted temporary claim URL]',s)
+          s=re.sub(r'(?i)(api[_-]?token\s*[:=]\s*)[^\s]+',r'\1[redacted]',s)
+          Path('/tmp/deploy-safe.log').write_text(s)
+          PY
+          if [[ "$rc" != 0 ]]; then
+            cat /tmp/deploy-safe.log
+            echo "::error::Mova v2 preview deploy failed; existing production untouched."
+            exit "$rc"
+          fi
+          url=$(grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' /tmp/deploy-safe.log | tail -1 || true)
+          if [[ -z "$url" ]]; then
+            cat /tmp/deploy-safe.log
+            echo "::error::Preview URL not confirmed"
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          {
+            echo "### MOVA v2 preview"
+            echo ""
+            echo "Preview URL: $url"
+            echo ""
+            echo "Deploy mode: $mode"
+            echo ""
+            echo "Existing mova production is unchanged."
+            if [[ "$mode" == "temporary-account" ]]; then
+              echo "This preview is temporary (60-minute claim window) and is not yet in the existing Cloudflare account."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify preview HTTP response
+        env:
+          PREVIEW_URL: ${{ steps.publish.outputs.url }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 12); do
+            if curl -fsSL --max-time 10 "$PREVIEW_URL" -o /tmp/mova-home.html; then break; fi
+            sleep 5
+          done
+          grep -qi mova /tmp/mova-home.html
+          status=$(curl -sS -L --max-time 10 -o /tmp/mova-invalid-flight.json -w '%{http_code}' "$PREVIEW_URL/api/flights?origin=XX&destination=PHX&date=2099-01-01")
+          test "$status" = "400"
+          echo "MOVA v2 preview homepage and flight fallback API passed."
