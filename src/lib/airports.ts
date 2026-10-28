@@ -1,0 +1,60 @@
+import type {GeocodeResult} from './types';
+import {haversine} from './planning';
+export type Airport={iata:string;name:string;city:string;state:string;lat:number;lon:number};
+export const AIRPORTS:Airport[]=[
+['ATL','Hartsfield-Jackson Atlanta','Atlanta','GA',33.64,-84.43],
+['AUS','Austin-Bergstrom','Austin','TX',30.20,-97.67],
+['BNA','Nashville International','Nashville','TN',36.13,-86.68],
+['BOS','Boston Logan','Boston','MA',42.36,-71.01],
+['BWI','Baltimore-Washington','Baltimore','MD',39.18,-76.67],
+['CLE','Cleveland Hopkins','Cleveland','OH',41.41,-81.85],
+['CLT','Charlotte Douglas','Charlotte','NC',35.21,-80.94],
+['CMH','John Glenn Columbus','Columbus','OH',39.99,-82.89],
+['CVG','Cincinnati/Northern Kentucky','Cincinnati','KY',39.05,-84.67],
+['DAL','Dallas Love Field','Dallas','TX',32.85,-96.85],
+['DCA','Reagan National','Washington','DC',38.85,-77.04],
+['DEN','Denver International','Denver','CO',39.86,-104.67],
+['DFW','Dallas/Fort Worth','Dallas','TX',32.90,-97.04],
+['DTW','Detroit Metro','Detroit','MI',42.21,-83.35],
+['EWR','Newark Liberty','Newark','NJ',40.69,-74.17],
+['FLL','Fort Lauderdale-Hollywood','Fort Lauderdale','FL',26.07,-80.15],
+['HNL','Daniel K. Inouye','Honolulu','HI',21.32,-157.92],
+['HOU','William P. Hobby','Houston','TX',29.65,-95.28],
+['IAD','Washington Dulles','Washington','VA',38.95,-77.46],
+['IAH','Houston George Bush','Houston','TX',29.98,-95.34],
+['IND','Indianapolis International','Indianapolis','IN',39.72,-86.30],
+['JAX','Jacksonville International','Jacksonville','FL',30.49,-81.69],
+['JFK','John F. Kennedy','New York','NY',40.64,-73.78],
+['LAS','Harry Reid International','Las Vegas','NV',36.08,-115.15],
+['LAX','Los Angeles International','Los Angeles','CA',33.94,-118.41],
+['LGA','LaGuardia','New York','NY',40.78,-73.87],
+['MCI','Kansas City International','Kansas City','MO',39.30,-94.71],
+['MCO','Orlando International','Orlando','FL',28.43,-81.31],
+['MDW','Chicago Midway','Chicago','IL',41.79,-87.75],
+['MIA','Miami International','Miami','FL',25.80,-80.29],
+['MKE','Milwaukee Mitchell','Milwaukee','WI',42.95,-87.90],
+['MSP','Minneapolis-Saint Paul','Minneapolis','MN',44.88,-93.22],
+['MSY','Louis Armstrong New Orleans','New Orleans','LA',29.99,-90.26],
+['OAK','Oakland San Francisco Bay','Oakland','CA',37.72,-122.22],
+['OGG','Kahului','Maui','HI',20.90,-156.43],
+['ORD','Chicago O Hare','Chicago','IL',41.98,-87.90],
+['PDX','Portland International','Portland','OR',45.59,-122.59],
+['PHL','Philadelphia International','Philadelphia','PA',39.87,-75.24],
+['PHX','Phoenix Sky Harbor','Phoenix','AZ',33.44,-112.01],
+['PIT','Pittsburgh International','Pittsburgh','PA',40.49,-80.23],
+['RDU','Raleigh-Durham','Raleigh','NC',35.88,-78.79],
+['SAN','San Diego International','San Diego','CA',32.73,-117.19],
+['SAT','San Antonio International','San Antonio','TX',29.53,-98.47],
+['SEA','Seattle-Tacoma','Seattle','WA',47.45,-122.31],
+['SFO','San Francisco International','San Francisco','CA',37.62,-122.38],
+['SJC','San Jose Mineta','San Jose','CA',37.36,-121.93],
+['SLC','Salt Lake City','Salt Lake City','UT',40.79,-111.98],
+['SMF','Sacramento International','Sacramento','CA',38.70,-121.59],
+['STL','St. Louis Lambert','St. Louis','MO',38.75,-90.37],
+['TPA','Tampa International','Tampa','FL',27.98,-82.53]
+].map(([iata,name,city,state,lat,lon])=>({iata:String(iata),name:String(name),city:String(city),state:String(state),lat:Number(lat),lon:Number(lon)}));
+export function nearbyAirports(place?:GeocodeResult|null,limit=6):Airport[]{
+ if(!place)return [];
+ return [...AIRPORTS].sort((a,b)=>haversine(place,a)-haversine(place,b)).slice(0,limit);
+}
+export function validIata(code:string){return /^[A-Z]{3}$/.test(code)}
