@@ -1,3 +1,28 @@
+# MOVA release notes
+
+## v0.4.0 — Sprint 2 review build (pending PM UAT and approved release)
+
+**User-facing release name:** MOVA v2. This version number is prepared for the next approved release; changes committed to a development branch must NOT be described as production until merged and verified.
+
+**Sprint 2 changes already deployed to the original Worker:**
+- Optional origin city, location permission and remote-work profile
+- Flight-airport/date options, 14-day fare calendar, honest no-source/price fallback, manual flight cost
+- 2026 tax planning estimate, with state-model limitations and manual overrides
+- Google Places/map adapters that require authorized provider configuration
+- AI advice source provenance; updated loading experience
+
+**Corrections awaiting review in this release branch:**
+- Homepage always shows the onboarding/landing experience to returning users and offers an explicit saved-plan resume
+- Flight options moved to the first results section, immediately before arrival and bridge planning
+- Plan-building transition uses a visible full-screen overlay and an approximately 850 ms minimum on successful setup, with reduced-motion support
+- Consistent footer/release version
+
+**Known constraints:** Google browser/Places keys and server-side Travelpayouts are not verified as configured in production. Rental, lodging and storage live price coverage remains dependent on data providers. Full browser/UAT and PM release approval pending.
+
+**Source:** Jira MOVA Sprint 2, v2 UAT feedback dated 2026-10-27. Release commit and production smoke URL must be added once verified.
+
+---
+
 # Mova v0.3.1 — repository baseline and naming consistency
 
 - Consolidated the product name to **Mova** across UI/API/docs/license.
