@@ -16,15 +16,28 @@ export default function LocationSearch({label,value,onChange,onSelect,kind='addr
   },320);
   return ()=>{if(timer.current)clearTimeout(timer.current);abort.current?.abort()};
  },[value,kind,open,selected?.label]);
- const choose=(p:GeocodeResult)=>{onChange(p.label);onSelect(p);setOpen(false);setItems([])};
+ const choose=async(p:GeocodeResult)=>{
+  try{
+   let result=p;
+   if(p.placeId){
+    setLoading(true);setErr('');
+    const r=await fetch('/api/geocode?placeId='+encodeURIComponent(p.placeId),{cache:'no-store'});
+    const data=await r.json() as {result?:GeocodeResult;error?:string};
+    if(!r.ok||!data.result)throw Error(data.error||'Address details unavailable');
+    result=data.result;
+   }
+   onChange(result.label);onSelect(result);setOpen(false);setItems([]);
+  }catch(e){setErr(e instanceof Error?e.message:'Location selection failed. You can still type it manually.')}
+  finally{setLoading(false)}
+ };
  return <div className="location-field">
    <label>{label}</label>
-   <div className="location-input"><MapPin size={19}/><input autoComplete="off" placeholder={placeholder} value={value} onChange={e=>{onChange(e.target.value);setOpen(true)}} onFocus={()=>{if(value.trim().length>=3&&selected?.label!==value)setOpen(true)}} onKeyDown={e=>{if(e.key==='ArrowDown'){e.preventDefault();setActive(i=>Math.min(items.length-1,i+1))}if(e.key==='ArrowUp'){e.preventDefault();setActive(i=>Math.max(0,i-1))}if(e.key==='Enter'&&items[active]){e.preventDefault();choose(items[active])}if(e.key==='Escape')setOpen(false)}} aria-label={label}/>{loading?<LoaderCircle className="spin" size={17}/>:value?<button type="button" className="clear" aria-label="Clear location" onClick={()=>{onChange('');setOpen(false);setItems([])}}><X size={15}/></button>:<Search size={16}/>}</div>
+   <div className="location-input"><MapPin size={19}/><input autoComplete="off" placeholder={placeholder} value={value} onChange={e=>{onChange(e.target.value);setOpen(true)}} onFocus={()=>{if(value.trim().length>=3&&selected?.label!==value)setOpen(true)}} onKeyDown={e=>{if(e.key==='ArrowDown'){e.preventDefault();setActive(i=>Math.min(items.length-1,i+1))}if(e.key==='ArrowUp'){e.preventDefault();setActive(i=>Math.max(0,i-1))}if(e.key==='Enter'&&items[active]){e.preventDefault();void choose(items[active])}if(e.key==='Escape')setOpen(false)}} aria-label={label}/>{loading?<LoaderCircle className="spin" size={17}/>:value?<button type="button" className="clear" aria-label="Clear location" onClick={()=>{onChange('');setOpen(false);setItems([])}}><X size={15}/></button>:<Search size={16}/>}</div>
    {open&&(loading||items.length>0||err)&&<div className="search-popover" role="listbox">
      {loading&&<div className="suggest-muted">Searching real locations…</div>}
-     {items.map((p,i)=><button type="button" role="option" aria-selected={active===i} key={`${p.label}-${i}`} className={`suggestion ${active===i?'active':''}`} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(p)}><MapPin size={16}/><span>{p.label}</span></button>)}
+     {items.map((p,i)=><button type="button" role="option" aria-selected={active===i} key={`${p.label}-${i}`} className={`suggestion ${active===i?'active':''}`} onMouseDown={e=>e.preventDefault()} onClick={()=>void choose(p)}><MapPin size={16}/><span>{p.label}</span></button>)}
      {err&&<div className="suggest-muted">{err} · You can still enter the full address manually.</div>}
-     {!loading&&items.length>0&&<div className="suggest-credit">Live OpenStreetMap / Geoapify locations</div>}
+     {!loading&&items.length>0&&<div className="suggest-credit">Location suggestions from connected Google / Geoapify / OpenStreetMap provider</div>}
    </div>}
  </div>;
 }
