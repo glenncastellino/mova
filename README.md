@@ -1,4 +1,4 @@
-# Mova v0.3.1 — AI-assisted relocation planning
+# MOVA v0.4.0 — AI-assisted relocation planning (candidate release)
 
 A **real Next.js 15 + React 19 + TypeScript project**, not a standalone HTML/PDF. The app is named **Mova** throughout. Open source under the MIT license.
 
