@@ -26,7 +26,7 @@ export function estimateTakehome2026(input:TaxInput){
  const override=input.stateAnnualOverride;
  if(override!=null&&!validMoney(override))throw Error('State tax override must be zero or positive.');
  const stateTax=override!=null?override:knownZero?0:roughArizona?Math.max(0,gross-spec.deduction)*.025:null;
- const monthlyDeductions=Math.max(0,input.monthlyDeductions||0);
+ const monthlyDeductions=input.monthlyDeductions??0;
  if(!validMoney(monthlyDeductions)||monthlyDeductions>100000)throw Error('Invalid monthly deductions.');
  const netBeforeState=Math.max(0,(gross-federal-payroll)/12-monthlyDeductions);
  const monthlyNet=stateTax===null?null:Math.max(0,netBeforeState-stateTax/12);
