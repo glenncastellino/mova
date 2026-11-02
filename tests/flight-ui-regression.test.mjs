@@ -19,5 +19,6 @@ test('unconfigured fare API is transparent and does not fabricate a price',()=>{
  assert.match(fareApi,/process\.env\.SEARCHAPI_API_KEY/);
  assert.match(fareApi,/configured:false/);
  assert.match(fareApi,/fares:\[\]/);
- assert.match(flight,/Find 14-day prices/);
+ assert.match(flight,/Show flight options/);
+ assert.doesNotMatch(flight,/flight-selected|14-day calendar/);
 });
