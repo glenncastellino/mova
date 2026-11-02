@@ -1,5 +1,16 @@
 # MOVA release notes
 
+## v0.8.0 — Cabin class, flight sorting and selected itinerary booking handoff
+
+- SearchAPI cabin filter (Economy, Premium Economy, Business, First Class) on calendar and individual flight requests, with class-aware caching; price always per single adult ticket.
+- Local flight sorting: lowest price, earliest departure, earliest arrival, shortest duration and fewest stops. Sorting existing results consumes no extra provider searches.
+- Flight cards now open a selected-itinerary panel, not a generic Google search. For one-way flights, SearchAPI booking_token returns actual booking partners and Google-provided secure POST handoff; for round trips, departure_token selects the return flight first. Only provider-supplied links are used; no fabricated Google Flights /booking URLs.
+- Booking partner handoffs are sanitized to https://www.google.com/travel/clk/f, posted by an explicit Continue action. Missing tokens, seller prices or expired offers have honest fallback; no automatic purchase or user payment data stored.
+- Opening a previously unseen itinerary may consume an additional SearchAPI request. Cached tokens/results reduce repeat usage; check the plan's search allowance before broader public exposure.
+- Real provider token lookup and full browser booking redirect need founder validation; test/Worker build checks do not prove third-party booking success.
+
+---
+
 ## v0.7.2 — Flight tab persistence and suggested-date fix
 
 - Suggested flight hint hides when either the selected tile or departure date is already the recommended arrival date; waits for saved form preferences to hydrate.
