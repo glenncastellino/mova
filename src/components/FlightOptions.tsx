@@ -52,6 +52,6 @@ export default function FlightOptions({from,to,date,trip,returnDate}:Props){
    {o.baggage.length>0&&<small className="flight-option-bags">{o.baggage.join(' · ')}</small>}
   </div>)}</div>}
   {searched&&offers.length>0&&<p className="flight-options-tip">Search results, not confirmed tickets. {trip==='roundtrip'?'Return flight selection may change the round-trip total. ':''}Child fares, taxes, baggage and final availability must be confirmed with the airline.</p>}
-  {offers.length>0&&<a className="flight-options-external" target="_blank" rel="noopener noreferrer" href={'https://www.google.com/search?q='+encodeURIComponent('Google Flights '+from+' to '+to+' '+date)}>Compare on Google Flights <ArrowUpRight size={15}/></a>}
+  {offers.length>0&&<a className="flight-options-external" target="_blank" rel="noopener noreferrer" href={'https://www.google.com/search?q='+encodeURIComponent('Google Flights '+from+' to '+to+' '+date)}>Search matching flights on Google <ArrowUpRight size={15}/></a>}
  </div>;
 }
