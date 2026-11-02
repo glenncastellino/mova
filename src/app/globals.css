@@ -212,3 +212,10 @@
 .flight-options-external{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#107752;text-decoration:underline;font-weight:800}
 @media(max-width:1150px){.flight-option-card{grid-template-columns:1fr 1fr}.flight-option-price{grid-column:2;grid-row:1}.flight-option-itinerary{grid-column:1/-1}}
 @media(max-width:600px){.flight-option-card{gap:13px;padding:12px}.flight-option-brand{grid-column:1}.flight-option-price{grid-column:2}.flight-option-price strong{font-size:20px}.flight-option-brand strong{font-size:12px}.flight-options-title h3{font-size:19px}.flight-recommendation{padding:12px}.flight-suggested-reset{width:100%}}
+
+/* Development: four date tiles, no horizontal scrollbar, single provider action. */
+.flight-panel .flight-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-columns:unset;grid-auto-flow:row;overflow:visible;gap:10px;padding-bottom:0}
+.flight-panel .flight-strip button{min-width:0;min-height:98px}
+.flight-panel .flight-external-text{color:#15815e;text-decoration:underline;text-underline-offset:3px;font-weight:750}
+.flight-fallback{font-size:12px;color:#708578;margin:13px 0 0}
+@media(max-width:480px){.flight-panel .flight-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.flight-panel .flight-strip button{min-height:87px}}
