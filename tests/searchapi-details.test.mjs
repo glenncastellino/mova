@@ -30,13 +30,15 @@ test('invalid or empty fares never become flight option cards',()=>{
  const results=normalizeFlightOptions({best_flights:[{price:0,flights:[{}]},{price:150,flights:[]},{price:'200',flights:[{}]},{price:270,flights:[{airline:'United'}]}]});
  assert.equal(results.length,1);assert.equal(results[0].price,270);
 });
-test('detailed flight endpoint is one adult only, gated by a separate user click',()=>{
+test('details use one adult and do not fire a second UI button',()=>{
  const route=readFileSync('src/app/api/flight-options/route.ts','utf8');
  const ui=readFileSync('src/components/FlightOptions.tsx','utf8');
+ const parent=readFileSync('src/components/FlightPlanner.tsx','utf8');
  assert.match(route,/engine:'google_flights'/);
  assert.match(route,/adults:'1',children:'0'/);
  assert.match(route,/process\.env\.SEARCHAPI_API_KEY/);
- assert.match(ui,/onClick=\{\(\)=>void search\(\)\}/);
+ assert.doesNotMatch(ui,/onClick=\{\(\)=>void search\(\)\}/);
+ assert.match(parent,/getData|retrieve<OptionsReply>/);
  assert.match(ui,/Per adult ticket/);
  assert.doesNotMatch(ui,/Promise\.all|\*\s*adults/);
 });
