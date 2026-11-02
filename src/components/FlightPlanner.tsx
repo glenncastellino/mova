@@ -35,6 +35,9 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  const [preferencesReady,setPreferencesReady]=useState(false);
  const flightCacheKey='mova-flight-ui-'+(origin?.lat??'none')+'-'+(origin?.lon??'none')+'-'+destination.lat+'-'+destination.lon+'-'+(adults+children)+'-'+arrival;
  useEffect(()=>{
+  // Apply the actual suggested arrival date before restoring any explicit selection.
+  // Otherwise a changed plan can retain a stale date from the previous plan.
+  setPreferencesReady(false);setFlightDate(arrival);setChosenDate(arrival);
   try{const raw=sessionStorage.getItem(flightCacheKey);if(raw){
    const settings=JSON.parse(raw) as {from?:string;to?:string;flightDate?:string;chosenDate?:string;returnDate?:string;trip?:Trip};
    if(settings.from)setFrom(settings.from);if(settings.to)setTo(settings.to);
