@@ -219,3 +219,27 @@
 .flight-panel .flight-external-text{color:#15815e;text-decoration:underline;text-underline-offset:3px;font-weight:750}
 .flight-fallback{font-size:12px;color:#708578;margin:13px 0 0}
 @media(max-width:480px){.flight-panel .flight-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.flight-panel .flight-strip button{min-height:87px}}
+
+
+/* Cabin-aware sortable itinerary cards and source-backed booking handoff. */
+.flight-sort-label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;font-size:11px;color:#5b7465}
+.flight-sort-label select{padding:10px 31px 10px 12px;border:1px solid #d0e0d5;border-radius:11px;color:#244c3a;background:#fff;font-size:12px;max-width:230px}
+.flight-option-clickable{width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit;transition:border-color .15s ease,box-shadow .15s ease}
+.flight-option-clickable:hover,.flight-option-clickable:focus-visible{border-color:#57a781;box-shadow:0 7px 22px rgba(26,107,67,.1);outline-offset:2px}
+.flight-option-active{border-color:#51a879;background:#f5fbf7}
+.flight-option-price small{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.flight-booking-panel{border:1px solid #c9e3d2;border-top:0;background:#f8fcf9;margin:-5px 8px 12px;padding:16px;border-radius:0 0 15px 15px;display:flex;flex-direction:column;gap:9px}
+.flight-booking-panel>strong{font-size:13px;color:#18583d}
+.flight-booking-panel>small,.flight-booking-choice small{font-size:11px;line-height:1.5;color:#6f8779}
+.flight-booking-panel .flight-notice{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.flight-booking-choices,.flight-return-list{display:grid;gap:8px}
+.flight-booking-choice{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 12px;border:1px solid #e0ebe2;background:#fff;border-radius:10px}
+.flight-booking-choice>div{display:flex;flex:1;flex-direction:column;gap:4px;min-width:140px}
+.flight-booking-choice strong{color:#205643;font-size:12px}
+.flight-booking-choice form{margin:0}
+.flight-booking-choice button{border:0;border-radius:9px;padding:10px 12px;background:#176d50;color:#fff;font-size:11px;font-weight:800;cursor:pointer}
+.flight-return-list button{border:1px solid #d6e7db;background:#fff;border-radius:10px;text-align:left;padding:11px 12px;display:flex;gap:12px;justify-content:space-between;cursor:pointer}
+.flight-return-list button:hover{border-color:#67b18b}
+.flight-return-list span{font-size:11px;color:#5b7465}
+.flight-return-list strong{color:#15684a}
+@media(max-width:600px){.flight-sort-label{width:100%;justify-content:space-between}.flight-sort-label select{flex:1;min-width:180px}.flight-booking-choice form{width:100%}.flight-booking-choice button{width:100%}}
