@@ -40,5 +40,9 @@ test('details use one adult and do not fire a second UI button',()=>{
  assert.doesNotMatch(ui,/onClick=\{\(\)=>void search\(\)\}/);
  assert.match(parent,/getData|retrieve<OptionsReply>/);
  assert.match(ui,/Per adult ticket/);
+ assert.match(parent,/const selectedOptions=optionsByKey\[optionsKey\]/);
+ assert.match(parent,/setOptionsByKey\(prev=>\(\{\.\.\.prev,\[key\]:state\}\)\)/);
+ assert.match(parent,/searchActivated&&<FlightOptions/);
+ assert.match(route,/retryable:true/);
  assert.doesNotMatch(ui,/Promise\.all|\*\s*adults/);
 });
