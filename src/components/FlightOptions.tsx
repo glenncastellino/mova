@@ -25,9 +25,9 @@ export default function FlightOptions({from,to,date,trip,returnDate,travelClass,
  useEffect(()=>{
   generation.current++;setSelected('');setBookingOptions([]);setReturnChoices([]);setBookingLoading(false);setBookingError('');
  },[contextKey]);
- const external='https://www.google.com/travel/flights?'+new URLSearchParams({q:'Flights from '+from+' to '+to+' on '+date+' '+FLIGHT_CLASS_LABELS[travelClass]}).toString();
- async function pickFlight(flight:FlightOption,kind?:'booking'|'departure'){
-  setSelected(flight.id);setBookingError('');setBookingOptions([]);setReturnChoices([]);setBookingLoading(true);
+ const external='https://www.google.com/search?'+new URLSearchParams({q:'Google Flights '+from+' to '+to+' '+date+' '+FLIGHT_CLASS_LABELS[travelClass]}).toString();
+ async function pickFlight(flight:FlightOption,kind?:'booking'|'departure',keepParent=false){
+  if(!keepParent)setSelected(flight.id);setBookingError('');setBookingOptions([]);setReturnChoices([]);setBookingLoading(true);
   const id=++generation.current;
   const mode=kind||(trip==='roundtrip'?'departure':'booking');
   const token=mode==='departure'?flight.departureToken:flight.bookingToken;
@@ -75,7 +75,7 @@ export default function FlightOptions({from,to,date,trip,returnDate,travelClass,
     {bookingError&&<p className="flight-notice" role="status">{bookingError} <a href={external} target="_blank" rel="noopener noreferrer">Search Google Flights <ArrowUpRight size={13}/></a></p>}
     {!bookingLoading&&returnChoices.length>0&&<>
      <strong>Select your return flight</strong><small>SearchAPI needs the return leg before it can retrieve a round-trip booking offer.</small>
-     <div className="flight-return-list">{returnChoices.map(ret=><button key={ret.id} type="button" onClick={()=>void pickFlight(ret,'booking')}>
+     <div className="flight-return-list">{returnChoices.map(ret=><button key={ret.id} type="button" onClick={()=>void pickFlight(ret,'booking',true)}>
       <span>{ret.airline} · {clock(ret.departure)} → {clock(ret.arrival)} · {ret.stops===0?'Nonstop':ret.stops+' stop(s)'}</span>
       <strong>{usd(ret.price)}</strong>
      </button>)}</div>
@@ -94,6 +94,6 @@ export default function FlightOptions({from,to,date,trip,returnDate,travelClass,
    </div>}
   </div>)}</div>}
   {!loading&&offers.length>0&&<p className="flight-options-tip">Booking choices use a further SearchAPI search when you open a card. Only provider-supplied flight tokens are used; no guessed Google booking links. {trip==='roundtrip'?'Pick a return flight before continuing. ':''}Verify final ticket price, baggage and rules before payment.</p>}
-  {!loading&&<a className="flight-options-external" target="_blank" rel="noopener noreferrer" href={external}>Open route on Google Flights <ArrowUpRight size={15}/></a>}
+  {!loading&&<a className="flight-options-external" target="_blank" rel="noopener noreferrer" href={external}>Search route on Google <ArrowUpRight size={15}/></a>}
  </div>;
 }
