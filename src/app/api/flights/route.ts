@@ -1,34 +1,49 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {validIata} from '@/lib/airports';
 import {fail,cached} from '@/lib/net';
+import {iso,validReturn} from '@/lib/airfare';
+import {normalizeFlightCalendar,plusDays} from '@/lib/searchapi-calendar';
 export const runtime='nodejs';
-import {iso,validReturn,normalize,type RawFare} from '@/lib/airfare';
+
+/** One optional query covers 14 days, never one search per tile. */
 export async function GET(req:NextRequest){
- const p=req.nextUrl.searchParams,origin=(p.get('origin')||'').toUpperCase(),destination=(p.get('destination')||'').toUpperCase();
- const date=p.get('date')||'',days=Math.min(14,Math.max(1,Number(p.get('days')||14))),returnDate=p.get('return')||'',trip=p.get('trip')==='roundtrip'?'roundtrip':'oneway';
- if(!validIata(origin)||!validIata(destination)||origin===destination||!iso(date)||date<new Date().toISOString().slice(0,10))return fail('Choose different valid origin/destination airports and a future travel date.');
- if(!Number.isInteger(days)||days<1||days>14)return fail('Invalid calendar duration.');
+ const p=req.nextUrl.searchParams;
+ const origin=(p.get('origin')||'').toUpperCase(),destination=(p.get('destination')||'').toUpperCase();
+ const date=p.get('date')||'',returnDate=p.get('return')||'',trip=p.get('trip')==='roundtrip'?'roundtrip':'oneway';
+ const adults=Number(p.get('adults')??1),children=Number(p.get('children')??0);
+ if(!validIata(origin)||!validIata(destination)||origin===destination||!iso(date)||date<new Date().toISOString().slice(0,10))
+  return fail('Choose different valid airports and a future travel date.');
  if(trip==='roundtrip'&&!validReturn(returnDate,date))return fail('Choose a return date after departure.');
- const token=process.env.TRAVELPAYOUTS_API_KEY;
- if(!token)return NextResponse.json({configured:false,source:'Travelpayouts/Aviasales',fares:[],notice:'Flight price provider is not configured. Compare live prices using an external flight search.'},{headers:{'Cache-Control':'no-store'}});
- const monthSet=new Set<string>(),start=new Date(date+'T12:00:00Z');
- for(let i=0;i<days;i++){const d=new Date(start);d.setUTCDate(start.getUTCDate()+i);monthSet.add(d.toISOString().slice(0,7))}
+ if(!Number.isInteger(adults)||adults<1||adults>9||!Number.isInteger(children)||children<0||children>9||adults+children>9)
+  return fail('Enter 1–9 travelers, with at least one adult.');
+ const key=process.env.SEARCHAPI_API_KEY;
+ if(!key)return NextResponse.json({configured:false,source:'SearchAPI / Google Flights',fares:[],notice:'Connect SEARCHAPI_API_KEY as a Cloudflare runtime secret to retrieve fares.'},{headers:{'Cache-Control':'no-store'}});
+ const end=plusDays(date,13);
+ const queryKey=['searchapi-calendar-v1',origin,destination,date,end,trip,returnDate,adults,children].join(':');
  try{
-  const responses=await Promise.all([...monthSet].slice(0,2).map(async(month)=>{
-   const url=new URL('https://api.travelpayouts.com/aviasales/v3/prices_for_dates');
-   for(const [k,v] of Object.entries({origin,destination,departure_at:month,one_way:trip==='oneway'?'true':'false',market:'us',currency:'usd',...(trip==='roundtrip'?{return_at:returnDate}:{}),sorting:'price',limit:'100',page:'1',token}))url.searchParams.set(k,v);
-   const result=await cached('flight:v1:'+origin+':'+destination+':'+month+':'+trip,15*60_000,async()=>{
-    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);
-    try{
-     const resp=await fetch(url.toString(),{cache:'no-store',signal:ctl.signal});
-     if(!resp.ok)throw Error('Airfare supplier HTTP '+resp.status);
-     return await resp.json() as {success?:boolean;data?:RawFare[];currency?:string};
-    }finally{clearTimeout(timer)}
-   });
-   if(result.success===false||!Array.isArray(result.data)||result.currency&&result.currency.toLowerCase()!=='usd')return [];
-   return result.data;
-  }));
-  const fares=normalize(responses.flat(),origin,destination,date,days,trip==='roundtrip'?returnDate:undefined);
-  return NextResponse.json({configured:true,source:'Travelpayouts/Aviasales',fares,notice:'Indicative cached fares from searches in the past 48 hours; actual prices, seats, baggage and taxes may differ. One-adult fare, not a household quote.'},{headers:{'Cache-Control':'no-store'}});
- }catch{return NextResponse.json({configured:true,source:'Travelpayouts/Aviasales',fares:[],notice:'Fare data is temporarily unavailable. Search the current price at the booking site.'},{headers:{'Cache-Control':'no-store'}})}
+  const raw=await cached(queryKey,2*60*60_000,async()=>{
+   const url=new URL('https://www.searchapi.io/api/v1/search');
+   const params={engine:'google_flights_calendar',departure_id:origin,arrival_id:destination,flight_type:trip==='roundtrip'?'round_trip':'one_way',
+    outbound_date:date,outbound_date_start:date,outbound_date_end:end,travel_class:'economy',
+    ...(trip==='roundtrip'?{return_date:returnDate,return_date_start:returnDate,return_date_end:returnDate}:{}),
+    adults:String(adults),children:String(children),currency:'USD',hl:'en',gl:'us'};
+   for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),28000);
+   try{
+    const resp=await fetch(url.toString(),{headers:{Authorization:'Bearer '+key,Accept:'application/json'},signal:controller.signal,cache:'no-store'});
+    if(!resp.ok)throw Error('SearchAPI HTTP '+resp.status);
+    const data=await resp.json() as {error?:unknown;search_metadata?:{status?:string}};
+    if(data.error||data.search_metadata?.status&&data.search_metadata.status!=='Success')throw Error('SearchAPI failed to return calendar data');
+    if(!Array.isArray((data as {calendar?:unknown}).calendar))throw Error('SearchAPI returned no calendar');
+    return data;
+   }finally{clearTimeout(timer)}
+  });
+  const normalized=normalizeFlightCalendar(raw,date,14,trip==='roundtrip'?returnDate:undefined);
+  return NextResponse.json({configured:true,source:'SearchAPI / Google Flights',...normalized,fares:normalized.fares,
+   group:{adults,children},notice:normalized.fares.length
+   ?'Google Flights calendar search prices for the selected travelers, not confirmed tickets. Prices and included baggage may change.'
+   :'No matching fare dates were returned. Try another date or use external flight search.'},{headers:{'Cache-Control':'no-store'}});
+ }catch{
+  return NextResponse.json({configured:true,source:'SearchAPI / Google Flights',fares:[],notice:'Google Flights calendar request could not be completed (provider error, timeout or quota). Use external flight search.'},{headers:{'Cache-Control':'no-store'}});
+ }
 }
