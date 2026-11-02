@@ -1,0 +1,37 @@
+/** Normalize SearchAPI Google Flights individual itineraries, with trusted airline logo URLs. */
+export type FlightOption={
+ id:string;price:number;airline:string;logo:string|null;flightNumbers:string[];departure:string;arrival:string;
+ durationMinutes:number|null;stops:number;layovers:string[];baggage:string[];
+};
+type Leg={airline?:unknown;airline_logo?:unknown;flight_number?:unknown;departure_airport?:{time?:unknown;date?:unknown};arrival_airport?:{time?:unknown;date?:unknown}};
+type Raw={flights?:unknown;price?:unknown;airline_logo?:unknown;total_duration?:unknown;layovers?:unknown;extensions?:unknown};
+export function safeAirlineLogo(v:unknown):string|null{
+ if(typeof v!=='string')return null;
+ try{
+  const u=new URL(v);
+  if(u.protocol==='https:'&&u.hostname==='www.gstatic.com'&&/^\/flights\/airline_logos\/70px\/[A-Za-z0-9_-]{2,18}\.png$/.test(u.pathname))return u.toString();
+ }catch{}
+ return null;
+}
+export function normalizeFlightOptions(data:unknown):FlightOption[]{
+ const source=(data&&typeof data==='object'?data:{}) as {best_flights?:unknown;other_flights?:unknown};
+ const raw=[...(Array.isArray(source.best_flights)?source.best_flights:[]),...(Array.isArray(source.other_flights)?source.other_flights:[])] as Raw[];
+ const results:FlightOption[]=[];
+ for(const v of raw){
+  const legs=Array.isArray(v.flights)?v.flights as Leg[]:[];
+  const price=v.price;
+  if(typeof price!=='number'||!Number.isFinite(price)||price<=0||price>50000||legs.length===0)continue;
+  const airlineList=[...new Set(legs.map(l=>typeof l.airline==='string'?l.airline.trim():'').filter(Boolean))];
+  const flightNumbers=legs.map(l=>typeof l.flight_number==='string'?l.flight_number:'').filter(Boolean);
+  const first=legs[0],last=legs[legs.length-1];
+  const duration=typeof v.total_duration==='number'&&v.total_duration>0?v.total_duration:null;
+  const baggage=Array.isArray(v.extensions)?v.extensions.filter((x):x is string=>typeof x==='string'&&/bag|luggage|carry.on/i.test(x)).slice(0,2):[];
+  const layovers=Array.isArray(v.layovers)?v.layovers.map((x:{name?:unknown})=>typeof x?.name==='string'?x.name:'').filter(Boolean):[];
+  results.push({id:flightNumbers.join('-')+'-'+String(price)+'-'+results.length,price,airline:airlineList.join(' + ')||'Airline not specified',
+   logo:safeAirlineLogo(v.airline_logo)||safeAirlineLogo(first.airline_logo),flightNumbers,
+   departure:typeof first.departure_airport?.time==='string'?first.departure_airport.time:'',
+   arrival:typeof last.arrival_airport?.time==='string'?last.arrival_airport.time:'',
+   durationMinutes:duration,stops:legs.length-1,layovers,baggage});
+ }
+ return results.sort((a,b)=>a.price-b.price||a.stops-b.stops).slice(0,8);
+}

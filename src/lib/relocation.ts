@@ -15,7 +15,15 @@ export function nextFirstOfMonth(iso:string):string{
  d.setUTCMonth(d.getUTCMonth()+1,1);
  return d.toISOString().slice(0,10);
 }
-export function recommendArrival(jobStart:string){return addDays(jobStart,-7)}
+/** Allow settling time: the previous Friday for Mon–Wed job starts, otherwise 3 days before. */
+export function recommendArrival(jobStart:string,today=new Date().toISOString().slice(0,10)){
+ const d=new Date(jobStart+'T12:00:00Z');
+ if(Number.isNaN(d.getTime()))return jobStart;
+ const weekday=d.getUTCDay(); // Mon=1, Tue=2, Wed=3
+ const lead=weekday>=1&&weekday<=3?weekday+2:3;
+ const suggested=addDays(jobStart,-lead);
+ return suggested<today?today:suggested;
+}
 export type LeaseModel = {date:string;basis:'listing-reported'|'user-chosen'|'first-of-month-scenario'|'move-in-on-arrival-scenario';nights:number};
 export function leaseModel(arrival:string,available?:string|null,chosen?:string|null,scenario:'first-of-month'|'immediate'='first-of-month'):LeaseModel{
  const date=chosen||available||(scenario==='immediate'?arrival:nextFirstOfMonth(arrival));

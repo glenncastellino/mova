@@ -17,16 +17,16 @@ export async function GET(req:NextRequest){
  if(!Number.isInteger(adults)||adults<1||adults>9||!Number.isInteger(children)||children<0||children>9||adults+children>9)
   return fail('Enter 1–9 travelers, with at least one adult.');
  const key=process.env.SEARCHAPI_API_KEY;
- if(!key)return NextResponse.json({configured:false,source:'SearchAPI / Google Flights',fares:[],notice:'Connect SEARCHAPI_API_KEY as a Cloudflare runtime secret to retrieve fares.'},{headers:{'Cache-Control':'no-store'}});
+ if(!key)return NextResponse.json({configured:false,priceBasis:'one_adult',source:'SearchAPI / Google Flights',fares:[],notice:'Connect SEARCHAPI_API_KEY as a Cloudflare runtime secret to retrieve fares.'},{headers:{'Cache-Control':'no-store'}});
  const end=plusDays(date,13);
- const queryKey=['searchapi-calendar-v1',origin,destination,date,end,trip,returnDate,adults,children].join(':');
+ const queryKey=['searchapi-calendar-v2',origin,destination,date,end,trip,returnDate,'one-adult'].join(':');
  try{
   const raw=await cached(queryKey,2*60*60_000,async()=>{
    const url=new URL('https://www.searchapi.io/api/v1/search');
    const params={engine:'google_flights_calendar',departure_id:origin,arrival_id:destination,flight_type:trip==='roundtrip'?'round_trip':'one_way',
     outbound_date:date,outbound_date_start:date,outbound_date_end:end,travel_class:'economy',
     ...(trip==='roundtrip'?{return_date:returnDate,return_date_start:returnDate,return_date_end:returnDate}:{}),
-    adults:String(adults),children:String(children),currency:'USD',hl:'en',gl:'us'};
+    adults:'1',children:'0',currency:'USD',hl:'en',gl:'us'};
    for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),28000);
    try{
@@ -40,10 +40,10 @@ export async function GET(req:NextRequest){
   });
   const normalized=normalizeFlightCalendar(raw,date,14,trip==='roundtrip'?returnDate:undefined);
   return NextResponse.json({configured:true,source:'SearchAPI / Google Flights',...normalized,fares:normalized.fares,
-   group:{adults,children},notice:normalized.fares.length
-   ?'Google Flights calendar search prices for the selected travelers, not confirmed tickets. Prices and included baggage may change.'
+   priceBasis:'one_adult',group:{adults:1,children:0},notice:normalized.fares.length
+   ?'Google Flights calendar starting price per adult ticket. No traveler multiplication; child fares, baggage and checkout price may differ.'
    :'No matching fare dates were returned. Try another date or use external flight search.'},{headers:{'Cache-Control':'no-store'}});
  }catch{
-  return NextResponse.json({configured:true,source:'SearchAPI / Google Flights',fares:[],notice:'Google Flights calendar request could not be completed (provider error, timeout or quota). Use external flight search.'},{headers:{'Cache-Control':'no-store'}});
+  return NextResponse.json({configured:true,priceBasis:'one_adult',source:'SearchAPI / Google Flights',fares:[],notice:'Google Flights calendar request could not be completed (provider error, timeout or quota). Use external flight search.'},{headers:{'Cache-Control':'no-store'}});
  }
 }

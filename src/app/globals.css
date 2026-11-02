@@ -172,3 +172,43 @@
 /* SearchAPI calendar trigger is explicit to protect free-tier search quota. */
 .flight-load{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;white-space:nowrap}
 .flight-load:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* Flight recommendation and flight-option cards, 2026-11 */
+.flight-recommendation{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px;padding:14px 16px;border-radius:15px;background:linear-gradient(115deg,#eaf8ed,#eff8f5);border:1px solid #c8e5d2;color:#22674d}
+.flight-recommendation>svg{flex:none}.flight-recommendation>div{display:flex;flex:1;min-width:190px;flex-direction:column;gap:4px}
+.flight-recommendation strong{font-size:13px}.flight-recommendation span{font-size:11px;line-height:1.5;color:#638372}
+.flight-suggested-reset{border:1px solid #a5d5b7;background:white;border-radius:9px;color:#167653;padding:10px 12px;font-size:11px;font-weight:800;min-height:37px}
+.flight-calendar-header strong small{font-weight:600;font-size:11px;color:#63917a}
+.flight-options{margin-top:26px;border-top:1px solid #e2ece4;padding-top:23px;display:flex;flex-direction:column;gap:12px}
+.flight-options-title{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.flight-options-title h3{font-size:21px;font-weight:850;color:#173f33;letter-spacing:-.5px;margin:4px 0}
+.flight-options-title p{font-size:12px;color:#71867a;margin:0}
+.flight-options-eyebrow{font-size:9px;font-weight:850;letter-spacing:1.6px;color:#198361}
+.flight-options-tip{margin:0;font-size:11px;color:#73887b;line-height:1.6}
+.flight-options-list{display:grid;gap:12px}
+.flight-option-card{display:grid;grid-template-columns:minmax(130px,1.3fr) minmax(170px,1.3fr) minmax(90px,.65fr);align-items:center;gap:16px;padding:16px;border:1px solid #dde9e1;background:#fff;border-radius:17px;box-shadow:0 6px 22px rgba(29,76,55,.04)}
+.flight-option-card:first-child{border-color:#9bcfb0;background:linear-gradient(130deg,#fff,#f5fcf7)}
+.flight-option-brand{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.flight-option-brand>div:nth-child(2){display:flex;flex:1;flex-direction:column;min-width:90px;gap:5px}
+.flight-option-brand strong{font-size:13px;color:#183e30;line-height:1.3}
+.flight-option-brand small{font-size:10px;color:#829287;line-height:1.4;overflow-wrap:anywhere}
+.flight-option-logo{height:46px;width:46px;flex:none;border:1px solid #ecf2ed;background:white;border-radius:11px;display:grid;place-items:center;color:#1d8060}
+.flight-option-logo img{width:39px;height:39px;object-fit:contain}
+.flight-best-tag{font-size:9px;background:#def2e4;color:#116c48;border-radius:30px;padding:5px 7px;font-weight:900}
+.flight-option-itinerary{display:grid;grid-template-columns:minmax(54px,auto) minmax(72px,1fr) minmax(54px,auto);align-items:center;gap:8px;min-width:0}
+.flight-option-itinerary>div:first-child,.flight-option-itinerary>div:last-child{display:flex;flex-direction:column;gap:5px}
+.flight-option-itinerary strong{font-size:15px;color:#203e33}
+.flight-option-itinerary small{font-size:10px;color:#7a9183}
+.flight-option-line{text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px}
+.flight-option-line span{font-size:10px;color:#64887a;display:inline-flex;align-items:center;gap:4px}
+.flight-option-line small{line-height:1.4}
+.flight-option-track{height:2px;background:linear-gradient(90deg,#8bc5a4,#1e9265);width:100%;position:relative;border-radius:3px}
+.flight-option-track:after{content:'';height:6px;width:6px;right:0;top:-2px;background:#1c8d61;border-radius:100%;position:absolute}
+.flight-option-price{text-align:right;display:flex;flex-direction:column;gap:5px;justify-content:center}
+.flight-option-price strong{font-size:22px;color:#11684b;letter-spacing:-.7px}
+.flight-option-price small,.flight-option-bags{font-size:10px;color:#779282}
+.flight-option-bags{grid-column:1/-1;padding-top:8px;border-top:1px solid #eaf1eb}
+.flight-options-external{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#107752;text-decoration:underline;font-weight:800}
+@media(max-width:1150px){.flight-option-card{grid-template-columns:1fr 1fr}.flight-option-price{grid-column:2;grid-row:1}.flight-option-itinerary{grid-column:1/-1}}
+@media(max-width:600px){.flight-option-card{gap:13px;padding:12px}.flight-option-brand{grid-column:1}.flight-option-price{grid-column:2}.flight-option-price strong{font-size:20px}.flight-option-brand strong{font-size:12px}.flight-options-title h3{font-size:19px}.flight-recommendation{padding:12px}.flight-suggested-reset{width:100%}}

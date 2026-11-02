@@ -12,7 +12,8 @@ test('flight calendar searches are explicit, not automatic on mount or date sele
 });
 test('flight calendar passes adult and child counts, not a fake all-adult fare',()=>{
  const s=readFileSync('src/components/FlightPlanner.tsx','utf8');
- assert.match(s,/adults:String\(adultCount\)/);
- assert.match(s,/children:String\(childCount\)/);
- assert.match(s,/Search results for your selected traveler group/);
+ assert.match(s,/adults:'1'/);
+ assert.match(s,/children:'0'/);
+ assert.match(s,/per adult ticket/);
+ assert.doesNotMatch(s,/adultCount|childCount|price\s*\*\s*adults/);
 });

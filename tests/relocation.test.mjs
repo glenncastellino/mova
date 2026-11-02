@@ -50,3 +50,11 @@ test('rent price exploration and bedroom suggestion adapt to households',()=>{
   assert.equal(a.low,b.low); // One salary, do not fabricate partner earnings.
   assert.ok(b.beds>a.beds);
 });
+
+test('suggested flight arrival allows a weekend settling buffer, without a fixed 7-night assumption',()=>{
+ assert.equal(relocation.recommendArrival('2026-11-09','2026-11-01'),'2026-11-06'); // Mon -> Fri
+ assert.equal(relocation.recommendArrival('2026-11-10','2026-11-01'),'2026-11-06'); // Tue -> Fri
+ assert.equal(relocation.recommendArrival('2026-11-11','2026-11-01'),'2026-11-06'); // Wed -> Fri
+ assert.equal(relocation.recommendArrival('2026-11-12','2026-11-01'),'2026-11-09'); // Thu -> Mon
+ assert.equal(relocation.recommendArrival('2026-11-03','2026-11-02'),'2026-11-02'); // imminent -> today
+});

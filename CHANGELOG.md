@@ -1,5 +1,15 @@
 # MOVA release notes
 
+## v0.7.0 — Detailed flight choices and per-ticket pricing
+
+- SearchAPI calendar and selected-day itinerary calls now explicitly request one adult only. Each displayed amount is per adult ticket (not multiplied by adults); child/baggage fares and final booking cost may vary.
+- New on-demand flight option cards with real airline logos when provided, flight numbers, departure/arrival time, duration, stops and baggage notes. These use the same SEARCHAPI_API_KEY runtime secret; no new accounts required.
+- Improved arrival recommendation: previous Friday if work begins Monday/Tuesday/Wednesday; otherwise three days before, without recommending a past date. This aligns the flight-date default with initial arrival and temporary-stay scenarios. Existing seven-day auto-defaults are migrated, custom dates retained.
+- Keeps the 14-day calendar and flight options manual to conserve trial search credits. No invented options or automatic new search for each date click.
+- Real provider response and screenshot/browser UAT pending the founder's Cloudflare runtime secret and testing.
+
+---
+
 ## v0.6.0 — SearchAPI Google Flights Calendar
 
 - Replaced the Travelpayouts fare calendar backend with SearchAPI Google Flights Calendar using the provided OpenAPI parameter/response schema.
