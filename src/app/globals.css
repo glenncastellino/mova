@@ -117,3 +117,57 @@
 .plan-build-overlay{position:fixed;inset:0;z-index:120;border-radius:0;padding:24px;background:rgba(248,253,249,.97)}
 .plan-build-body{margin:auto;max-width:420px}
 @media(prefers-reduced-motion:reduce){.plan-build-overlay{backdrop-filter:none}}
+
+
+/* Sprint 3: focused results shell. Landing and onboarding styles remain unchanged. */
+.results-layout{display:grid;grid-template-columns:248px minmax(0,1fr);align-items:start;gap:24px;margin-top:36px;scroll-margin-top:95px;min-height:480px}
+.results-sidebar{position:sticky;top:96px;border:1px solid #e4ece5;background:#fff;border-radius:22px;padding:18px 12px;box-shadow:var(--shadow)}
+.results-sidebar-heading{padding:8px 13px 16px;font-size:10px;letter-spacing:1.5px;font-weight:900;color:#85948c}
+.results-sidebar-list{display:flex;flex-direction:column;gap:5px}
+.results-tab{border:1px solid transparent;border-radius:13px;width:100%;display:flex;align-items:center;gap:11px;background:transparent;text-align:left;color:#4b6054;padding:13px 10px;min-height:62px;transition:background .15s,border-color .15s}
+.results-tab:hover{background:#f4f8f4}
+.results-tab.is-active{border-color:#b9ddc7;background:#eaf7ef;color:#155b47}
+.results-tab-icon{border-radius:10px;display:grid;place-items:center;width:37px;height:37px;flex:none;background:#f3f6f3;color:#618777}
+.results-tab.is-active .results-tab-icon{color:#146649;background:#d5ecdd}
+.results-tab-text{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.results-tab-text strong{font-weight:800;font-size:13px}
+.results-tab-text small{font-size:10px;line-height:1.3;color:#788c80}
+.results-tab-order{font-size:10px;font-weight:800;color:#9ca9a1}
+.results-sidebar-foot{border-top:1px solid #eaf0eb;color:#84978b;font-size:11px;line-height:1.55;padding:17px 12px 4px;margin:13px 0 0}
+.results-content{min-width:0;min-height:450px}
+.results-content .section{margin-top:0}
+.results-content .section-title{flex-wrap:wrap}
+.results-content .section-title h2{font-size:clamp(25px,2.5vw,34px)}
+.results-content .housing-layout,.results-content .landing-layout{min-width:0}
+.results-content .flight-panel{min-width:0}
+.results-mobile-selector{display:none}
+/* Sprint 3: persistent Ask Mova conversation, independent from results tabs. */
+.mova-chat-container{position:fixed;bottom:21px;left:22px;z-index:101}
+.mova-chat-launcher{display:inline-flex;align-items:center;gap:9px;padding:13px 19px;border:0;border-radius:999px;background:#135a47;color:#fff;font-size:13px;font-weight:800;box-shadow:0 10px 32px #093e3199;min-height:49px}
+.mova-chat-launcher:hover{background:#0c4637}
+.mova-chat-panel{position:absolute;bottom:calc(100% + 12px);left:0;width:min(390px,calc(100vw - 30px));height:min(610px,calc(100dvh - 155px));min-height:280px;display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1px solid #dce7dd;border-radius:19px;box-shadow:0 25px 80px #173e3566}
+.mova-chat-head{padding:15px 16px;background:#145f4c;color:#fff;display:flex;align-items:center;gap:11px;flex:none}
+.mova-chat-mark{display:grid;place-items:center;background:#ffffff22;border-radius:11px;width:38px;height:38px;flex:none}
+.mova-chat-head>div:nth-child(2){flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.mova-chat-head strong{font-size:15px}.mova-chat-head small{font-size:10px;color:#e2f0e8}
+.mova-chat-close{border:0;background:transparent;color:#fff;padding:7px;display:grid;place-items:center}
+.mova-chat-messages{padding:17px;display:flex;flex-direction:column;gap:15px;overflow-y:auto;min-height:0;flex:1;overscroll-behavior:contain}
+.mova-chat-welcome{text-align:center;display:flex;align-items:center;flex-direction:column;padding:18px 4px;gap:10px;color:#215746}
+.mova-chat-welcome strong{font-size:15px}.mova-chat-welcome p{font-size:12px;line-height:1.55;color:#7c8b80;margin:0}
+.mova-chat-suggestions{display:flex;flex-direction:column;width:100%;gap:8px;margin-top:12px}
+.mova-chat-suggestions button{border:1px solid #dce9df;border-radius:11px;padding:12px;text-align:left;background:#f4faf6;color:#275d47;font-size:12px;font-weight:700}
+.mova-chat-exchange{display:flex;flex-direction:column;gap:9px}
+.mova-chat-user{align-self:flex-end;background:#e5f3e9;color:#18523e;border-radius:15px 15px 3px 15px;padding:10px 13px;font-size:12px;max-width:88%;line-height:1.5;overflow-wrap:anywhere}
+.mova-chat-answer{align-self:flex-start;background:#f8f9f7;border:1px solid #edf0eb;border-radius:15px 15px 15px 3px;padding:12px 13px;max-width:98%;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.mova-chat-answer p{margin:4px 0 9px}.mova-chat-answer .mova-chat-insight{padding-left:12px;border-left:2px solid #b0d8bf;color:#526c5e}
+.mova-chat-source{text-transform:uppercase;letter-spacing:.6px;font-weight:900;font-size:9px;color:#508d6f;margin-bottom:7px}
+.mova-chat-answer details{margin-top:9px}.mova-chat-answer summary{font-weight:800;cursor:pointer}
+.mova-chat-answer small{display:block;color:#849489;margin-top:7px}
+.mova-chat-thinking{color:#618477;display:flex;align-items:center;gap:7px;font-size:12px}
+.mova-chat-input{display:flex;gap:8px;align-items:center;border-top:1px solid #e8eee8;padding:10px 12px;background:white;flex:none}
+.mova-chat-input input{min-width:0;flex:1;height:41px;border:1px solid #dbe7de;border-radius:11px;background:#fcfefc;padding:0 11px;font-size:13px;color:#23463a}
+.mova-chat-input button{border:0;border-radius:11px;background:#1e785b;color:white;height:41px;width:42px;display:grid;place-items:center}
+.mova-chat-disclosure{font-size:9px;line-height:1.45;color:#859389;padding:0 15px 12px;margin:0;background:#fff;flex:none}
+@media(max-width:940px){.results-layout{grid-template-columns:205px minmax(0,1fr);gap:14px}.results-tab-text small{font-size:9px}}
+@media(max-width:760px){.results-layout{display:block;margin-top:20px;scroll-margin-top:84px}.results-sidebar{display:none}.results-mobile-selector{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid #dce8de;padding:12px 15px;border-radius:14px;background:white;margin-bottom:22px}.results-mobile-selector label{font-size:13px;font-weight:800;color:#325843}.results-mobile-selector select{min-width:140px;max-width:62%;font-size:13px;border:1px solid #cddfd2;background:#f5faf5;border-radius:10px;padding:10px;color:#1e5b43}.results-content{min-height:340px}.mova-chat-container{bottom:15px;left:15px}.mova-chat-panel{height:min(590px,calc(100dvh - 100px));width:calc(100vw - 30px);max-width:390px}.mova-chat-launcher{padding:12px 16px}}
+@media(prefers-reduced-motion:reduce){.results-tab{transition:none}.mova-chat-launcher{transition:none}}

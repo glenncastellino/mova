@@ -1,5 +1,16 @@
 # MOVA release notes
 
+## v0.5.0 — Sprint 3 results UX
+
+- Replaced continuous results scrolling with desktop sidebar and one active section, plus a compact mobile section selector.
+- Added bottom-left Ask Mova chat panel with conversation state preserved while moving between sections; continues to use existing advice endpoint and honest fallback.
+- Delayed fetching rental listings, temporary-stay options and nearby locations until their sections are opened; persisted flight-form selections across section changes.
+- Existing landing/onboarding, budget calculations, provider contracts and local saved plans remain unchanged.
+
+**Verification:** GitHub CI and Worker smoke for the release commit, followed by production-build verification. Founder browser/device feedback tracked separately; no claims of real provider availability or customer validation.
+
+---
+
 ## v0.4.0 — Sprint 2 review build (pending PM UAT and approved release)
 
 **User-facing release name:** MOVA v2. This version number is prepared for the next approved release; changes committed to a development branch must NOT be described as production until merged and verified.
