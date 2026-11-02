@@ -16,8 +16,8 @@ test('old manually entered flight totals are no longer applied to the move estim
  assert.match(planner,/Illustrative amount before flights/);
 });
 test('unconfigured fare API is transparent and does not fabricate a price',()=>{
- assert.match(fareApi,/process\.env\.TRAVELPAYOUTS_API_KEY/);
+ assert.match(fareApi,/process\.env\.SEARCHAPI_API_KEY/);
  assert.match(fareApi,/configured:false/);
  assert.match(fareApi,/fares:\[\]/);
- assert.match(flight,/fareProviderConfigured===false\?'Check fares'/);
+ assert.match(flight,/Find 14-day prices/);
 });

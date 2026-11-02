@@ -1,5 +1,16 @@
 # MOVA release notes
 
+## v0.6.0 — SearchAPI Google Flights Calendar
+
+- Replaced the Travelpayouts fare calendar backend with SearchAPI Google Flights Calendar using the provided OpenAPI parameter/response schema.
+- One on-demand request returns the 14-day date range. Caches successful results in browser session (1 hour) and per Worker instance (2 hours); no automatic lookup on tab entry or date click.
+- Sends adults and children separately; maintains source, date and explicit price uncertainties. Never invents missing prices or adds flight cost automatically to relocation budget.
+- Round trips request a fixed return date; other sections and landing stay unchanged. Uses Authorization Bearer secret, never a frontend key or source-controlled credential.
+- To activate provider: set Cloudflare Worker runtime secret SEARCHAPI_API_KEY. Without it the fallback external search still works.
+- Automated schema/normalization tests added. Real-provider fare coverage cannot be verified until the founder configures the secret and authorizes a live test.
+
+---
+
 ## v0.5.1 — Flight results refinement
 
 - Removed manual total flight budget input, confirmation button, and any stored flight budget adjustment from relocation cash calculations.
