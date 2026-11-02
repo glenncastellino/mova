@@ -12,7 +12,7 @@ export async function GET(req:NextRequest){
  if(!validIata(origin)||!validIata(destination)||origin===destination||!iso(date)||date<new Date().toISOString().slice(0,10))return fail('Choose different airports and a future departure date.');
  if(trip==='roundtrip'&&!validReturn(returnDate,date))return fail('Choose a valid return date after departure.');
  const key=process.env.SEARCHAPI_API_KEY;
- if(!key)return NextResponse.json({configured:false,offers:[],notice:'Flight search is not connected yet. Set SEARCHAPI_API_KEY in Cloudflare Worker runtime secrets.'},{headers:{'Cache-Control':'no-store'}});
+ if(!key)return NextResponse.json({configured:false,retryable:true,offers:[],notice:'Flight search is not connected yet. Set SEARCHAPI_API_KEY in Cloudflare Worker runtime secrets.'},{headers:{'Cache-Control':'no-store'}});
  const cacheKey=['searchapi-detail-v1',origin,destination,date,trip,returnDate,'one-adult'].join(':');
  try{
   const raw=await cached(cacheKey,60*60_000,async()=>{
@@ -35,7 +35,7 @@ export async function GET(req:NextRequest){
   return NextResponse.json({configured:true,priceBasis:'one_adult',source:'SearchAPI / Google Flights',offers,
    notice:offers.length?'Prices for one adult ticket. Displayed routes and prices are search results, not confirmed reservations.':'No flight itineraries returned for this date; try another date or external search.'},{headers:{'Cache-Control':'no-store'}});
  }catch{
-  return NextResponse.json({configured:true,priceBasis:'one_adult',source:'SearchAPI / Google Flights',offers:[],
+  return NextResponse.json({configured:true,retryable:true,priceBasis:'one_adult',source:'SearchAPI / Google Flights',offers:[],
    notice:'Flight options temporarily unavailable or search credits exhausted. Try another date or external search.'},{headers:{'Cache-Control':'no-store'}});
  }
 }
