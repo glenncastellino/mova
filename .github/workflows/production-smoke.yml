@@ -1,0 +1,38 @@
+name: Mova production deployment smoke
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-production:
+    name: Verify v0.5.0 is served by Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Wait for Cloudflare Git deployment and verify exact version
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://mova.glenncastellino54.workers.dev/"
+          ok=0
+          for attempt in $(seq 1 24); do
+            if curl -fsSL --max-time 15 -H 'Cache-Control: no-cache' "$url?verify=$GITHUB_SHA" -o /tmp/mova-production.html; then
+              if grep -o '<meta[^>]*name="mova-build"[^>]*>' /tmp/mova-production.html | grep -q 'content="0.5.0"'; then
+                ok=1
+                break
+              fi
+            fi
+            echo "Cloudflare has not served MOVA 0.5.0 yet (attempt $attempt of 24)."
+            sleep 10
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::Exact v0.5.0 marker not verified at the public Cloudflare URL."
+            exit 1
+          fi
+          curl -fsS --max-time 15 "https://mova.glenncastellino54.workers.dev/api/autocomplete?q=ab" | grep -q '"results"'
+          echo "Cloudflare production v0.5.0 homepage and safe autocomplete API responded."
