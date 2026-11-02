@@ -28,7 +28,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  const lastRoute=useRef((origin?.lat??'')+','+(origin?.lon??'')+'-'+destination.lat+','+destination.lon);
  const requestId=useRef(0);
  const [preferencesReady,setPreferencesReady]=useState(false);
- const flightCacheKey='mova-flight-ui-'+(origin?.lat??'none')+'-'+(origin?.lon??'none')+'-'+destination.lat+'-'+destination.lon+'-'+(adults+children);
+ const flightCacheKey='mova-flight-ui-'+(origin?.lat??'none')+'-'+(origin?.lon??'none')+'-'+destination.lat+'-'+destination.lon+'-'+(adults+children)+'-'+arrival;
  useEffect(()=>{
   try{const raw=sessionStorage.getItem(flightCacheKey);if(raw){
    const settings=JSON.parse(raw) as {from?:string;to?:string;flightDate?:string;chosenDate?:string;returnDate?:string;trip?:Trip};
