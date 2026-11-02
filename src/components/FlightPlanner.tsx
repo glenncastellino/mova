@@ -10,7 +10,8 @@ import type {FlightOption} from '@/lib/searchapi-details';
 
 type Fare={date:string;price:number;currency:'USD';source:string;observed:string};
 type Reply={configured:boolean;fares:Fare[];notice:string;source:string;priceBasis?:'one_adult'};
-type OptionsReply={configured:boolean;offers:FlightOption[];notice:string;priceBasis?:'one_adult'};
+type OptionsReply={configured:boolean;offers:FlightOption[];notice:string;priceBasis?:'one_adult';retryable?:boolean};
+type DateOptions={offers:FlightOption[];notice:string;status:'loading'|'loaded'|'error'};
 type Trip='oneway'|'roundtrip';
 const usd=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
 function FlightSearchLink({from,to,date,adults,children}:{from:string;to:string;date:string;adults:number;children:number}){
@@ -26,13 +27,17 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  const [returnDate,setReturnDate]=useState(''),[trip,setTrip]=useState<Trip>('oneway');
 
  const [fares,setFares]=useState<Fare[]>([]),[notice,setNotice]=useState(''),[fetching,setFetching]=useState(false);
- const [searched,setSearched]=useState(false),[offers,setOffers]=useState<FlightOption[]>([]);
- const [optionsNotice,setOptionsNotice]=useState(''),[optionsForDate,setOptionsForDate]=useState(''),[showOptions,setShowOptions]=useState(false);
+ const [searched,setSearched]=useState(false),[searchActivated,setSearchActivated]=useState(false);
+ const [optionsByKey,setOptionsByKey]=useState<Record<string,DateOptions>>({});
+ const inFlightOptions=useRef(new Set<string>());
  const lastRoute=useRef((origin?.lat??'')+','+(origin?.lon??'')+'-'+destination.lat+','+destination.lon);
  const requestId=useRef(0);
  const [preferencesReady,setPreferencesReady]=useState(false);
  const flightCacheKey='mova-flight-ui-'+(origin?.lat??'none')+'-'+(origin?.lon??'none')+'-'+destination.lat+'-'+destination.lon+'-'+(adults+children)+'-'+arrival;
  useEffect(()=>{
+  // Apply the actual suggested arrival date before restoring any explicit selection.
+  // Otherwise a changed plan can retain a stale date from the previous plan.
+  setPreferencesReady(false);setFlightDate(arrival);setChosenDate(arrival);
   try{const raw=sessionStorage.getItem(flightCacheKey);if(raw){
    const settings=JSON.parse(raw) as {from?:string;to?:string;flightDate?:string;chosenDate?:string;returnDate?:string;trip?:Trip};
    if(settings.from)setFrom(settings.from);if(settings.to)setTo(settings.to);
@@ -52,51 +57,86 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  const validSearch=Boolean(from&&to&&from!==to&&flightDate>=new Date().toISOString().slice(0,10)&&
   (trip==='oneway'||returnDate>flightDate));
  const quoteKey=['mova-searchapi-calendar-v3-4days',from,to,flightDate,trip,returnDate].join(':');
+ const optionsKey=['mova-flight-options-v1',from,to,chosenDate,trip,returnDate].join(':');
+ const selectedOptions=optionsByKey[optionsKey];
  useEffect(()=>{
-  requestId.current++;setFares([]);setSearched(false);setFetching(false);setNotice('');
-  setOffers([]);setOptionsNotice('');setOptionsForDate('');setShowOptions(false);
+  // Changing a route or calendar window resets the active search, but switching
+  // a date tile never erases previously loaded itinerary results.
+  requestId.current++;setFares([]);setSearched(false);setFetching(false);setNotice('');setSearchActivated(false);
   if(!preferencesReady||!validSearch)return;
   try{
    const raw=sessionStorage.getItem(quoteKey);if(!raw)return;
    const entry=JSON.parse(raw) as {created:number;response:Reply};
    if(Date.now()-entry.created>60*60_000||!entry.response.configured)return;
-   setFares(entry.response.fares||[]);setSearched(true);setNotice(entry.response.notice||'');
-  }catch{/* Optional storage may be disabled. */}
+   setFares(entry.response.fares||[]);setSearched(true);
+   setNotice(entry.response.fares?.length?'':entry.response.notice||'');
+   setSearchActivated(true);
+  }catch{/* Optional browser storage. */}
  },[quoteKey,preferencesReady,validSearch]);
  useEffect(()=>{
-  requestId.current++;setOffers([]);setOptionsNotice('');setOptionsForDate('');setShowOptions(false);setFetching(false);
- },[chosenDate]);
+  if(!searchActivated||!validSearch||selectedOptions||inFlightOptions.current.has(optionsKey))return;
+  const key=optionsKey;
+  inFlightOptions.current.add(key);
+  setOptionsByKey(prev=>({...prev,[key]:{offers:[],notice:'',status:'loading'}}));
+  void (async()=>{
+   try{
+    let result:OptionsReply|null=null;
+    try{
+     const raw=sessionStorage.getItem(key);
+     if(raw){const saved=JSON.parse(raw) as {created:number;response:OptionsReply};
+      if(Date.now()-saved.created<60*60_000&&saved.response.configured&&!saved.response.retryable)
+       result=saved.response;
+     }
+    }catch{/* Optional browser storage. */}
+    if(!result){
+     const params=new URLSearchParams({origin:from,destination:to,date:chosenDate,trip,
+      ...(trip==='roundtrip'?{return:returnDate}:{})});
+     const response=await fetch('/api/flight-options?'+params.toString(),{cache:'no-store'});
+     const body=await response.json() as OptionsReply&{error?:string};
+     if(!response.ok)throw Error(body.error||'Flight choices unavailable');
+     result=body;
+     if(result.configured&&!result.retryable)try{
+      sessionStorage.setItem(key,JSON.stringify({created:Date.now(),response:result}));
+     }catch{}
+    }
+    const state:DateOptions={offers:result.offers||[],notice:result.offers?.length?'':result.notice||'No flight options returned.',
+     status:result.retryable||!result.configured?'error':'loaded'};
+    setOptionsByKey(prev=>({...prev,[key]:state}));
+   }catch{
+    setOptionsByKey(prev=>({...prev,[key]:{offers:[],notice:'Flight options unavailable for this day. Try Show flight options again or search externally.',status:'error'}}));
+   }finally{inFlightOptions.current.delete(key)}
+  })();
+ },[searchActivated,validSearch,optionsKey,selectedOptions,from,to,chosenDate,trip,returnDate]);
  async function lookup(){
   if(!validSearch||fetching)return;
-  const id=++requestId.current,selectedDate=chosenDate;
-  setFetching(true);setNotice('');setOptionsNotice('');setShowOptions(true);setOptionsForDate(selectedDate);setOffers([]);
-  const cal=new URLSearchParams({origin:from,destination:to,date:flightDate,trip,adults:'1',children:'0',...(trip==='roundtrip'?{return:returnDate}:{})});
-  const detail=new URLSearchParams({origin:from,destination:to,date:selectedDate,trip,...(trip==='roundtrip'?{return:returnDate}:{})});
-  async function retrieve<T extends {configured?:boolean}>(key:string,url:string):Promise<T>{
-   try{
-    const raw=sessionStorage.getItem(key);
-    if(raw){const stored=JSON.parse(raw) as {created:number;response:T};
-     if(Date.now()-stored.created<60*60_000)return stored.response;
+  setSearchActivated(true);
+  if(selectedOptions?.status==='error'&&!inFlightOptions.current.has(optionsKey)){
+   setOptionsByKey(prev=>{const next={...prev};delete next[optionsKey];return next});
+  }
+  const id=++requestId.current;setFetching(true);setNotice('');
+  const params=new URLSearchParams({origin:from,destination:to,date:flightDate,trip,adults:'1',
+   children:'0',...(trip==='roundtrip'?{return:returnDate}:{})});
+  try{
+   let data:Reply|null=null;
+   try{const raw=sessionStorage.getItem(quoteKey);
+    if(raw){const saved=JSON.parse(raw) as {created:number;response:Reply};
+     if(Date.now()-saved.created<60*60_000&&saved.response.configured)data=saved.response;
     }
    }catch{}
-   const response=await fetch(url,{cache:'no-store'});
-   const body=await response.json() as T&{error?:string};
-   if(!response.ok)throw Error(body.error||'Search unavailable');
-   if(body.configured)try{sessionStorage.setItem(key,JSON.stringify({created:Date.now(),response:body}))}catch{}
-   return body;
-  }
-  const optionKey=['mova-flight-options-v1',from,to,selectedDate,trip,returnDate].join(':');
-  const [calendar,options]=await Promise.allSettled([
-   retrieve<Reply>(quoteKey,'/api/flights?'+cal.toString()),
-   retrieve<OptionsReply>(optionKey,'/api/flight-options?'+detail.toString())
-  ]);
-  if(requestId.current!==id)return;
-  if(calendar.status==='fulfilled'){
-   setFares(calendar.value.fares||[]);setSearched(Boolean(calendar.value.configured));setNotice(calendar.value.fares?.length?'':calendar.value.notice||'');
-  }else{setFares([]);setSearched(false);setNotice('Calendar prices unavailable; flight options may still load.')}
-  if(options.status==='fulfilled'){setOffers(options.value.offers||[]);setOptionsNotice(options.value.offers?.length?'':options.value.notice||'');}
-  else{setOffers([]);setOptionsNotice('Flight options unavailable. Try a new date or external search.')}
-  setFetching(false);
+   if(!data){
+    const response=await fetch('/api/flights?'+params.toString(),{cache:'no-store'});
+    const body=await response.json() as Reply&{error?:string};
+    if(!response.ok)throw Error(body.error||'Calendar unavailable');
+    data=body;
+    if(data.configured&&data.fares?.length)try{
+     sessionStorage.setItem(quoteKey,JSON.stringify({created:Date.now(),response:data}));
+    }catch{}
+   }
+   if(requestId.current!==id)return;
+   setFares(data.fares||[]);setSearched(Boolean(data.configured));
+   setNotice(data.fares?.length?'':data.notice||'');
+  }catch{if(requestId.current===id)setNotice('Calendar prices unavailable. Airline choices may still load.')}
+  finally{if(requestId.current===id)setFetching(false)}
  }
  const fareByDate=useMemo(()=>new Map(fares.map(f=>[f.date,f])),[fares]);
 
@@ -113,7 +153,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
     <label>Departure date <input type="date" value={flightDate} min={new Date().toISOString().slice(0,10)} onChange={e=>{setFlightDate(e.target.value);setChosenDate(e.target.value)}}/></label>
     {trip==='roundtrip'&&<label>Return date <input type="date" value={returnDate} min={addDays(flightDate,1)} onChange={e=>setReturnDate(e.target.value)}/></label>}
    </div>
-   {chosenDate!==arrival&&<div className="flight-recommendation"><CalendarDays size={17}/><div><strong>Suggested flight: {shortDate(arrival)}</strong><span>Arrive a few days early to settle in.</span></div><button type="button" className="flight-suggested-reset" onClick={()=>{setFlightDate(arrival);setChosenDate(arrival)}}>Use suggested</button></div>}
+   {preferencesReady&&flightDate!==arrival&&chosenDate!==arrival&&<div className="flight-recommendation"><CalendarDays size={17}/><div><strong>Suggested flight: {shortDate(arrival)}</strong><span>Arrive a few days early to settle in.</span></div><button type="button" className="flight-suggested-reset" onClick={()=>{setFlightDate(arrival);setChosenDate(arrival)}}>Use suggested</button></div>}
    <div className="flight-calendar-header"><strong><CalendarDays size={17}/> 4-day calendar <small>· per adult ticket</small></strong>
     <button type="button" className="outline-btn flight-load" onClick={()=>void lookup()} disabled={!validSearch||fetching}>{fetching?<RefreshCw size={15} className="spin"/>:<Plane size={15}/>} {fetching?'Finding flights…':'Show flight options'}</button>
    </div>
@@ -123,9 +163,9 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
      <strong>{new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}</strong><small>{fare?usd(fare.price):searched?'No price':'—'}</small>
     </button>})}
    </div>
-   {(notice||!showOptions)&&<p className="flight-notice" role="status">{notice||(validSearch?'Select a day and tap Show flight options.':'Choose valid airports and dates.')}</p>}
-   {showOptions&&optionsForDate===chosenDate&&<FlightOptions from={from} to={to} date={chosenDate} trip={trip} offers={offers} notice={optionsNotice} loading={fetching}/>}
-   {from&&to&&from!==to&&!showOptions&&<p className="flight-fallback">Or <FlightSearchLink from={from} to={to} date={chosenDate} adults={adults} children={children}/></p>}
+   {(notice||!searchActivated)&&<p className="flight-notice" role="status">{notice||(validSearch?'Select a day and tap Show flight options.':'Choose valid airports and dates.')}</p>}
+   {searchActivated&&<FlightOptions from={from} to={to} date={chosenDate} trip={trip} offers={selectedOptions?.offers||[]} notice={selectedOptions?.notice||''} loading={!selectedOptions||selectedOptions.status==='loading'}/>}
+   {from&&to&&from!==to&&!searchActivated&&<p className="flight-fallback">Or <FlightSearchLink from={from} to={to} date={chosenDate} adults={adults} children={children}/></p>}
   </div>
  </section>;
 }

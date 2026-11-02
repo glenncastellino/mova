@@ -8,8 +8,13 @@ test('flight calendar searches are explicit, not automatic on mount or date sele
  assert.match(s,/onClick=\{\(\)=>setChosenDate\(day\)\}/);
  assert.match(s,/Show flight options/);
  assert.match(s,/Array\.from\(\{length:4\}/);
- assert.match(s,/Promise\.allSettled\(/);
- assert.match(s,/chosenDate!==arrival/);
+ assert.match(s,/setSearchActivated\(true\)/);
+ assert.match(s,/optionsByKey\[optionsKey\]/);
+ assert.match(s,/inFlightOptions/);
+ assert.match(s,/sessionStorage\.getItem\(key\)/);
+ assert.match(s,/flightDate!==arrival&&chosenDate!==arrival/);
+ assert.doesNotMatch(s,/requestId\.current\+\+;setOffers\(\[\]\)/);
+ assert.doesNotMatch(s,/setShowOptions\(false\)/);
  assert.doesNotMatch(s,/flight-selected|Find 14-day prices/);
  assert.doesNotMatch(s,/TRAVELPAYOUTS_API_KEY|manualTotal|setFlightBudget|setSelected/);
  assert.match(s,/sessionStorage\.setItem\(key/);
