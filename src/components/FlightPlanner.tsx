@@ -26,7 +26,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  const [fares,setFares]=useState<Fare[]>([]),[notice,setNotice]=useState(''),[fetching,setFetching]=useState(false);
  const [selected,setSelected]=useState<Fare|null>(null),[confirmed,setConfirmed]=useState<number|null>(initialBudget??null),[manualTotal,setManualTotal]=useState(initialBudget?String(initialBudget):'');
  // Preserve flight form choices while results sections mount/unmount on tab switches.
- const flightCacheKey='mova-flight-ui-'+(origin?.lat??'none')+'-'+(origin?.lon??'none')+'-'+destination.lat+'-'+destination.lon;
+ const flightCacheKey='mova-flight-ui-'+(origin?.lat??'none')+'-'+(origin?.lon??'none')+'-'+destination.lat+'-'+destination.lon+'-'+(adults+children);
  const [preferencesReady,setPreferencesReady]=useState(false);
  useEffect(()=>{
   try{const raw=sessionStorage.getItem(flightCacheKey);if(raw){const settings=JSON.parse(raw) as {from?:string;to?:string;flightDate?:string;chosenDate?:string;returnDate?:string;trip?:'oneway'|'roundtrip';passengers?:number;manualTotal?:string};
@@ -41,7 +41,8 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  useEffect(()=>{if(!preferencesReady)return;try{sessionStorage.setItem(flightCacheKey,JSON.stringify({from,to,flightDate,chosenDate,returnDate,trip,passengers,manualTotal}))}catch{}},[preferencesReady,flightCacheKey,from,to,flightDate,chosenDate,returnDate,trip,passengers,manualTotal]);
 
  useEffect(()=>{const key=(origin?.lat??'')+','+(origin?.lon??'')+'-'+destination.lat+','+destination.lon;const changed=lastRoute.current!==key;lastRoute.current=key;if(!changed)return;setFrom(availableFrom[0]?.iata||'');setTo(availableTo[0]?.iata||'');setFares([]);setSelected(null);setConfirmed(null);onBudget(null)},[origin?.lat,origin?.lon,destination.lat,destination.lon]);
- useEffect(()=>{setPassengers(adults+children)},[adults,children]);
+ const lastPartySize=useRef(adults+children);
+ useEffect(()=>{const size=adults+children;if(lastPartySize.current!==size){lastPartySize.current=size;setPassengers(size)}},[adults,children]);
  const dates=useMemo(()=>Array.from({length:14},(_,i)=>addDays(flightDate,i)),[flightDate]);
  useEffect(()=>{
   if(!preferencesReady)return;
