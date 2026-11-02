@@ -41,7 +41,12 @@ export function normalizeFlightOptions(data:unknown):FlightOption[]{
 
 /** Compare local flight times as wall-clock values. Missing times sort last. */
 function clockMinutes(value:string):number{
- const match=value.match(/(?:^|\\s)(\\d{1,2}):(\\d{2})(?:$|\\s)/);
+ const dt=value.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{1,2}):(\d{2})/);
+ if(dt){
+  const n=Date.parse(dt[1]+'T'+dt[2].padStart(2,'0')+':'+dt[3]+':00Z');
+  if(Number.isFinite(n))return n/60000;
+ }
+ const match=value.match(/(?:^|\s)(\d{1,2}):(\d{2})(?:$|\s)/);
  if(!match)return Number.POSITIVE_INFINITY;
  return Number(match[1])*60+Number(match[2]);
 }
