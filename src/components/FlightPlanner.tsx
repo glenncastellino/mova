@@ -15,7 +15,7 @@ type Trip='oneway'|'roundtrip';
 const usd=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
 function FlightSearchLink({from,to,date,adults,children}:{from:string;to:string;date:string;adults:number;children:number}){
  const query='Flights from '+from+' to '+to+' on '+date+' for '+adults+' adults'+(children?' and '+children+' children':'');
- return <a href={'https://www.google.com/search?q='+encodeURIComponent(query)} target="_blank" rel="noopener noreferrer" className="outline-btn">Search flights for selected date <ArrowUpRight size={15}/></a>;
+ return <a href={'https://www.google.com/search?q='+encodeURIComponent(query)} target="_blank" rel="noopener noreferrer" className="flight-external-text">Search flights for selected date <ArrowUpRight size={15}/></a>;
 }
 export default function FlightPlanner({origin,destination,arrival,adults,children}:{origin?:GeocodeResult|null;destination:GeocodeResult;arrival:string;adults:number;children:number}){
  const availableFrom=useMemo(()=>nearbyAirports(origin,7),[origin?.lat,origin?.lon]);
@@ -92,9 +92,9 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
   ]);
   if(requestId.current!==id)return;
   if(calendar.status==='fulfilled'){
-   setFares(calendar.value.fares||[]);setSearched(Boolean(calendar.value.configured));setNotice(calendar.value.notice||'');
+   setFares(calendar.value.fares||[]);setSearched(Boolean(calendar.value.configured));setNotice(calendar.value.fares?.length?'':calendar.value.notice||'');
   }else{setFares([]);setSearched(false);setNotice('Calendar prices unavailable; flight options may still load.')}
-  if(options.status==='fulfilled'){setOffers(options.value.offers||[]);setOptionsNotice(options.value.notice||'');}
+  if(options.status==='fulfilled'){setOffers(options.value.offers||[]);setOptionsNotice(options.value.offers?.length?'':options.value.notice||'');}
   else{setOffers([]);setOptionsNotice('Flight options unavailable. Try a new date or external search.')}
   setFetching(false);
  }
@@ -123,7 +123,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
      <strong>{new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}</strong><small>{fare?usd(fare.price):searched?'No price':'—'}</small>
     </button>})}
    </div>
-   <p className="flight-notice" role="status">{notice||(validSearch?'Select a date, then Show flight options. The action can use two SearchAPI searches (calendar + selected-day details).':'Choose valid airports and dates.')}</p>
+   {(notice||!showOptions)&&<p className="flight-notice" role="status">{notice||(validSearch?'Select a day and tap Show flight options.':'Choose valid airports and dates.')}</p>}
    {showOptions&&optionsForDate===chosenDate&&<FlightOptions from={from} to={to} date={chosenDate} trip={trip} offers={offers} notice={optionsNotice} loading={fetching}/>}
    {from&&to&&from!==to&&!showOptions&&<p className="flight-fallback">Or <FlightSearchLink from={from} to={to} date={chosenDate} adults={adults} children={children}/></p>}
   </div>
