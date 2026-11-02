@@ -168,3 +168,22 @@
 @media(max-width:940px){.results-layout{grid-template-columns:205px minmax(0,1fr);gap:14px}.results-tab-text small{font-size:9px}}
 @media(max-width:760px){.results-layout{display:block;margin-top:20px;scroll-margin-top:84px}.results-sidebar{display:none}.results-mobile-selector{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid #dce8de;padding:12px 15px;border-radius:14px;background:white;margin-bottom:22px}.results-mobile-selector label{font-size:13px;font-weight:800;color:#325843}.results-mobile-selector select{min-width:140px;max-width:62%;font-size:13px;border:1px solid #cddfd2;background:#f5faf5;border-radius:10px;padding:10px;color:#1e5b43}.results-content{min-height:340px}.mova-chat-container{bottom:15px;left:15px}.mova-chat-panel{height:min(590px,calc(100dvh - 100px));width:calc(100vw - 30px);max-width:390px}.mova-chat-launcher{padding:12px 16px}}
 @media(prefers-reduced-motion:reduce){.results-tab{transition:none}.mova-chat-launcher{transition:none}}
+
+
+/* Selected-date Google Flights quotes. Search is initiated by user action, never by date-strip preload. */
+.serp-flight-box{border:1px solid #d6e6dc;background:#fbfdfb;border-radius:16px;padding:18px;margin-top:20px;display:flex;flex-direction:column;gap:11px}
+.serp-flight-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.serp-flight-head>div{min-width:0}.serp-flight-head strong{font-size:15px;color:#194c3b}
+.serp-flight-head p{margin:5px 0 0;font-size:12px;color:#648073}
+.serp-flight-head .outline-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.serp-flight-explain,.serp-flight-disclaimer{font-size:11px;color:#71867b;margin:0;line-height:1.55}
+.serp-offer-list{display:flex;flex-direction:column;gap:8px}
+.serp-offer{display:flex;justify-content:space-between;align-items:center;gap:15px;border:1px solid #e0ece4;border-radius:12px;background:#fff;padding:13px 14px}
+.serp-offer-main,.serp-offer-price{display:flex;flex-direction:column;gap:4px}
+.serp-offer-main{min-width:0}.serp-offer-main strong{font-size:13px;color:#244e3e}
+.serp-offer-main span,.serp-offer-main small{font-size:11px;color:#72837a;overflow-wrap:anywhere}
+.serp-offer-price{align-items:flex-end;white-space:nowrap}
+.serp-offer-price strong{font-size:18px;color:#176747}.serp-offer-price small{font-size:10px;color:#7c8c81}
+.serp-link{align-self:flex-start;display:inline-flex;gap:6px;align-items:center;text-decoration:none}
+.serp-searched{font-size:10px;color:#8c9d91}
+@media(max-width:600px){.serp-flight-box{padding:13px}.serp-offer{align-items:flex-start}.serp-offer-price strong{font-size:16px}}
