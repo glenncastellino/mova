@@ -5,7 +5,7 @@ import {iso,validReturn} from '@/lib/airfare';
 import {normalizeFlightCalendar,plusDays} from '@/lib/searchapi-calendar';
 export const runtime='nodejs';
 
-/** One optional query covers 14 days, never one search per tile. */
+/** One optional query covers 4 days, never one search per tile. */
 export async function GET(req:NextRequest){
  const p=req.nextUrl.searchParams;
  const origin=(p.get('origin')||'').toUpperCase(),destination=(p.get('destination')||'').toUpperCase();
@@ -18,8 +18,8 @@ export async function GET(req:NextRequest){
   return fail('Enter 1–9 travelers, with at least one adult.');
  const key=process.env.SEARCHAPI_API_KEY;
  if(!key)return NextResponse.json({configured:false,priceBasis:'one_adult',source:'SearchAPI / Google Flights',fares:[],notice:'Connect SEARCHAPI_API_KEY as a Cloudflare runtime secret to retrieve fares.'},{headers:{'Cache-Control':'no-store'}});
- const end=plusDays(date,13);
- const queryKey=['searchapi-calendar-v2',origin,destination,date,end,trip,returnDate,'one-adult'].join(':');
+ const end=plusDays(date,3);
+ const queryKey=['searchapi-calendar-v3-4days',origin,destination,date,end,trip,returnDate,'one-adult'].join(':');
  try{
   const raw=await cached(queryKey,2*60*60_000,async()=>{
    const url=new URL('https://www.searchapi.io/api/v1/search');
@@ -38,7 +38,7 @@ export async function GET(req:NextRequest){
     return data;
    }finally{clearTimeout(timer)}
   });
-  const normalized=normalizeFlightCalendar(raw,date,14,trip==='roundtrip'?returnDate:undefined);
+  const normalized=normalizeFlightCalendar(raw,date,4,trip==='roundtrip'?returnDate:undefined);
   return NextResponse.json({configured:true,source:'SearchAPI / Google Flights',...normalized,fares:normalized.fares,
    priceBasis:'one_adult',group:{adults:1,children:0},notice:normalized.fares.length
    ?'Google Flights calendar starting price per adult ticket. No traveler multiplication; child fares, baggage and checkout price may differ.'

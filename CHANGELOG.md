@@ -1,5 +1,14 @@
 # MOVA release notes
 
+## v0.7.1 — Simplified flight discovery (development experiment)
+
+- Four-day fare strip replaces the 14-day window temporarily during development. Four date cells fit without scrolling on desktop; mobile uses a 2-by-2 grid.
+- Single **Show flight options** action requests the four-day calendar plus selected date itinerary options, at most two SearchAPI provider requests before cache. Neither request happens automatically on date selection.
+- The suggested-date prompt hides when the selected day matches the suggestion. Removed redundant selected-price box, duplicate descriptions and separate flight-options action. Kept per-adult price label and honest fallback.
+- Cached calendar/session and provider results remain in place; selected-day options are invalidated when the date changes.
+
+---
+
 ## v0.7.0 — Detailed flight choices and per-ticket pricing
 
 - SearchAPI calendar and selected-day itinerary calls now explicitly request one adult only. Each displayed amount is per adult ticket (not multiplied by adults); child/baggage fares and final booking cost may vary.
