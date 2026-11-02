@@ -50,7 +50,11 @@ export default function Planner(){
  const rentalsLoadedFor=useRef(''),arrivalLoadedFor=useRef('');
  const [ready,setReady]=useState(false);
  const [taxPrefs,setTaxPrefs]=useState<{state:string;filing:FilingStatus;ficaExempt:boolean;monthlyDeductions:string;stateOverride:string}>({state:'',filing:'single',ficaExempt:false,monthlyDeductions:'0',stateOverride:''});
- useEffect(()=>{try{const raw=localStorage.getItem('mova-v03') ?? localStorage.getItem('movewise-v03');if(raw){const s=JSON.parse(raw);if(s.plan)setPlan(s.plan);if(Array.isArray(s.manual))setManual(s.manual);if(s.taxPrefs&&typeof s.taxPrefs==='object')setTaxPrefs(v=>({...v,...s.taxPrefs}))}}catch{}setReady(true)},[]);
+ useEffect(()=>{try{const raw=localStorage.getItem('mova-v03') ?? localStorage.getItem('movewise-v03');if(raw){const s=JSON.parse(raw);if(s.plan){const saved=s.plan as Plan;
+   // Older builds auto-recommended 7 days before job start. Migrate only that default.
+   const oldDefault=addDays(saved.startDate,-7);
+   setPlan(saved.arrival===oldDefault?{...saved,arrival:recommendArrival(saved.startDate)}:saved);
+  }if(Array.isArray(s.manual))setManual(s.manual);if(s.taxPrefs&&typeof s.taxPrefs==='object')setTaxPrefs(v=>({...v,...s.taxPrefs}))}}catch{}setReady(true)},[]);
  useEffect(()=>{if(ready)try{localStorage.setItem('mova-v03',JSON.stringify({plan,manual,taxPrefs}));localStorage.removeItem('movewise-v03')}catch{}},[plan,manual,taxPrefs,ready]);
  const taxState=taxPrefs.state||(plan?(canCommute(plan)?plan.office?.regionCode:plan.city.regionCode)||plan.city.regionCode||'':'');
  const taxResult=useMemo(()=>{if(!plan)return null;try{return estimateTakehome2026({gross:plan.salary,state:taxState,filing:taxPrefs.filing,ficaExempt:taxPrefs.ficaExempt,monthlyDeductions:Number(taxPrefs.monthlyDeductions||0),stateAnnualOverride:taxPrefs.stateOverride.trim()?Number(taxPrefs.stateOverride):null})}catch{return null}},[plan?.salary,taxState,taxPrefs]);
