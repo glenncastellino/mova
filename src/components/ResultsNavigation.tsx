@@ -1,0 +1,32 @@
+'use client';
+import {Banknote,CalendarClock,House,MapPin,Plane} from 'lucide-react';
+
+export type ResultsSection = 'flights'|'landing'|'housing'|'local'|'money';
+export const resultsSections = [
+  {id:'flights',name:'Flights',detail:'Your route and fares',icon:Plane},
+  {id:'landing',name:'Arrival',detail:'Lease gap and short stays',icon:CalendarClock},
+  {id:'housing',name:'Housing',detail:'Find and compare homes',icon:House},
+  {id:'local',name:'Nearby',detail:'Life around your address',icon:MapPin},
+  {id:'money',name:'Money',detail:'Budget and affordability',icon:Banknote},
+] as const;
+
+export default function ResultsNavigation({active,onChange}:{active:ResultsSection;onChange:(section:ResultsSection)=>void}){
+  return <>
+    <aside className="results-sidebar" aria-label="Relocation plan sections">
+      <div className="results-sidebar-heading">YOUR MOVE PLAN</div>
+      <nav aria-label="Results sections" className="results-sidebar-list">
+        {resultsSections.map(({id,name,detail,icon:Icon},index)=><button
+          type="button" key={id} className={'results-tab'+(active===id?' is-active':'')}
+          onClick={()=>onChange(id)} aria-current={active===id?'page':undefined}
+        ><span className="results-tab-icon"><Icon size={20}/></span><span className="results-tab-text"><strong>{name}</strong><small>{detail}</small></span><span className="results-tab-order">{String(index+1).padStart(2,'0')}</span></button>)}
+      </nav>
+      <p className="results-sidebar-foot">Choose a section to focus on one part of your move at a time.</p>
+    </aside>
+    <div className="results-mobile-selector">
+      <label htmlFor="results-section-select">Explore your plan</label>
+      <select id="results-section-select" value={active} onChange={e=>onChange(e.target.value as ResultsSection)}>
+        {resultsSections.map(({id,name})=><option value={id} key={id}>{name}</option>)}
+      </select>
+    </div>
+  </>;
+}
