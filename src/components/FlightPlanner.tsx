@@ -7,6 +7,7 @@ import {AIRPORTS,nearbyAirports} from '@/lib/airports';
 import {addDays,shortDate} from '@/lib/planning';
 import FlightOptions from './FlightOptions';
 import type {FlightOption} from '@/lib/searchapi-details';
+import {FLIGHT_CLASSES,FLIGHT_CLASS_LABELS,type FlightClass} from '@/lib/flight-settings';
 
 type Fare={date:string;price:number;currency:'USD';source:string;observed:string};
 type Reply={configured:boolean;fares:Fare[];notice:string;source:string;priceBasis?:'one_adult'};
@@ -25,6 +26,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  const [flightDate,setFlightDate]=useState(arrival||addDays(new Date().toISOString().slice(0,10),14));
  const [chosenDate,setChosenDate]=useState(arrival||addDays(new Date().toISOString().slice(0,10),14));
  const [returnDate,setReturnDate]=useState(''),[trip,setTrip]=useState<Trip>('oneway');
+ const [travelClass,setTravelClass]=useState<FlightClass>('economy');
 
  const [fares,setFares]=useState<Fare[]>([]),[notice,setNotice]=useState(''),[fetching,setFetching]=useState(false);
  const [searched,setSearched]=useState(false),[searchActivated,setSearchActivated]=useState(false);
@@ -39,15 +41,16 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
   // Otherwise a changed plan can retain a stale date from the previous plan.
   setPreferencesReady(false);setFlightDate(arrival);setChosenDate(arrival);
   try{const raw=sessionStorage.getItem(flightCacheKey);if(raw){
-   const settings=JSON.parse(raw) as {from?:string;to?:string;flightDate?:string;chosenDate?:string;returnDate?:string;trip?:Trip};
+   const settings=JSON.parse(raw) as {from?:string;to?:string;flightDate?:string;chosenDate?:string;returnDate?:string;trip?:Trip;travelClass?:FlightClass};
    if(settings.from)setFrom(settings.from);if(settings.to)setTo(settings.to);
    if(settings.flightDate)setFlightDate(settings.flightDate);if(settings.chosenDate)setChosenDate(settings.chosenDate);
    if(typeof settings.returnDate==='string')setReturnDate(settings.returnDate);
    if(settings.trip==='oneway'||settings.trip==='roundtrip')setTrip(settings.trip);
+   if(settings.travelClass&&FLIGHT_CLASSES.some(c=>c===settings.travelClass))setTravelClass(settings.travelClass);
   }}catch{/* Optional browser storage may be disabled. */}
   setPreferencesReady(true);
  },[flightCacheKey]);
- useEffect(()=>{if(!preferencesReady)return;try{sessionStorage.setItem(flightCacheKey,JSON.stringify({from,to,flightDate,chosenDate,returnDate,trip}))}catch{}},[preferencesReady,flightCacheKey,from,to,flightDate,chosenDate,returnDate,trip]);
+ useEffect(()=>{if(!preferencesReady)return;try{sessionStorage.setItem(flightCacheKey,JSON.stringify({from,to,flightDate,chosenDate,returnDate,trip,travelClass}))}catch{}},[preferencesReady,flightCacheKey,from,to,flightDate,chosenDate,returnDate,trip,travelClass]);
  useEffect(()=>{
   const key=(origin?.lat??'')+','+(origin?.lon??'')+'-'+destination.lat+','+destination.lon;
   if(lastRoute.current===key)return;lastRoute.current=key;
@@ -56,8 +59,8 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  const dates=useMemo(()=>Array.from({length:4},(_,i)=>addDays(flightDate,i)),[flightDate]);
  const validSearch=Boolean(from&&to&&from!==to&&flightDate>=new Date().toISOString().slice(0,10)&&
   (trip==='oneway'||returnDate>flightDate));
- const quoteKey=['mova-searchapi-calendar-v3-4days',from,to,flightDate,trip,returnDate].join(':');
- const optionsKey=['mova-flight-options-v1',from,to,chosenDate,trip,returnDate].join(':');
+ const quoteKey=['mova-searchapi-calendar-v4-cabin',from,to,flightDate,trip,returnDate,travelClass].join(':');
+ const optionsKey=['mova-flight-options-v2-cabin',from,to,chosenDate,trip,returnDate,travelClass].join(':');
  const selectedOptions=optionsByKey[optionsKey];
  useEffect(()=>{
   // Changing a route or calendar window resets the active search, but switching
@@ -89,7 +92,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
      }
     }catch{/* Optional browser storage. */}
     if(!result){
-     const params=new URLSearchParams({origin:from,destination:to,date:chosenDate,trip,
+     const params=new URLSearchParams({origin:from,destination:to,date:chosenDate,trip,class:travelClass,
       ...(trip==='roundtrip'?{return:returnDate}:{})});
      const response=await fetch('/api/flight-options?'+params.toString(),{cache:'no-store'});
      const body=await response.json() as OptionsReply&{error?:string};
@@ -106,7 +109,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
     setOptionsByKey(prev=>({...prev,[key]:{offers:[],notice:'Flight options unavailable for this day. Try Show flight options again or search externally.',status:'error'}}));
    }finally{inFlightOptions.current.delete(key)}
   })();
- },[searchActivated,validSearch,optionsKey,selectedOptions,from,to,chosenDate,trip,returnDate]);
+ },[searchActivated,validSearch,optionsKey,selectedOptions,from,to,chosenDate,trip,returnDate,travelClass]);
  async function lookup(){
   if(!validSearch||fetching)return;
   setSearchActivated(true);
@@ -114,7 +117,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
    setOptionsByKey(prev=>{const next={...prev};delete next[optionsKey];return next});
   }
   const id=++requestId.current;setFetching(true);setNotice('');
-  const params=new URLSearchParams({origin:from,destination:to,date:flightDate,trip,adults:'1',
+  const params=new URLSearchParams({origin:from,destination:to,date:flightDate,trip,class:travelClass,adults:'1',
    children:'0',...(trip==='roundtrip'?{return:returnDate}:{})});
   try{
    let data:Reply|null=null;
@@ -152,6 +155,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
     <label>Trip type <select value={trip} onChange={e=>setTrip(e.target.value as Trip)}><option value="oneway">One-way move</option><option value="roundtrip">Round trip</option></select></label>
     <label>Departure date <input type="date" value={flightDate} min={new Date().toISOString().slice(0,10)} onChange={e=>{setFlightDate(e.target.value);setChosenDate(e.target.value)}}/></label>
     {trip==='roundtrip'&&<label>Return date <input type="date" value={returnDate} min={addDays(flightDate,1)} onChange={e=>setReturnDate(e.target.value)}/></label>}
+    <label>Cabin class <select aria-label="Cabin class" value={travelClass} onChange={e=>setTravelClass(e.target.value as FlightClass)}>{FLIGHT_CLASSES.map(c=><option key={c} value={c}>{FLIGHT_CLASS_LABELS[c]}</option>)}</select></label>
    </div>
    {preferencesReady&&flightDate!==arrival&&chosenDate!==arrival&&<div className="flight-recommendation"><CalendarDays size={17}/><div><strong>Suggested flight: {shortDate(arrival)}</strong><span>Arrive a few days early to settle in.</span></div><button type="button" className="flight-suggested-reset" onClick={()=>{setFlightDate(arrival);setChosenDate(arrival)}}>Use suggested</button></div>}
    <div className="flight-calendar-header"><strong><CalendarDays size={17}/> 4-day calendar <small>· per adult ticket</small></strong>
@@ -164,7 +168,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
     </button>})}
    </div>
    {(notice||!searchActivated)&&<p className="flight-notice" role="status">{notice||(validSearch?'Select a day and tap Show flight options.':'Choose valid airports and dates.')}</p>}
-   {searchActivated&&<FlightOptions from={from} to={to} date={chosenDate} trip={trip} offers={selectedOptions?.offers||[]} notice={selectedOptions?.notice||''} loading={!selectedOptions||selectedOptions.status==='loading'}/>}
+   {searchActivated&&<FlightOptions from={from} to={to} date={chosenDate} trip={trip} returnDate={returnDate} travelClass={travelClass} offers={selectedOptions?.offers||[]} notice={selectedOptions?.notice||''} loading={!selectedOptions||selectedOptions.status==='loading'}/>}
    {from&&to&&from!==to&&!searchActivated&&<p className="flight-fallback">Or <FlightSearchLink from={from} to={to} date={chosenDate} adults={adults} children={children}/></p>}
   </div>
  </section>;

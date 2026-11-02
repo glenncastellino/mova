@@ -2,9 +2,10 @@
 export type FlightOption={
  id:string;price:number;airline:string;logo:string|null;flightNumbers:string[];departure:string;arrival:string;
  durationMinutes:number|null;stops:number;layovers:string[];baggage:string[];
+ bookingToken?:string;departureToken?:string;
 };
 type Leg={airline?:unknown;airline_logo?:unknown;flight_number?:unknown;departure_airport?:{time?:unknown;date?:unknown};arrival_airport?:{time?:unknown;date?:unknown}};
-type Raw={flights?:unknown;price?:unknown;airline_logo?:unknown;total_duration?:unknown;layovers?:unknown;extensions?:unknown};
+type Raw={flights?:unknown;price?:unknown;airline_logo?:unknown;total_duration?:unknown;layovers?:unknown;extensions?:unknown;booking_token?:unknown;departure_token?:unknown};
 export function safeAirlineLogo(v:unknown):string|null{
  if(typeof v!=='string')return null;
  try{
@@ -31,7 +32,36 @@ export function normalizeFlightOptions(data:unknown):FlightOption[]{
    logo:safeAirlineLogo(v.airline_logo)||safeAirlineLogo(first.airline_logo),flightNumbers,
    departure:typeof first.departure_airport?.time==='string'?first.departure_airport.time:'',
    arrival:typeof last.arrival_airport?.time==='string'?last.arrival_airport.time:'',
-   durationMinutes:duration,stops:legs.length-1,layovers,baggage});
+   durationMinutes:duration,stops:legs.length-1,layovers,baggage,
+   ...(typeof v.booking_token==='string'&&v.booking_token.length<8000?{bookingToken:v.booking_token}:{}),
+   ...(typeof v.departure_token==='string'&&v.departure_token.length<8000?{departureToken:v.departure_token}:{})});
  }
- return results.sort((a,b)=>a.price-b.price||a.stops-b.stops).slice(0,8);
+ return results.sort((a,b)=>a.price-b.price||a.stops-b.stops).slice(0,16);
+}
+
+/** Compare local flight times as wall-clock values. Missing times sort last. */
+function clockMinutes(value:string):number{
+ const dt=value.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{1,2}):(\d{2})/);
+ if(dt){
+  const n=Date.parse(dt[1]+'T'+dt[2].padStart(2,'0')+':'+dt[3]+':00Z');
+  if(Number.isFinite(n))return n/60000;
+ }
+ const match=value.match(/(?:^|\s)(\d{1,2}):(\d{2})(?:$|\s)/);
+ if(!match)return Number.POSITIVE_INFINITY;
+ return Number(match[1])*60+Number(match[2]);
+}
+export type FlightSort='price'|'departure_time'|'arrival_time'|'duration'|'stops';
+export function sortFlightOptions(offers:FlightOption[],sort:FlightSort):FlightOption[]{
+ const copy=[...offers];
+ const finite=(n:number|null)=>n===null?Number.POSITIVE_INFINITY:n;
+ return copy.sort((a,b)=>{
+  let delta=0;
+  if(sort==='price')delta=a.price-b.price;
+  else if(sort==='departure_time')delta=clockMinutes(a.departure)-clockMinutes(b.departure);
+  else if(sort==='arrival_time')delta=clockMinutes(a.arrival)-clockMinutes(b.arrival);
+  else if(sort==='duration')delta=finite(a.durationMinutes)-finite(b.durationMinutes);
+  else delta=a.stops-b.stops;
+  // Stable deterministic tie-break; does not modify original cached provider order.
+  return delta||a.price-b.price||a.id.localeCompare(b.id);
+ });
 }
