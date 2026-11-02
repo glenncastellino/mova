@@ -21,7 +21,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  const availableTo=useMemo(()=>nearbyAirports(destination,7),[destination.lat,destination.lon]);
  const [from,setFrom]=useState(availableFrom[0]?.iata||''),[to,setTo]=useState(availableTo[0]?.iata||''),[flightDate,setFlightDate]=useState(arrival||addDays(new Date().toISOString().slice(0,10),14));
  const [chosenDate,setChosenDate]=useState(arrival||addDays(new Date().toISOString().slice(0,10),14));
- const lastRoute=useRef((origin?.lat??'')+','+(origin?.lon??'')+'-'+destination.lat+','+destination.lon),firstLookup=useRef(true);
+ const lastRoute=useRef((origin?.lat??'')+','+(origin?.lon??'')+'-'+destination.lat+','+destination.lon);
  const [returnDate,setReturnDate]=useState(''),[trip,setTrip]=useState<'oneway'|'roundtrip'>('oneway'),[passengers,setPassengers]=useState(adults+children);
  const [fares,setFares]=useState<Fare[]>([]),[notice,setNotice]=useState(''),[fetching,setFetching]=useState(false);
  const [selected,setSelected]=useState<Fare|null>(null);
@@ -47,7 +47,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  useEffect(()=>{
   if(!preferencesReady)return;
   let ignore=false;
-  setSelected(null);if(firstLookup.current)firstLookup.current=false;setFares([]);setFareProviderConfigured(null);
+  setSelected(null);setFares([]);setFareProviderConfigured(null);
   if(!from||!to||from===to||flightDate<new Date().toISOString().slice(0,10)){setNotice('Choose different airports and a future date.');return}
   if(trip==='roundtrip'&&(!returnDate||returnDate<=flightDate)){setNotice('Choose a return date after your departure.');return}
   const abort=new AbortController();setFetching(true);setNotice('');
