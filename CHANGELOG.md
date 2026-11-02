@@ -1,5 +1,14 @@
 # MOVA release notes
 
+## v0.5.1 — Flight results refinement
+
+- Removed manual total flight budget input, confirmation button, and any stored flight budget adjustment from relocation cash calculations.
+- Moving-cash estimate explicitly excludes flights until real fare data is supported; remaining planning calculations unchanged.
+- Missing flight provider shows actionable date-selection fallback rather than implying a price exists.
+- Added the optional Travelpayouts API key to the developer configuration example. Real cached fare prices still require a correctly configured server secret and independent source validation.
+
+---
+
 ## v0.5.0 — Sprint 3 results UX
 
 - Replaced continuous results scrolling with desktop sidebar and one active section, plus a compact mobile section selector.
