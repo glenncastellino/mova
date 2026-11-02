@@ -1,5 +1,15 @@
 # MOVA release notes
 
+## v0.7.2 — Flight tab persistence and suggested-date fix
+
+- Suggested flight hint hides when either the selected tile or departure date is already the recommended arrival date; waits for saved form preferences to hydrate.
+- After one Show flight options click, selected-date flights load automatically alongside calendar fares; clicking a different calendar tile automatically loads that day's flights when not already cached.
+- Previously loaded airlines, prices and logos remain keyed to airport pair, trip, return date and departure day. Switching back instantly restores the saved date's choices, including after results-tab remount within the browser session.
+- Each new day can consume one extra SearchAPI detail search (up to four dates in development window); previously fetched days use browser and Worker caching. Errors are marked retryable rather than cached for an hour.
+- All results remain per one adult ticket. Provider errors still require actual SearchAPI validation; no invented flight cards.
+
+---
+
 ## v0.7.1 — Simplified flight discovery (development experiment)
 
 - Four-day fare strip replaces the 14-day window temporarily during development. Four date cells fit without scrolling on desktop; mobile uses a 2-by-2 grid.
