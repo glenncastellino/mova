@@ -25,10 +25,26 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  const [returnDate,setReturnDate]=useState(''),[trip,setTrip]=useState<'oneway'|'roundtrip'>('oneway'),[passengers,setPassengers]=useState(adults+children);
  const [fares,setFares]=useState<Fare[]>([]),[notice,setNotice]=useState(''),[fetching,setFetching]=useState(false);
  const [selected,setSelected]=useState<Fare|null>(null),[confirmed,setConfirmed]=useState<number|null>(initialBudget??null),[manualTotal,setManualTotal]=useState(initialBudget?String(initialBudget):'');
- useEffect(()=>{const key=(origin?.lat??'')+','+(origin?.lon??'')+'-'+destination.lat+','+destination.lon;const changed=lastRoute.current!==key;lastRoute.current=key;setFrom(availableFrom[0]?.iata||'');setTo(availableTo[0]?.iata||'');setFares([]);setSelected(null);if(changed){setConfirmed(null);onBudget(null)}},[origin?.lat,origin?.lon,destination.lat,destination.lon]);
+ // Preserve flight form choices while results sections mount/unmount on tab switches.
+ const flightCacheKey='mova-flight-ui-'+(origin?.lat??'none')+'-'+(origin?.lon??'none')+'-'+destination.lat+'-'+destination.lon;
+ const [preferencesReady,setPreferencesReady]=useState(false);
+ useEffect(()=>{
+  try{const raw=sessionStorage.getItem(flightCacheKey);if(raw){const settings=JSON.parse(raw) as {from?:string;to?:string;flightDate?:string;chosenDate?:string;returnDate?:string;trip?:'oneway'|'roundtrip';passengers?:number;manualTotal?:string};
+   if(settings.from)setFrom(settings.from);if(settings.to)setTo(settings.to);
+   if(settings.flightDate)setFlightDate(settings.flightDate);if(settings.chosenDate)setChosenDate(settings.chosenDate);
+   if(settings.returnDate)setReturnDate(settings.returnDate);if(settings.trip==='oneway'||settings.trip==='roundtrip')setTrip(settings.trip);
+   if(typeof settings.passengers==='number'&&settings.passengers>0)setPassengers(settings.passengers);
+   if(typeof settings.manualTotal==='string')setManualTotal(settings.manualTotal);
+  }}catch{/* Storage may be disabled; defaults still work. */}
+  setPreferencesReady(true);
+ },[flightCacheKey]);
+ useEffect(()=>{if(!preferencesReady)return;try{sessionStorage.setItem(flightCacheKey,JSON.stringify({from,to,flightDate,chosenDate,returnDate,trip,passengers,manualTotal}))}catch{}},[preferencesReady,flightCacheKey,from,to,flightDate,chosenDate,returnDate,trip,passengers,manualTotal]);
+
+ useEffect(()=>{const key=(origin?.lat??'')+','+(origin?.lon??'')+'-'+destination.lat+','+destination.lon;const changed=lastRoute.current!==key;lastRoute.current=key;if(!changed)return;setFrom(availableFrom[0]?.iata||'');setTo(availableTo[0]?.iata||'');setFares([]);setSelected(null);setConfirmed(null);onBudget(null)},[origin?.lat,origin?.lon,destination.lat,destination.lon]);
  useEffect(()=>{setPassengers(adults+children)},[adults,children]);
  const dates=useMemo(()=>Array.from({length:14},(_,i)=>addDays(flightDate,i)),[flightDate]);
  useEffect(()=>{
+  if(!preferencesReady)return;
   let ignore=false;
   setSelected(null);if(firstLookup.current)firstLookup.current=false;else{setConfirmed(null);onBudget(null)}setFares([]);
   if(!from||!to||from===to||flightDate<new Date().toISOString().slice(0,10)){setNotice('Choose different airports and a future date.');return}
@@ -37,7 +53,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
   const params=new URLSearchParams({origin:from,destination:to,date:flightDate,days:'14',trip,...(trip==='roundtrip'?{return:returnDate}:{})});
   fetch('/api/flights?'+params,{cache:'no-store',signal:abort.signal}).then(async r=>{const d=await r.json() as Reply&{error?:string};if(!r.ok)throw Error(d.error||'Fare source unavailable');if(!ignore){setFares(d.fares||[]);setNotice(d.notice||'')}}).catch(e=>{if(!ignore&&!abort.signal.aborted)setNotice(e instanceof Error?e.message:'Fare data unavailable')}).finally(()=>{if(!ignore)setFetching(false)});
   return()=>{ignore=true;abort.abort()};
- },[from,to,flightDate,returnDate,trip]);
+ },[from,to,flightDate,returnDate,trip,preferencesReady]);
  const fareByDate=useMemo(()=>new Map(fares.map(f=>[f.date,f])),[fares]);
  const budgetEligible=manualTotal.trim()!==''&&Number.isFinite(Number(manualTotal))&&Number(manualTotal)>0;
  const confirm=()=>{if(!budgetEligible)return;const amount=Math.round(Number(manualTotal));setConfirmed(amount);onBudget(amount)};
