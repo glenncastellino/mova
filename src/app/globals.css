@@ -168,3 +168,7 @@
 @media(max-width:940px){.results-layout{grid-template-columns:205px minmax(0,1fr);gap:14px}.results-tab-text small{font-size:9px}}
 @media(max-width:760px){.results-layout{display:block;margin-top:20px;scroll-margin-top:84px}.results-sidebar{display:none}.results-mobile-selector{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid #dce8de;padding:12px 15px;border-radius:14px;background:white;margin-bottom:22px}.results-mobile-selector label{font-size:13px;font-weight:800;color:#325843}.results-mobile-selector select{min-width:140px;max-width:62%;font-size:13px;border:1px solid #cddfd2;background:#f5faf5;border-radius:10px;padding:10px;color:#1e5b43}.results-content{min-height:340px}.mova-chat-container{bottom:15px;left:15px}.mova-chat-panel{height:min(590px,calc(100dvh - 100px));width:calc(100vw - 30px);max-width:390px}.mova-chat-launcher{padding:12px 16px}}
 @media(prefers-reduced-motion:reduce){.results-tab{transition:none}.mova-chat-launcher{transition:none}}
+
+/* SearchAPI calendar trigger is explicit to protect free-tier search quota. */
+.flight-load{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;white-space:nowrap}
+.flight-load:disabled{opacity:.5;cursor:not-allowed}
