@@ -40,5 +40,7 @@ test('SearchAPI calendar uses one authorized backend request for full range, nev
  assert.match(s,/outbound_date_start:date,outbound_date_end:end/);
  assert.match(s,/Authorization:'Bearer '\+key/);
  assert.doesNotMatch(s,/api_key:key|TRAVELPAYOUTS_API_KEY|Promise\.all/);
- assert.match(s,/adults:String\(adults\),children:String\(children\)/);
+ assert.match(s,/adults:'1',children:'0'/);
+ assert.match(s,/priceBasis:'one_adult'/);
+ assert.doesNotMatch(s,/adults:String\(adults\)/);
 });
