@@ -268,3 +268,70 @@
 @media(max-width:900px){.destination-hero-details{grid-template-columns:repeat(2,minmax(0,1fr))}.plan-destination-hero .destination-hero-content{padding:35px 30px 63px}.destination-hero-overlay{background:linear-gradient(90deg,rgba(7,35,35,.92),rgba(9,42,40,.66))}}
 @media(max-width:530px){.plan-destination-hero .destination-hero-content{padding:29px 23px 58px}.plan-destination-hero h1{font-size:clamp(29px,9vw,37px);letter-spacing:-1.2px}.destination-hero-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.destination-hero-detail{padding:11px 9px;align-items:flex-start;gap:7px}.destination-hero-detail>svg{width:15px;height:15px;margin-top:2px}.destination-hero-detail strong{font-size:11px}.destination-hero-detail small{font-size:9px}.destination-hero-detail.office{grid-column:1/-1}.destination-hero-detail.start-date{grid-column:1/-1}.destination-photo-credit{right:10px;bottom:9px;font-size:8px;padding:4px 6px}.destination-hero-overlay{background:linear-gradient(90deg,rgba(7,35,35,.93),rgba(8,41,39,.68))}}
 @media(prefers-reduced-motion:reduce){.plan-destination-hero .destination-hero-image{transition:none}}
+
+
+/* MOVA journey 0.10: moving quotes, rental preferences and availability-first bridge. */
+.moving-step .section-title{margin-bottom:20px}
+.moving-route{display:flex;align-items:center;gap:19px;flex-wrap:wrap;padding:21px 24px;margin-bottom:15px}
+.moving-route>svg{color:#218663;flex:none}
+.moving-route-point{display:flex;flex-direction:column;gap:5px;min-width:110px}
+.moving-route-point small{color:#779083;font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.08em}
+.moving-route-point strong{color:#153c34;font-size:16px;overflow-wrap:anywhere}
+.moving-party-badge{margin-left:auto;white-space:nowrap;font-size:11px;font-weight:800;padding:8px 11px;border-radius:25px;background:#eaf7ef;color:#1b7151}
+.moving-quote-workspace{padding:27px 26px}
+.moving-quote-heading{display:flex;align-items:center;gap:11px;margin-bottom:18px}
+.moving-quote-heading>svg{color:#168b62;flex:none}
+.moving-quote-heading h3{font-size:19px;letter-spacing:-.025em;margin:0 0 4px;color:#173d35}
+.moving-quote-heading p,.moving-quote-entry p{font-size:12px;line-height:1.6;color:#6f867a;margin:0}
+.moving-service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:20px}
+.moving-service-option{display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:#fff;border:1px solid #d9e7dd;border-radius:12px;padding:15px;text-align:left;color:#24473c;cursor:pointer}
+.moving-service-option strong{font-size:12px;line-height:1.4}.moving-service-option small{font-size:11px;color:#758b7d;line-height:1.5}
+.moving-service-option.is-selected{background:#edf9f1;border-color:#349f78;box-shadow:inset 0 0 0 1px #3d9f78}
+.moving-service-option:focus-visible,.rental-preference-toggle:focus-within{outline:2px solid #188763;outline-offset:3px}
+.moving-quote-entry{display:flex;justify-content:space-between;align-items:center;gap:15px;border-top:1px solid #e3eae3;padding:20px 0}
+.moving-quote-entry>div{max-width:525px}.moving-quote-entry strong{font-size:14px;color:#203f37}
+.moving-quote-entry p{margin-top:7px}
+.moving-price-entry{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:11px;font-weight:800;color:#668374}
+.moving-price-entry input{width:145px;min-height:43px;padding:11px 12px;border:1px solid #d9e3dd;border-radius:10px;background:#fff;font-size:15px;color:#17382e;font-weight:750}
+.moving-search-actions{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.moving-search-actions .outline-btn,.moving-search-actions .primary-btn{min-height:43px}
+.moving-disclaimer{display:flex;gap:9px;align-items:flex-start;margin:14px 3px;font-size:11px;line-height:1.7;color:#71867b}
+.moving-disclaimer>svg{color:#428c6e;flex:none;margin-top:2px}
+.rental-preferences{padding:24px;margin-bottom:19px}
+.rental-preferences-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:15px}
+.rental-preferences-eyebrow{display:flex;gap:8px;align-items:center;color:#178261;font-weight:800;font-size:10px;letter-spacing:.12em}
+.rental-preferences-header h3{margin:9px 0 5px;color:#183e34;font-size:20px;letter-spacing:-.025em}
+.rental-preferences-header p{margin:0;color:#72887c;font-size:11px;line-height:1.6}
+.rental-preferences-count{white-space:nowrap;padding:7px 10px;background:#edf7f1;border-radius:40px;color:#267558;font-weight:800;font-size:11px}
+.rental-preferences-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.rental-preference-item{border:1px solid #e0e8df;border-radius:11px;background:white;padding:12px}
+.rental-preference-item.is-selected{background:#f3fbf5;border-color:#8ecab0}
+.rental-preference-toggle{display:flex;gap:10px;align-items:flex-start;cursor:pointer;position:relative}
+.rental-preference-toggle input{position:absolute;opacity:0;width:18px;height:18px;margin:0}
+.rental-preference-check{width:19px;height:19px;border-radius:6px;border:1px solid #b8ccbd;background:white;display:flex;align-items:center;justify-content:center;flex:none}
+.rental-preference-check svg{opacity:0;color:white}
+.rental-preference-toggle input:checked+.rental-preference-check{background:#158c64;border-color:#158c64}
+.rental-preference-toggle input:checked+.rental-preference-check svg{opacity:1}
+.rental-preference-toggle input:disabled+.rental-preference-check{background:#ecf0ed}
+.rental-preference-toggle input:disabled~.rental-preference-copy{opacity:.5;cursor:not-allowed}
+.rental-preference-copy{display:flex;flex-direction:column;gap:3px}
+.rental-preference-copy strong{font-size:12px;color:#27473a}
+.rental-preference-copy small{font-size:10px;line-height:1.5;color:#789083}
+.rental-preference-weight{display:flex;align-items:center;gap:8px;margin:10px 0 0 29px;font-size:10px;font-weight:750;color:#527a69}
+.rental-preference-weight select,.rental-tier-control select{min-height:32px;border:1px solid #c9ddd0;border-radius:8px;background:#fff;color:#194d39;font-weight:750;font-size:11px;padding:5px 10px}
+.rental-tier-control{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:15px;font-size:11px;font-weight:800;color:#24533e}
+.rental-tier-control small{width:100%;font-weight:400;color:#7c8d81;font-size:10px}
+.rental-preferences-disclaimer{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:16px 0 0;padding:12px 13px;border-radius:10px;background:#f2f7f4;font-size:11px;line-height:1.65;color:#668075}
+.rental-preferences-disclaimer svg{color:#158a65}
+.bridge-context{display:flex;gap:12px;align-items:flex-start;border:1px solid #dce8de;border-radius:13px;padding:15px 17px;background:#f5faf7;margin:0 0 19px;color:#285747}
+.bridge-context>svg{flex:none;color:#26835b;margin-top:2px}
+.bridge-context strong{font-size:13px;color:#255c47}
+.bridge-context p{margin:6px 0 0;font-size:11px;line-height:1.7;color:#6a8274}
+.bridge-context.bridge-needed{background:#fff8eb;border-color:#ecdab1}
+.bridge-context.bridge-needed strong{color:#765027}
+.selected-home-bridge{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:#f5faf7;border:1px solid #dce8de;border-radius:12px;padding:14px 16px}
+.selected-home-bridge>div{min-width:0}.selected-home-bridge strong{color:#25513e;font-size:13px}
+.selected-home-bridge p{font-size:11px;line-height:1.6;color:#688273;margin:6px 0 0}
+.selected-home-bridge button{flex:none}
+@media(max-width:800px){.moving-service-grid{grid-template-columns:1fr}.moving-quote-entry,.selected-home-bridge{flex-direction:column;align-items:stretch}.moving-price-entry input{flex:1;min-width:0;width:100%}.rental-preferences-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.moving-route{gap:10px;padding:18px}.moving-party-badge{margin-left:0}.moving-route-point strong{font-size:13px}.moving-quote-workspace{padding:19px 15px}.rental-preferences{padding:18px 13px}.rental-preferences-header{flex-wrap:wrap}.rental-preferences-header h3{font-size:17px}.moving-search-actions>*{width:100%;justify-content:center}}
