@@ -12,7 +12,7 @@ export default function MovingPlanner({origin,destination,household,movingQuote,
  const departure=origin?.city||origin?.label.split(',')[0]||'your departure city';
  const arrival=destination.city||destination.label.split(',')[0]||'your destination';
  const hasOrigin=Boolean(origin?.label);
- const search=new URLSearchParams({q:'interstate movers and packers '+departure+' to '+arrival+' request quote'}).toString();
+ const search=new URLSearchParams({q:'moving companies and packers '+departure+' to '+arrival+' request quote'}).toString();
  const size=household.adults+household.children;
  return <section className="section moving-step" id="moving">
   <div className="section-title"><div><div className="eyebrow">02 / PLAN YOUR MOVE</div><h2>Get your things there, too.</h2>
