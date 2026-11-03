@@ -2,7 +2,6 @@
 import {useEffect,useState} from 'react';
 import {Banknote,BriefcaseBusiness,CalendarDays,MapPin,Sparkles,Users} from 'lucide-react';
 import type {CityPhoto} from '@/lib/unsplash-city';
-import {unsplashSourceLink} from '@/lib/unsplash-city';
 type Props={city:string;region?:string;origin?:string;office?:string;remote:boolean;
  salary:number;adults:number;children:number;startDate:string};
 const money=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
@@ -50,7 +49,7 @@ export default function DestinationHero({city,region='',origin,office,remote,sal
    </div>
   </div>
   {photo&&imageLoaded&&<div className="destination-photo-credit">
-   Photo by <a href={photo.photographerUrl} target="_blank" rel="noopener noreferrer">{photo.photographer}</a> on <a href={unsplashSourceLink} target="_blank" rel="noopener noreferrer">Unsplash</a>
+   Photo by <a href={photo.photographerUrl} target="_blank" rel="noopener noreferrer">{photo.photographer}</a> on <a href={photo.unsplashUrl} target="_blank" rel="noopener noreferrer">Unsplash</a>
   </div>}
  </section>;
 }
