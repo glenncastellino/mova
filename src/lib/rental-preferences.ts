@@ -42,3 +42,11 @@ export function normalizePreferences(value:unknown):RankedPreference[]{
 export function validRentTier(value:unknown):value is RentTier{
  return typeof value==='string'&&RENT_TIERS.some(t=>t.key===value);
 }
+
+/** Make click order the only priority rank: first selection is #1, up to five. */
+export function toggleRankedPreference(current:RankedPreference[],key:RentalCriterion):RankedPreference[]{
+ const keys=current.map(x=>x.key),selected=keys.includes(key);
+ if(!selected&&keys.length>=5)return current;
+ const next=selected?keys.filter(x=>x!==key):[...keys,key];
+ return next.map((k,i)=>({key:k,importance:(5-i) as Importance}));
+}
