@@ -19,7 +19,7 @@ Open [Cloudflare dashboard](https://dash.cloudflare.com/) → **Workers & Pages 
 
 `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` = your **browser map key**, not your server key.
 
-This is intentionally published in the browser JavaScript bundle; its protection comes from **website referrer + Maps JavaScript API restrictions**. It must be present **during the Next.js build**, not only as a Worker runtime secret. Trigger a new build/redeploy after adding it.
+This is intentionally published in the browser JavaScript bundle; its protection comes from **website referrer + Maps JavaScript API restrictions**. It must be present **during the Next.js build**, not only as a Worker runtime secret. **Important:** Clicking Save or adding a dashboard secret creates a Worker deployment with the previously compiled JavaScript; it does NOT rebuild the Next.js browser bundle. After adding the key in **Settings → Builds → Variables and secrets** (Secret type is allowed), trigger a **fresh Git-connected Build** from the latest `main` commit. A dashboard entry labelled `Add secret` is not the same as a Git Build. Confirm a later Cloudflare deployment row includes `Build` and `main`, then check the Rentals map. Keep server credentials in runtime secrets.
 
 **Runtime (private server) configuration:** Under **Settings → Variables and Secrets → Add → Secret**, create
 
