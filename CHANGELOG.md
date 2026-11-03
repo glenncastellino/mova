@@ -1,5 +1,15 @@
 # MOVA release notes
 
+## v0.10.1 — Moving method cards and directional route
+
+- Replace the three confusing moving-service buttons with two large, switchable methods: Professional Transport or DIY Truck Rental. Professional Transport expands to either self-pack/company-transports (U-Pack, U-Box, PODS examples) or paid/full-service packing and transport. DIY expands to rental trucks (U-Haul, Penske, Budget examples) and loading-help context.
+- Route card positions origin and destination at opposite ends. A truck travels **only from the origin toward the destination**, faces forward, pauses and resets invisibly rather than reversing. Respects reduced-motion settings and mobile layouts.
+- Add optional shipment-size and pickup-date inputs retained in the existing local saved plan. Search links incorporate the chosen method, route, size and pickup date. Example providers are clearly labeled as examples, not live quotes.
+- Add an optional Move less, save more section for local selling, donation and recycling discovery near the **departure** city. No unsupported pickup/acceptance claims.
+- Retain the existing manual budget override, current flights, rentals, bridge, nearby and money sections. Real live mover rates still require a verified provider integration.
+
+---
+
 ## v0.10.0 — Moving → rentals → availability-first bridge workflow (design release)
 
 - Results tabs now follow Flights, Moving, Rentals, Bridge stay, Nearby and Money. Existing tabs, calculators, maps and flight controls remain available.
