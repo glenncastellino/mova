@@ -2,29 +2,100 @@
 import {useEffect,useRef,useState} from 'react';
 import type {Coord,Rental,Place} from '@/lib/types';
 import {currency} from '@/lib/planning';
-// Deliberately use a small provider adapter. The browser key must be HTTP-referrer restricted.
-type GMap = {setCenter:(p:{lat:number;lng:number})=>void;setZoom:(z:number)=>void};
-type GMarker={setMap:(map:null)=>void};
-type GGlobal={maps:{Map:new(node:HTMLElement,opts:Record<string,unknown>)=>GMap;Marker:new(opts:Record<string,unknown>)=>GMarker;InfoWindow:new(opts:Record<string,unknown>)=>{open:(map:GMap,marker:GMarker)=>void}}};
+
+type LatLng={lat:number;lng:number};
+type GMap={setCenter:(p:LatLng)=>void;panTo:(p:LatLng)=>void;setZoom:(z:number)=>void};
+type GMarker={setMap:(map:null)=>void;addListener:(type:string,handler:()=>void)=>void};
+type GInfoWindow={open:(map:GMap,marker:GMarker)=>void;close:()=>void};
+type GGlobal={maps:{
+ Map:new(node:HTMLElement,opts:Record<string,unknown>)=>GMap;
+ Marker:new(opts:Record<string,unknown>)=>GMarker;
+ InfoWindow:new(opts:{content:HTMLElement;maxWidth?:number})=>GInfoWindow;
+}};
 declare global{interface Window{google?:GGlobal;__movaGooglePromise?:Promise<void>}}
-function loadGoogle(key:string){if(window.google?.maps)return Promise.resolve();if(window.__movaGooglePromise)return window.__movaGooglePromise;window.__movaGooglePromise=new Promise<void>((resolve,reject)=>{const script=document.createElement('script');script.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async`;script.async=true;script.onload=()=>window.google?.maps?resolve():reject(Error('Google Maps failed to initialize'));script.onerror=()=>reject(Error('Google Maps script failed'));document.head.appendChild(script)});return window.__movaGooglePromise}
-export default function GoogleMap({apiKey,center,office,rentals,places,selected,onSelect}:{apiKey:string;center:Coord;office?:Coord;rentals:Rental[];places:Place[];selected?:string|null;onSelect:(id:string)=>void}){
- const node=useRef<HTMLDivElement>(null),map=useRef<GMap|null>(null),markers=useRef<GMarker[]>([]);const [error,setError]=useState('');const [ready,setReady]=useState(false);
- useEffect(()=>{let ok=true;loadGoogle(apiKey).then(()=>{if(ok&&node.current&&window.google){map.current=new window.google.maps.Map(node.current,{center:{lat:center.lat,lng:center.lon},zoom:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:true});setReady(true)}}).catch(()=>ok&&setError('Unable to load Google Maps. Check Maps JavaScript API key, website restrictions and billing.'));return()=>{ok=false}},[apiKey]);
- useEffect(()=>{map.current?.setCenter({lat:center.lat,lng:center.lon})},[center.lat,center.lon]);
+function loadGoogle(key:string){
+ if(window.google?.maps)return Promise.resolve();
+ if(window.__movaGooglePromise)return window.__movaGooglePromise;
+ window.__movaGooglePromise=new Promise<void>((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&v=weekly&loading=async';
+  script.async=true;script.defer=true;
+  script.onload=()=>window.google?.maps?resolve():reject(new Error('Google Maps initialization failed'));
+  script.onerror=()=>reject(new Error('Google Maps script could not load'));
+  document.head.appendChild(script);
+ }).catch(err=>{window.__movaGooglePromise=undefined;throw err});
+ return window.__movaGooglePromise;
+}
+const pin=(point:Coord):LatLng=>({lat:point.lat,lng:point.lon});
+function makeInfo(title:string,details:string,link?:string):HTMLElement{
+ const element=document.createElement('div');element.className='mova-google-popup';
+ const heading=document.createElement('strong');heading.textContent=title;element.appendChild(heading);
+ const body=document.createElement('p');body.textContent=details;element.appendChild(body);
+ if(link){const anchor=document.createElement('a');anchor.href=link;anchor.rel='noopener noreferrer';anchor.target='_blank';anchor.textContent='Open on Google Maps ↗';element.appendChild(anchor)}
+ return element;
+}
+function placeLink(p:Place):string{
+ const u=new URL('https://www.google.com/maps/search/');
+ u.searchParams.set('api','1');u.searchParams.set('query',p.name+' '+(p.address||''));
+ if(/^[A-Za-z0-9_-]{8,180}$/.test(p.id))u.searchParams.set('query_place_id',p.id);
+ return u.toString();
+}
+export default function GoogleMap({apiKey,center,office,rentals,places,selected,onSelect}:{
+ apiKey:string;center:Coord;office?:Coord;rentals:Rental[];places:Place[];
+ selected?:string|null;onSelect:(id:string)=>void
+}){
+ const node=useRef<HTMLDivElement>(null),map=useRef<GMap|null>(null);
+ const markers=useRef<GMarker[]>([]),infos=useRef<GInfoWindow[]>([]);
+ const [error,setError]=useState(''),[ready,setReady]=useState(false);
+ useEffect(()=>{
+  let mounted=true;
+  loadGoogle(apiKey).then(()=>{
+   if(!mounted||!node.current||!window.google)return;
+   map.current=new window.google.maps.Map(node.current,{
+    center:pin(center),zoom:12,zoomControl:true,streetViewControl:false,mapTypeControl:false,
+    fullscreenControl:true,gestureHandling:'cooperative',clickableIcons:true,
+    ...(process.env.NEXT_PUBLIC_GOOGLE_MAP_ID?{mapId:process.env.NEXT_PUBLIC_GOOGLE_MAP_ID}:{})
+   });
+   setError('');setReady(true);
+  }).catch(()=>mounted&&setError('Google Maps could not load. Verify the browser key, allowed domain, enabled Maps JavaScript API and billing.'));
+  return()=>{mounted=false;markers.current.forEach(m=>m.setMap(null));markers.current=[];infos.current.forEach(i=>i.close());infos.current=[];map.current=null};
+ // Initialize once per browser credential. Parent changes update the viewport separately.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[apiKey]);
+ useEffect(()=>{map.current?.panTo(pin(center))},[center.lat,center.lon]);
  useEffect(()=>{
   if(!ready||!map.current||!window.google)return;
   markers.current.forEach(m=>m.setMap(null));markers.current=[];
+  infos.current.forEach(i=>i.close());infos.current=[];
   const gm=window.google.maps,root=map.current;
-  const make=(point:Coord,title:string,color:string,action?:()=>void)=>{
-   const marker=new gm.Marker({position:{lat:point.lat,lng:point.lon},map:root,title,label:{text:title,color:'#ffffff',fontWeight:'bold',fontSize:'11px'},icon:{path:'M 0 -22 C -13 -22 -20 -10 -20 0 C -20 16 0 28 0 28 C 0 28 20 16 20 0 C 20 -10 13 -22 0 -22 Z',fillColor:color,fillOpacity:1,strokeColor:'#ffffff',strokeWeight:2,scale:.85,labelOrigin:{x:0,y:-1}}});
-   if(action)(marker as unknown as {addListener:(type:string,fn:()=>void)=>void}).addListener('click',action);
-   markers.current.push(marker);return marker;
+  const add=(point:Coord,label:string,title:string,color:string,onClick?:()=>void,detail?:string,link?:string)=>{
+   const marker=new gm.Marker({
+    position:pin(point),map:root,title,
+    label:{text:label,color:'#fff',fontSize:'11px',fontWeight:'700'},
+    icon:{path:'M 0 -22 C -13 -22 -20 -10 -20 0 C -20 16 0 28 0 28 C 0 28 20 16 20 0 C 20 -10 13 -22 0 -22 Z',
+     fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2,scale:0.88,labelOrigin:{x:0,y:-1}}
+   });
+   if(onClick||detail){
+    const info=new gm.InfoWindow({content:makeInfo(title,detail||'',link),maxWidth:265});infos.current.push(info);
+    marker.addListener('click',()=>{onClick?.();infos.current.forEach(i=>i.close());info.open(root,marker)});
+   }
+   markers.current.push(marker);
   };
-  if(office)make(office,'W','#113e3d');
-  rentals.forEach(r=>make(r,`$${Math.round(r.price/100)/10}k`,r.id===selected?'#ec653d':'#182d3d',()=>onSelect(r.id)));
-  places.forEach(p=>make(p,'•','#17a389',()=>{const m=make(p,p.name,'#17a389');new gm.InfoWindow({content:`<div style="font:600 13px sans-serif">${p.name.replace(/[<>&"']/g,'')}</div>`}).open(root,m)}));
-  return ()=>{markers.current.forEach(m=>m.setMap(null));markers.current=[]};
+  if(office)add(office,'W','Workplace','#113d38',undefined,'Work location from your saved plan');
+  for(const r of rentals){
+   const amount=r.price>=1000?'$'+(r.price/1000).toFixed(1)+'k':'$'+Math.round(r.price);
+   add(r,amount,r.address,r.id===selected?'#e46f3f':'#146c55',()=>onSelect(r.id),
+    currency(r.price)+'/month · '+r.source+' · availability must be confirmed');
+  }
+  for(const p of places){
+   add(p,'•',p.name,'#229b86',undefined,p.address||'Google Maps nearby place',placeLink(p));
+  }
+  return()=>{markers.current.forEach(m=>m.setMap(null));markers.current=[];infos.current.forEach(i=>i.close());infos.current=[]};
  },[ready,office?.lat,office?.lon,rentals,places,selected,onSelect]);
- return <div className="live-map-shell"><div ref={node} className="live-map" aria-label="Interactive Google map" role="region"/>{error&&<div className="map-error">{error}</div>}{!ready&&!error&&<div className="map-loading">Loading Google Maps…</div>}<div className="map-credit">Google Maps · live map tiles · rental data from connected provider</div></div>;
+ return <div className="live-map-shell google-map-shell">
+  <div ref={node} className="live-map" role="region" aria-label="Interactive Google Maps view of rental and nearby locations"/>
+  {error&&<div className="map-error" role="alert">{error}</div>}
+  {!ready&&!error&&<div className="map-loading">Loading Google Maps…</div>}
+  <div className="map-credit">Google Maps · rental prices from the connected listing provider · not Google housing inventory</div>
+ </div>;
 }

@@ -56,8 +56,12 @@ test('preferences do not masquerade as trained ML scores',()=>{
  const ui=readFileSync('src/components/RentalPreferences.tsx','utf8');
  const plan=readFileSync('src/components/Planner.tsx','utf8');
  assert.match(ui,/No ML suitability score is claimed yet/);
- assert.match(ui,/preferences\.length>=5/);
- assert.match(ui,/Importance of/);
+ assert.match(ui,/const MAX=5/);
+ assert.match(ui,/First tap = #1 priority/);
+ assert.match(ui,/rental-chip-rank/);
+ assert.match(ui,/Clear all/);
+ assert.match(ui,/priceSelect\(p.key\)/);
+ assert.doesNotMatch(ui,/Importance of/);
  assert.match(plan,/<RentalPreferences/);
  assert.match(plan,/setRentalPreferences\(normalizePreferences/);
 });

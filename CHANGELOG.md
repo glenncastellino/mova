@@ -1,5 +1,16 @@
 # MOVA release notes
 
+## v0.12.0 — Compact rental ranking and Google-first maps
+
+- Replace the enormous checkbox/importance form with compact ranked chips. Tap order assigns priority #1–#5, removing a chip closes the gap, and selections persist in the saved plan. Budget-friendly, Balanced price and Luxury are selectable price-style chips.
+- Remove Add a listing, the manual-entry form, and the old rental sorting/map-provider dropdown from the customer-facing page. Previously saved manual entries are preserved, not deleted. A budget-first/luxury-first list order is a simple rule, **not a trained ML model**.
+- Use the Google Maps renderer in Rentals, Nearby and Bridge stay. Location autocomplete/geocoding and opt-in reverse city lookup use Google Places/Geocoding when server credentials are connected; nearby places use Google Places (New), and optional measured commutes use Google Routes.
+- Google map/browser credentials and private server credentials remain separate and must be configured in Cloudflare; absent/misconfigured credentials produce clear fallbacks. Added `docs/GOOGLE_MAPS_SETUP.md`.
+- Google provides geographic map/POI data, **not verified rental listings, prices, lease start dates or neighborhood safety claims**. RentCast inventory remains an independent optional credential.
+- ML scoring is deferred. Selection rank is captured for a future evidence-backed scoring approach; no invented suitability rating is displayed.
+
+---
+
 ## v0.11.0 — Shipment-first moving guide and pricing references
 
 - Redesign Moving with shipment size as the first decision: checked bags, boxes, studio, 1 bedroom, 2 bedrooms, or larger homes. MOVA suggests a method while allowing the user to choose an alternative.
