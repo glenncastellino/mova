@@ -4,12 +4,12 @@ import type {GeocodeResult} from '@/lib/types';
 import type {Household} from '@/lib/relocation';
 
 type MoveService='self_pack'|'packing_and_transport'|'transport_only';
-type MoveLoad='boxes'|'studio'|'one_bed'|'two_bed'|'three_plus';
+export type MoveLoad='boxes'|'studio'|'one_bed'|'two_bed'|'three_plus';
 type Props={
  origin?:GeocodeResult;destination:GeocodeResult;household:Household;
  movingQuote:number|null;onMovingQuote:(v:number|null)=>void;
  service:MoveService;onService:(v:MoveService)=>void;
- load:MoveLoad;onLoad:(v:MoveLoad)=>void;
+ load:MoveLoad|'';onLoad:(v:MoveLoad)=>void;
  pickupDate:string;onPickupDate:(v:string)=>void;
  onContinue:()=>void;
 };
