@@ -1,5 +1,16 @@
 # MOVA release notes
 
+## v0.11.0 — Shipment-first moving guide and pricing references
+
+- Redesign Moving with shipment size as the first decision: checked bags, boxes, studio, 1 bedroom, 2 bedrooms, or larger homes. MOVA suggests a method while allowing the user to choose an alternative.
+- Add flying with checked bags and parcel shipping as alternatives to truck rentals, with links to the existing Flights experience for bag-heavy relocations.
+- Improve visual hierarchy, responsive cards, provider logos/links, a highlighted recommendation, and a 6-second one-way truck animation with reduced-motion support.
+- Show publicly sourced 2026 cross-country *method-level* cost ranges and an airline baggage fee example. These are benchmarks only, not provider or route quotes; paid price feeds remain unconnected.
+- For longer cross-country household moves, Money may use a transparently labeled category benchmark midpoint as a planning allowance when no manual quote is entered. A user-entered amount always takes precedence.
+- Preserve pickup date, saved selections, departure-city selling/donation/recycling discovery and existing rental navigation.
+
+---
+
 ## v0.10.1 — Moving method cards and directional route
 
 - Replace the three confusing moving-service buttons with two large, switchable methods: Professional Transport or DIY Truck Rental. Professional Transport expands to either self-pack/company-transports (U-Pack, U-Box, PODS examples) or paid/full-service packing and transport. DIY expands to rental trucks (U-Haul, Penske, Budget examples) and loading-help context.

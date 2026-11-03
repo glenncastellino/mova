@@ -9,7 +9,8 @@ import LocationSearch from './LocationSearch';
 import LiveMap from './LiveMap';
 import GoogleMap from './GoogleMap';
 import FlightPlanner from './FlightPlanner';
-import MovingPlanner,{type MoveLoad} from './MovingPlanner';
+import MovingPlanner,{type MoveLoad,type MoveService} from './MovingPlanner';
+import {approximateSeparationKm,movaPlanningAllowance} from '@/lib/moving-guidance';
 import RentalPreferences from './RentalPreferences';
 import {normalizePreferences,validRentTier,type RankedPreference,type RentTier} from '@/lib/rental-preferences';
 import DestinationHero from './DestinationHero';
@@ -51,7 +52,7 @@ export default function Planner(){
  const [manualOpen,setManualOpen]=useState(false),[manualDraft,setManualDraft]=useState({address:'',price:'',beds:'1',available:'',url:''}),[manualCoord,setManualCoord]=useState<GeocodeResult|null>(null),[manualError,setManualError]=useState('');
  const [chatMessages,setChatMessages]=useState<ChatEntry[]>([]),[chatOpen,setChatOpen]=useState(false),[aiBusy,setAiBusy]=useState(false),[question,setQuestion]=useState('');
  const [activeSection,setActiveSection]=useState<ResultsSection>('flights');
- const [movingService,setMovingService]=useState<'self_pack'|'packing_and_transport'|'transport_only'>('self_pack');
+ const [movingService,setMovingService]=useState<MoveService>('self_pack');
  const [movingQuote,setMovingQuote]=useState<number|null>(null);
  const [movingLoad,setMovingLoad]=useState<MoveLoad|''>('');
  const [movingPickupDate,setMovingPickupDate]=useState('');
@@ -66,9 +67,9 @@ export default function Planner(){
    setPlan(saved.arrival===oldDefault?{...saved,arrival:recommendArrival(saved.startDate)}:saved);
   }if(Array.isArray(s.manual))setManual(s.manual);
     if(s.taxPrefs&&typeof s.taxPrefs==='object')setTaxPrefs(v=>({...v,...s.taxPrefs}));
-    if(s.movingService==='self_pack'||s.movingService==='packing_and_transport'||s.movingService==='transport_only')setMovingService(s.movingService);
+    if(['air','parcel','self_pack','packing_and_transport','transport_only'].includes(s.movingService))setMovingService(s.movingService);
     if(typeof s.movingQuote==='number'&&Number.isFinite(s.movingQuote)&&s.movingQuote>=0&&s.movingQuote<=100000)setMovingQuote(s.movingQuote);
-    if(['boxes','studio','one_bed','two_bed','three_plus'].includes(s.movingLoad))setMovingLoad(s.movingLoad);
+    if(['bags','boxes','studio','one_bed','two_bed','three_plus'].includes(s.movingLoad))setMovingLoad(s.movingLoad);
     if(typeof s.movingPickupDate==='string'&&(s.movingPickupDate===''||freshDate(s.movingPickupDate)))setMovingPickupDate(s.movingPickupDate);
     if(Array.isArray(s.rentalPreferences))setRentalPreferences(normalizePreferences(s.rentalPreferences));
     if(validRentTier(s.rentTier))setRentTier(s.rentTier);}}catch{}setReady(true)},[]);
@@ -82,7 +83,8 @@ export default function Planner(){
  const arrival=arrivalOverride||plan?.arrival||'';
  const landing=arrival?leaseModel(arrival,selected?.availableDate,leaseOverride,leaseScenario):null;
  const rent=selected?.price??Math.round((guidance.low+guidance.high)/2);
- const financial=plan&&landing?relocationCosts({salary:plan.salary,rent,household:plan.household,arrival,lease:landing.date,nightly:nightRate,storage,storageMonthly:storageRate,movingAllowance:movingQuote??undefined,netMonthly:estimatedNet}):null;
+ const suggestedMovingAllowance=movaPlanningAllowance(movingService,movingLoad,approximateSeparationKm(plan?.origin,plan?.city));
+ const financial=plan&&landing?relocationCosts({salary:plan.salary,rent,household:plan.household,arrival,lease:landing.date,nightly:nightRate,storage,storageMonthly:storageRate,movingAllowance:movingQuote??suggestedMovingAllowance??undefined,netMonthly:estimatedNet}):null;
  const earlyKeys=financial?compareEarlyKeys({nights:financial.nights,rent,stay:financial.stay,storage:financial.storage}):null;
  const shownRentals=useMemo(()=>{
   const eligible=allRentals.map(x=>({...x,dist:plan?haversine(x,workLocation(plan)):0})).filter(x=>rentFilters!=='affordable'||x.price<=guidance.high).filter(x=>rentFilters!=='beds'||x.bedrooms===null||x.bedrooms>=guidance.beds);
@@ -199,7 +201,7 @@ export default function Planner(){
        household={plan!.household} movingQuote={movingQuote} onMovingQuote={setMovingQuote}
        service={movingService} onService={setMovingService}
        load={movingLoad} onLoad={setMovingLoad} pickupDate={movingPickupDate} onPickupDate={setMovingPickupDate}
-       onContinue={()=>changeSection('housing')}/>}
+       onContinue={()=>changeSection('housing')} onFlights={()=>changeSection('flights')}/>}
     {activeSection==='landing'&&<section className="section" id="landing"><SectionTitle n="04 / YOUR BRIDGE PLAN" title="Land smoothly. Not expensively." description="See what happens between arriving and getting your keys. We won’t assume every city only leases on the 1st." action={<span className="small-pill"><CalendarClock size={14}/> Date-aware</span>}/>
       <div className={'bridge-context'+(selected?.availableDate&&selected.availableDate>arrival?' bridge-needed':'')}>
         <CalendarClock size={19}/>
@@ -259,10 +261,10 @@ export default function Planner(){
       </div>
       {taxResult?<><div className="tax-breakdown"><span>Gross annual <strong>{fmt(taxResult.gross)}</strong></span><span>Federal annual <strong>−{fmt(taxResult.federal)}</strong></span><span>FICA annual <strong>−{fmt(taxResult.payroll)}</strong></span><span>State annual <strong>{taxResult.stateTax===null?'Not modeled':'−'+fmt(taxResult.stateTax)}</strong></span><span>Estimated net/month <strong>{fmt(taxResult.monthlyNet??taxResult.netBeforeState)}{taxResult.monthlyNet===null?' (upper bound)':''}</strong></span></div><p className="tax-disclaimer">{taxResult.warning} Local taxes, benefits, cross-state sourcing, credits, FICA eligibility and personal circumstances can alter take-home pay.</p></>:<p className="tax-disclaimer">Check the salary and tax inputs. We cannot calculate the current estimate.</p>}
      </div>
-     <div className="money-grid"><div className="card monthly-card"><Eyebrow>MONTHLY CASH FLOW</Eyebrow><div className={`money-hero ${(financial?.left||0)<0?'negative':''}`}>{fmt(financial?.left||0)} <span>left / month</span></div><div className="pay-track"><div style={{width:`${Math.min(100,Math.max(0,(financial?.expenses||0)/Math.max(1,financial?.net||1)*100))}%`}}/></div><div className="pay-hint">{fmt(financial?.expenses||0)} modeled expenses from {fmt(financial?.net||0)} estimated monthly pay (see tax assumptions above)</div><MoneyRow name="Rent" value={rent} sub={selected?'Listing asking rent':'Salary-derived illustration'}/><MoneyRow name="Groceries" value={financial?.groceries||0} sub={`${groupSize(plan!.household)} household members · estimate`}/><MoneyRow name="Utilities" value={financial?.utilities||0} sub="Planning assumption"/><MoneyRow name="Local transport" value={financial?.localTravel||0} sub="Planning assumption"/><MoneyRow name="Other essentials" value={financial?.other||0} sub="Planning assumption"/></div><div className="card upfront-card"><Eyebrow>ROUGH CASH REQUIRED TO MOVE</Eyebrow><div className="upfront-number">{fmt(financial?.upfront||0)}</div><p>Illustrative amount before flights; compare actual fares separately. No hidden provider quotes.</p><MoneyRow name="First month's rent" value={rent}/><MoneyRow name="Security deposit" value={rent} sub="Assumed 1× rent; local rules may differ"/><MoneyRow name="Temporary stay" value={financial?.stay||0} sub={`${financial?.nights} nights · ${financial?.rooms} modeled rooms`}/><MoneyRow name="Storage" value={financial?.storage||0} sub="Only when selected"/><MoneyRow name="Moving & setup" value={financial?.moving||0} sub={movingQuote===null?'MOVA planning allowance; not a quote':'Your manually entered estimate; not provider-verified'}/><div className="upfront-tip"><Info size={17}/> Actual state/local taxes, insurance, parking, rental fees, debts and other charges can differ from this model. Compare real quotes before spending.</div></div></div>
+     <div className="money-grid"><div className="card monthly-card"><Eyebrow>MONTHLY CASH FLOW</Eyebrow><div className={`money-hero ${(financial?.left||0)<0?'negative':''}`}>{fmt(financial?.left||0)} <span>left / month</span></div><div className="pay-track"><div style={{width:`${Math.min(100,Math.max(0,(financial?.expenses||0)/Math.max(1,financial?.net||1)*100))}%`}}/></div><div className="pay-hint">{fmt(financial?.expenses||0)} modeled expenses from {fmt(financial?.net||0)} estimated monthly pay (see tax assumptions above)</div><MoneyRow name="Rent" value={rent} sub={selected?'Listing asking rent':'Salary-derived illustration'}/><MoneyRow name="Groceries" value={financial?.groceries||0} sub={`${groupSize(plan!.household)} household members · estimate`}/><MoneyRow name="Utilities" value={financial?.utilities||0} sub="Planning assumption"/><MoneyRow name="Local transport" value={financial?.localTravel||0} sub="Planning assumption"/><MoneyRow name="Other essentials" value={financial?.other||0} sub="Planning assumption"/></div><div className="card upfront-card"><Eyebrow>ROUGH CASH REQUIRED TO MOVE</Eyebrow><div className="upfront-number">{fmt(financial?.upfront||0)}</div><p>Illustrative amount before flights; compare actual fares separately. No hidden provider quotes.</p><MoneyRow name="First month's rent" value={rent}/><MoneyRow name="Security deposit" value={rent} sub="Assumed 1× rent; local rules may differ"/><MoneyRow name="Temporary stay" value={financial?.stay||0} sub={`${financial?.nights} nights · ${financial?.rooms} modeled rooms`}/><MoneyRow name="Storage" value={financial?.storage||0} sub="Only when selected"/><MoneyRow name="Moving & setup" value={financial?.moving||0} sub={movingQuote!==null?'Your manually entered estimate; not provider-verified':suggestedMovingAllowance!==null?'MOVA 2026 cross-country category midpoint; not a quote':'MOVA planning allowance; not a quote'}/><div className="upfront-tip"><Info size={17}/> Actual state/local taxes, insurance, parking, rental fees, debts and other charges can differ from this model. Compare real quotes before spending.</div></div></div>
     </section>}
     </div></div>
-     <footer><div className="footer-brand">mova<span>.</span></div><p>Real places where available. Every estimate labeled. Built for the messy part between accepting the job and feeling at home.</p><span className="app-version">MOVA v0.10.1 · Moving methods</span><button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>Back to top ↑</button></footer>
+     <footer><div className="footer-brand">mova<span>.</span></div><p>Real places where available. Every estimate labeled. Built for the messy part between accepting the job and feeling at home.</p><span className="app-version">MOVA v0.11.0 · Smart moving guide</span><button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>Back to top ↑</button></footer>
    </>}
   </main>
   {showPlanning&&<AskMovaChat open={chatOpen} onToggle={()=>setChatOpen(v=>!v)} history={chatMessages} busy={aiBusy} question={question} onQuestion={setQuestion} onAsk={ask}/>}
