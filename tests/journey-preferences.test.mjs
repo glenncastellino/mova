@@ -35,10 +35,11 @@ test('results sidebar follows flights → moving → rentals → bridge → near
 test('moving step has no fabricated vendor rates and sends user-entered amount to budget',()=>{
  const ui=readFileSync('src/components/MovingPlanner.tsx','utf8');
  const plan=readFileSync('src/components/Planner.tsx','utf8');
- assert.match(ui,/Live mover quotes are not connected yet/);
- assert.match(ui,/request quotes/);
+ assert.match(ui,/Companies above are examples, not live search results/);
+ assert.match(ui,/Compare more quotes/);
  assert.match(ui,/onMovingQuote/);
- assert.match(plan,/movingAllowance:movingQuote\?\?undefined/);
+ assert.match(ui,/method-wide reference/);
+ assert.match(plan,/movingAllowance:movingQuote\?\?suggestedMovingAllowance\?\?undefined/);
  assert.match(plan,/mova-v03/);
  assert.match(plan,/rentalPreferences,rentTier/);
 });
