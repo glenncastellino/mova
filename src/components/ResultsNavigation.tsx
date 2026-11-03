@@ -1,11 +1,12 @@
 'use client';
-import {Banknote,CalendarClock,House,MapPin,Plane} from 'lucide-react';
+import {Banknote,CalendarClock,House,MapPin,Plane,Truck} from 'lucide-react';
 
-export type ResultsSection = 'flights'|'landing'|'housing'|'local'|'money';
+export type ResultsSection = 'flights'|'moving'|'housing'|'landing'|'local'|'money';
 export const resultsSections = [
   {id:'flights',name:'Flights',detail:'Your route and fares',icon:Plane},
-  {id:'landing',name:'Arrival',detail:'Lease gap and short stays',icon:CalendarClock},
-  {id:'housing',name:'Housing',detail:'Find and compare homes',icon:House},
+  {id:'moving',name:'Moving',detail:'Movers, packing and estimates',icon:Truck},
+  {id:'housing',name:'Rentals',detail:'Homes and move-in dates',icon:House},
+  {id:'landing',name:'Bridge stay',detail:'Hotels and storage if needed',icon:CalendarClock},
   {id:'local',name:'Nearby',detail:'Life around your address',icon:MapPin},
   {id:'money',name:'Money',detail:'Budget and affordability',icon:Banknote},
 ] as const;
