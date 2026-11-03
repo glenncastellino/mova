@@ -1,5 +1,15 @@
 # MOVA release notes
 
+## v0.10.0 — Moving → rentals → availability-first bridge workflow (design release)
+
+- Results tabs now follow Flights, Moving, Rentals, Bridge stay, Nearby and Money. Existing tabs, calculators, maps and flight controls remain available.
+- New Moving design section uses origin/destination and household from the saved plan, supports service-type selection and a real quote-search handoff, and optionally accepts a user-entered moving cost for the existing budget. No fake mover vendors or quoted rates.
+- Rental tab adds top-five user priorities with 1–5 importance, plus an optional budget/mid-market/above-average/luxury rent-style preference. Preferences persist locally but **do not affect rental sorting yet**. XGBoost model is explicitly deferred until features/training labels are available.
+- Rental cards reveal listing-reported available-from date or explicitly indicate it is missing. Selecting a rental explains the potential gap and links to the existing bridge planner. The bridge planner distinguishes a listing-reported later date from hypothetical scenarios and reminds users to confirm dates.
+- Scenario hotel, storage and moving costs are not provider quotes. Existing flight functionality, Unsplash hero, local amenities and money calculators are preserved. Future design and data-science architecture: docs/JOURNEY_AND_RENTAL_RANKING_DESIGN.md.
+
+---
+
 ## v0.9.1 — Destination hero photo framing
 
 - Reframe landscape images vertically to keep destination scenery and skyline closer to the center of the hero, without cropping or modifying the Unsplash file itself.
