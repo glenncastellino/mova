@@ -45,7 +45,7 @@ test('recommendations cover bags, boxes, apartments and entire homes without for
  assert.equal(guidance.recommendedMethod('three_plus'),'packing_and_transport');
  assert.match(guidance.recommendationReason('boxes',3000),/compare parcel shipping/);
  assert.match(ui,/onClick=\{\(\)=>onService\(key\)\}/);
- assert.match(ui,/onFlights\(\)/);
+ assert.match(ui,/onClick=\{onFlights\}/);
  assert.match(planner,/onFlights=\{\(\)=>changeSection\('flights'\)\}/);
 });
 test('costs are published category benchmarks and never masquerade as live provider quotes',()=>{
