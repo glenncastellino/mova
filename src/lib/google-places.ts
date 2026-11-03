@@ -37,3 +37,24 @@ export async function googleGeocode(input:{q?:string;placeId?:string}):Promise<G
   return {lat:x.geometry!.location!.lat,lon:x.geometry!.location!.lng,label:x.formatted_address||input.q||'Selected location',city:comp('locality')||comp('sublocality')||comp('administrative_area_level_2'),region:comp('administrative_area_level_1'),regionCode:comp('administrative_area_level_1',true),country:comp('country',true)};
  }finally{clearTimeout(timer)}
 }
+
+/** Resolve only a city after the visitor explicitly permits browser location. */
+export async function googleReverseCity(lat:number,lon:number):Promise<GeocodeResult|null>{
+ if(!hasGooglePlaces()||!isCoordinate(lat,lon))return null;
+ const u=new URL('https://maps.googleapis.com/maps/api/geocode/json');
+ u.searchParams.set('latlng',lat+','+lon);
+ u.searchParams.set('result_type','locality|administrative_area_level_2');
+ u.searchParams.set('key',key());
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
+ try{
+  const response=await fetch(u.toString(),{cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw Error('Google reverse geocoding unavailable');
+  const data=await response.json() as {results?:Array<{place_id?:string;address_components?:Array<{types:string[];long_name:string;short_name:string}>}>};
+  const first=data.results?.[0];if(!first)return null;
+  const comp=(kind:string,short=false)=>first.address_components?.find(x=>x.types.includes(kind))?.[short?'short_name':'long_name']||'';
+  const city=comp('locality')||comp('administrative_area_level_2'),region=comp('administrative_area_level_1');
+  if(!city)return null;
+  return {lat,lon,city,region,regionCode:comp('administrative_area_level_1',true),country:comp('country',true)||'US',
+   label:[city,region].filter(Boolean).join(', '),placeId:first.place_id};
+ }finally{clearTimeout(timer)}
+}
