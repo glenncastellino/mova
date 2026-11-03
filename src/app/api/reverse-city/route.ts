@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {fail,isCoordinate} from '@/lib/net';
 import {cityLocation} from '@/lib/origin';
+import {hasGooglePlaces,googleReverseCity} from '@/lib/google-places';
 export const runtime='nodejs';
 
 // Called ONLY after the visitor clicks "Use my current location". No raw GPS logging or caching.
@@ -20,10 +21,12 @@ export async function POST(req:NextRequest){
  const lat=data&&typeof data.lat==='number'?data.lat:NaN;
  const lon=data&&typeof data.lon==='number'?data.lon:NaN;
  if(!isCoordinate(lat,lon))return fail('Invalid coordinates.');
- if(!process.env.GEOAPIFY_API_KEY&&process.env.REQUIRE_GEOCODING_KEY==='1')return fail('Location detection is not configured; enter the city manually.',503);
+ if(!process.env.GEOAPIFY_API_KEY&&!hasGooglePlaces()&&process.env.REQUIRE_GEOCODING_KEY==='1')return fail('Location detection is not configured; enter the city manually.',503);
  try{
   let city:ReturnType<typeof cityLocation>=null;
-  if(process.env.GEOAPIFY_API_KEY){
+  if(hasGooglePlaces()){
+   city=await googleReverseCity(lat,lon);
+  }else if(process.env.GEOAPIFY_API_KEY){
    const url=new URL('https://api.geoapify.com/v1/geocode/reverse');
    url.searchParams.set('lat',String(lat));url.searchParams.set('lon',String(lon));url.searchParams.set('type','city');url.searchParams.set('format','json');url.searchParams.set('apiKey',process.env.GEOAPIFY_API_KEY);
    const response=await getJson(url.toString()) as {results?:ProviderRecord[]};
