@@ -9,7 +9,7 @@ import LocationSearch from './LocationSearch';
 import LiveMap from './LiveMap';
 import GoogleMap from './GoogleMap';
 import FlightPlanner from './FlightPlanner';
-import MovingPlanner from './MovingPlanner';
+import MovingPlanner,{type MoveLoad} from './MovingPlanner';
 import RentalPreferences from './RentalPreferences';
 import {normalizePreferences,validRentTier,type RankedPreference,type RentTier} from '@/lib/rental-preferences';
 import DestinationHero from './DestinationHero';
@@ -53,6 +53,8 @@ export default function Planner(){
  const [activeSection,setActiveSection]=useState<ResultsSection>('flights');
  const [movingService,setMovingService]=useState<'self_pack'|'packing_and_transport'|'transport_only'>('self_pack');
  const [movingQuote,setMovingQuote]=useState<number|null>(null);
+ const [movingLoad,setMovingLoad]=useState<MoveLoad|''>('');
+ const [movingPickupDate,setMovingPickupDate]=useState('');
  const [rentalPreferences,setRentalPreferences]=useState<RankedPreference[]>([]);
  const [rentTier,setRentTier]=useState<RentTier>('mid_market');
  const rentalsLoadedFor=useRef(''),arrivalLoadedFor=useRef('');
@@ -66,9 +68,11 @@ export default function Planner(){
     if(s.taxPrefs&&typeof s.taxPrefs==='object')setTaxPrefs(v=>({...v,...s.taxPrefs}));
     if(s.movingService==='self_pack'||s.movingService==='packing_and_transport'||s.movingService==='transport_only')setMovingService(s.movingService);
     if(typeof s.movingQuote==='number'&&Number.isFinite(s.movingQuote)&&s.movingQuote>=0&&s.movingQuote<=100000)setMovingQuote(s.movingQuote);
+    if(['boxes','studio','one_bed','two_bed','three_plus'].includes(s.movingLoad))setMovingLoad(s.movingLoad);
+    if(typeof s.movingPickupDate==='string'&&(s.movingPickupDate===''||freshDate(s.movingPickupDate)))setMovingPickupDate(s.movingPickupDate);
     if(Array.isArray(s.rentalPreferences))setRentalPreferences(normalizePreferences(s.rentalPreferences));
     if(validRentTier(s.rentTier))setRentTier(s.rentTier);}}catch{}setReady(true)},[]);
- useEffect(()=>{if(ready)try{localStorage.setItem('mova-v03',JSON.stringify({plan,manual,taxPrefs,movingService,movingQuote,rentalPreferences,rentTier}));localStorage.removeItem('movewise-v03')}catch{}},[plan,manual,taxPrefs,movingService,movingQuote,rentalPreferences,rentTier,ready]);
+ useEffect(()=>{if(ready)try{localStorage.setItem('mova-v03',JSON.stringify({plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,rentTier}));localStorage.removeItem('movewise-v03')}catch{}},[plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,rentTier,ready]);
  const taxState=taxPrefs.state||(plan?(canCommute(plan)?plan.office?.regionCode:plan.city.regionCode)||plan.city.regionCode||'':'');
  const taxResult=useMemo(()=>{if(!plan)return null;try{return estimateTakehome2026({gross:plan.salary,state:taxState,filing:taxPrefs.filing,ficaExempt:taxPrefs.ficaExempt,monthlyDeductions:Number(taxPrefs.monthlyDeductions||0),stateAnnualOverride:taxPrefs.stateOverride.trim()?Number(taxPrefs.stateOverride):null})}catch{return null}},[plan?.salary,taxState,taxPrefs]);
  const estimatedNet=taxResult?.monthlyNet??taxResult?.netBeforeState;
@@ -193,7 +197,9 @@ export default function Planner(){
      {activeSection==='flights'&&<FlightPlanner origin={plan!.origin} destination={plan!.city} arrival={arrival} adults={plan!.household.adults} children={plan!.household.children}/>}
      {activeSection==='moving'&&<MovingPlanner origin={plan!.origin} destination={plan!.city}
        household={plan!.household} movingQuote={movingQuote} onMovingQuote={setMovingQuote}
-       service={movingService} onService={setMovingService} onContinue={()=>changeSection('housing')}/>}
+       service={movingService} onService={setMovingService}
+       load={movingLoad} onLoad={setMovingLoad} pickupDate={movingPickupDate} onPickupDate={setMovingPickupDate}
+       onContinue={()=>changeSection('housing')}/>}
     {activeSection==='landing'&&<section className="section" id="landing"><SectionTitle n="04 / YOUR BRIDGE PLAN" title="Land smoothly. Not expensively." description="See what happens between arriving and getting your keys. We won’t assume every city only leases on the 1st." action={<span className="small-pill"><CalendarClock size={14}/> Date-aware</span>}/>
       <div className={'bridge-context'+(selected?.availableDate&&selected.availableDate>arrival?' bridge-needed':'')}>
         <CalendarClock size={19}/>
