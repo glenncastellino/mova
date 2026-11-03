@@ -1,6 +1,6 @@
 'use client';
 import {Check,RotateCcw,SlidersHorizontal,Sparkles} from 'lucide-react';
-import {RENTAL_CRITERIA,type RankedPreference,type RentTier,type RentalCriterion,type Importance} from '@/lib/rental-preferences';
+import {RENTAL_CRITERIA,toggleRankedPreference,type RankedPreference,type RentTier,type RentalCriterion} from '@/lib/rental-preferences';
 
 type Props={preferences:RankedPreference[];rentTier:RentTier;onChange:(prefs:RankedPreference[])=>void;onRentTierChange:(tier:RentTier)=>void};
 const MAX=5;
@@ -10,15 +10,11 @@ const priceStyles=[
  {key:'premium',label:'Luxury',tip:'Higher listed rents first; luxury amenities are not independently verified'}
 ] as const;
 const preferenceRank=(list:RankedPreference[],key:RentalCriterion)=>list.findIndex(x=>x.key===key)+1;
-const orderImportance=(keys:RentalCriterion[]):RankedPreference[]=>keys.slice(0,MAX).map((key,i)=>({key,importance:(5-i) as Importance}));
 
 export default function RentalPreferences({preferences,rentTier,onChange,onRentTierChange}:Props){
  const rank=(key:RentalCriterion)=>preferenceRank(preferences,key);
  const selectedKeys=preferences.map(x=>x.key);
- const toggle=(key:RentalCriterion)=>{
-  if(selectedKeys.includes(key))onChange(orderImportance(selectedKeys.filter(x=>x!==key)));
-  else if(selectedKeys.length<MAX)onChange(orderImportance([...selectedKeys,key]));
- };
+ const toggle=(key:RentalCriterion)=>onChange(toggleRankedPreference(preferences,key));
  const priceSelect=(tier:RentTier)=>{
   if(rank('rent')&&rentTier===tier){toggle('rent');return}
   onRentTierChange(tier);
