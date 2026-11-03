@@ -1,5 +1,17 @@
 # MOVA release notes
 
+## v0.9.0 — Unsplash destination hero and move details
+
+- The results-page hero now fetches a relevant destination-city landscape photo through the server-side Unsplash search API; the public browser never receives an access or secret key.
+- Uses the image URL straight from Unsplash (mandatory hotlinking), displays visible photographer and Unsplash photo-page attribution with `utm_source=mova`, and sends the documented download-like event when selecting a new header image.
+- Missing keys, unsuitable photos, quota responses and image-loading errors retain the existing readable dark-green gradient; no placeholder city photo is falsely presented as real.
+- Removes the Explore homes and Ask Mova AI banner buttons, replacing them with workplace/remote arrangement, annual gross income, number of movers (adults/children), and first workday while preserving Let’s get you settled in [city].
+- Search results cached for 24 hours per Worker instance and edge-cacheable responses reduce calls to the 50 requests/hour Unsplash demo quota; not a global per-account cap and not evidence of Unsplash production approval.
+- Activation requires only `UNSPLASH_ACCESS_KEY` as a Cloudflare Worker runtime Secret; Application ID and Secret Key are not used. See docs/UNSPLASH_HERO_SETUP.md.
+- Photo content, layout on devices, and download tracking must be checked after the founder configures their key.
+
+---
+
 ## v0.8.0 — Cabin class, flight sorting and selected itinerary booking handoff
 
 - SearchAPI cabin filter (Economy, Premium Economy, Business, First Class) on calendar and individual flight requests, with class-aware caching; price always per single adult ticket.
