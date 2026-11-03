@@ -33,7 +33,7 @@ export function normalizePreferences(value:unknown):RankedPreference[]{
   if(!item||typeof item!=='object')continue;
   const x=item as {key?:unknown;importance?:unknown};
   if(typeof x.key!=='string'||!allowed.has(x.key)||used.has(x.key))continue;
-  if(!Number.isInteger(x.importance)||Number(x.importance)<1||Number(x.importance)>5)continue;
+  if(typeof x.importance!=='number'||!Number.isInteger(x.importance)||x.importance<1||x.importance>5)continue;
   output.push({key:x.key as RentalCriterion,importance:Number(x.importance) as Importance});used.add(x.key);
   if(output.length===5)break;
  }
