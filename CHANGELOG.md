@@ -1,5 +1,13 @@
 # MOVA release notes
 
+## v0.12.1 — Google Maps browser key build refresh
+
+- Trigger a complete Cloudflare Git build after the founder configured the browser key in Build settings; dashboard `Add secret` deployments alone do not recompile the Next.js browser bundle.
+- Preserve the separated server-only Google Maps/Places secret and all existing rental functionality. No API key values are stored in source control.
+- Show a distinct build version so the Cloudflare production smoke workflow can verify that the newly compiled bundle is actually live.
+
+---
+
 ## v0.12.0 — Compact rental ranking and Google-first maps
 
 - Replace the enormous checkbox/importance form with compact ranked chips. Tap order assigns priority #1–#5, removing a chip closes the gap, and selections persist in the saved plan. Budget-friendly, Balanced price and Luxury are selectable price-style chips.
