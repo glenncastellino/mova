@@ -1,5 +1,13 @@
 # MOVA release notes
 
+## v0.9.1 — Destination hero photo framing
+
+- Reframe landscape images vertically to keep destination scenery and skyline closer to the center of the hero, without cropping or modifying the Unsplash file itself.
+- Reduce the Unsplash photographer credit size and switch to a subtle translucent backing, while retaining visible, legible attribution and working links.
+- No changes to photo API, key handling, selected image, plan details, or other sections.
+
+---
+
 ## v0.9.0 — Unsplash destination hero and move details
 
 - The results-page hero now fetches a relevant destination-city landscape photo through the server-side Unsplash search API; the public browser never receives an access or secret key.
