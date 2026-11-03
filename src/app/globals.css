@@ -573,3 +573,12 @@
  .nearby-google-map,.nearby-google-map .google-map-shell,.nearby-google-map .live-map{height:245px;min-height:245px}
 }
 @media(prefers-reduced-motion:reduce){.rental-priority-chip{transition:none}.rental-priority-chip:hover:not(:disabled){transform:none}}
+
+
+.apartment-explore{padding:16px;border-top:1px solid #e5eee7;background:#fbfdfb}
+.apartment-explore>strong{display:block;color:#15563f;font-size:13px}
+.apartment-explore>p{font-size:10.5px;color:#688373;line-height:1.6;margin:6px 0 11px}
+.apartment-place-row{display:flex;align-items:center;gap:9px;color:#296650;text-decoration:none;border:1px solid #e3ede5;background:white;border-radius:10px;padding:10px 11px;margin-top:6px;font-size:11px;font-weight:750}
+.apartment-place-row>span{flex:1}
+.apartment-place-row:hover{border-color:#45a880;background:#f4faf6}
+.apartment-place-row:focus-visible{outline:3px solid #157c5d;outline-offset:2px}
