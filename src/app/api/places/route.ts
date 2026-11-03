@@ -13,7 +13,8 @@ const FILTERS:Record<string,string>={
   storage:'["shop"="storage_rental"]',
   childcare:'["amenity"="kindergarten"]',
   school:'["amenity"="school"]',
-  playground:'["leisure"="playground"]'
+  playground:'["leisure"="playground"]',
+  apartments:'["building"="apartments"]'
 };
 const ENDPOINTS=["https://overpass.kumi.systems/api/interpreter","https://overpass-api.de/api/interpreter"];
 export async function GET(req:NextRequest){
@@ -21,7 +22,7 @@ export async function GET(req:NextRequest){
   if(!FILTERS[kind])return fail("Invalid nearby-place category.");
   if(!p.has("lat")||!p.has("lon")||!isCoordinate(lat,lon))return fail("Valid coordinates required.");
   const radius=Math.round(safeNumber(p.get("radius"),300,10000,1700));
-  const googleTypes:Record<string,string[]>={grocery:['supermarket','grocery_store'],cafe:['cafe','restaurant'],gym:['gym'],pharmacy:['pharmacy'],parks:['park'],social:['community_center','library'],hotel:['hotel','lodging'],storage:['storage'],childcare:['child_care_agency'],school:['school'],playground:['playground']};
+  const googleTypes:Record<string,string[]>={grocery:['supermarket','grocery_store'],cafe:['cafe','restaurant'],gym:['gym'],pharmacy:['pharmacy'],parks:['park'],social:['community_center','library'],hotel:['hotel','lodging'],storage:['storage'],childcare:['child_care_agency'],school:['school'],playground:['playground'],apartments:['apartment_complex','apartment_building']};
   // The browser never receives the server-only API credential.
   if(process.env.GOOGLE_MAPS_SERVER_API_KEY&&googleTypes[kind])try{
    const list=await cached('poi:google:'+kind+':'+lat.toFixed(3)+':'+lon.toFixed(3)+':'+radius,60*60*1000,async()=>{
