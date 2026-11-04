@@ -64,6 +64,8 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[apiKey]);
  useEffect(()=>{map.current?.panTo(pin(center))},[center.lat,center.lon]);
+ // Building discovery is broader than unit-level matching; include more of the nearby area.
+ useEffect(()=>{if(ready)map.current?.setZoom(buildings.length>9?10:12)},[ready,buildings.length]);
  useEffect(()=>{
   if(!ready||!map.current||!window.google)return;
   markers.current.forEach(m=>m.setMap(null));markers.current=[];
