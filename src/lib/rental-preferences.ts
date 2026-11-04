@@ -1,7 +1,7 @@
 /** 
  * Preference capture, not an ML score. Rent style is intentionally separate from ranks.
- * Google Places categories are described by placeKind, but data queries happen only
- * when a future ranking implementation is approved and cost/licensing checked.
+ * Google Places categories are mapped to each criterion; searches occur only after
+ * the user presses Find My Mova and are transient (not used to train a model).
  */
 import type {PlaceSearchKind} from './places-taxonomy';
 export const RENTAL_CRITERIA=[

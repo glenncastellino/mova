@@ -3,12 +3,12 @@ import {haversine} from './planning';
 import type {RankedPreference, RentTier, RentalCriterion} from './rental-preferences';
 import type {WorkMode} from './work';
 
-/** OpenStreetMap/Overture POIs only. Google Places content is not used to train or derive scores. */
+/** Transient Google Places (New) data is used for user-session area fit only. No ML training or persistent POI storage. */
 export type MatchPoi={id:string;kind:Exclude<RentalCriterion,'commute'>;lat:number;lon:number;name?:string};
 export type MatchMethod='weighted'|'nearest_neighbors';
 export type MatchFeature={
   key:RentalCriterion;score:number|null;nearestKm:number|null;count:number|null;
-  evidence:'open-places'|'straight-line-proxy'|'remote-not-applicable'|'missing-coverage';
+  evidence:'google-places'|'straight-line-proxy'|'remote-not-applicable'|'missing-coverage';
 };
 export type MatchedRental=Rental&{
   dist:number;matchScore:number|null;priceScore:number;featureCoverage:number;
@@ -69,7 +69,7 @@ export function rankMovaHomes(rentals:Rental[], opts:MatchOptions):MatchedRental
           nearestKm=Math.min(...distances);
           count=distances.filter(d=>d<=radius).length;
           score=clamp(100*(.65*Math.max(0,1-nearestKm/radius)+.35*Math.min(1,count/target)));
-          evidence='open-places';
+          evidence='google-places';
         }
       }
       const feature:MatchFeature={key:pref.key,score:score===null?null:Math.round(score),
@@ -114,7 +114,7 @@ export function rankMovaHomes(rentals:Rental[], opts:MatchOptions):MatchedRental
       matchScore:matchScore===null?null:Math.round(clamp(matchScore)),
       priceScore:Math.round(priceScore),featureCoverage:requested?coverage/requested:1,
       features,why,matchMethod:opts.method,
-      matchCaveat:'POI distances are straight-line. Provider rents and unit availability must be confirmed.'};
+      matchCaveat:'Google Places signals are incomplete and straight-line. RealtyAPI rents and unit availability must be confirmed.'};
   }).sort((a,b)=>{
     if(a.matchScore===null)return b.matchScore===null?a.price-b.price:1;
     if(b.matchScore===null)return -1;

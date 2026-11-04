@@ -1,5 +1,16 @@
 # MOVA release notes
 
+## v0.13.2 — RealtyAPI rentals + Google Places matching
+
+- Remove RentCast entirely from the live Rentals API. RealtyAPI is the only inventory source; when its Worker Secret is absent, show RealtyAPI configuration status instead of misleading "RentCast" fallback.
+- Use the existing Google Maps JavaScript browser key's Places (New) library for on-demand amenity lookup during Find My Mova. No Overpass match queries, no separate backend Google key required for Rentals matching.
+- Keep Google Routes only for deliberate measured commute queries. Preserve source-backed building ranges and separated exact unit prices.
+- Add zero-provider-credit rental credential status endpoint, explicit missing-key errors and a retry for failed rental searches.
+- Bound paid Google Places calls to selected criteria, maximum five per deliberate click, minimal returned fields, and ephemeral session-only data. Accurate ranking remains limited by query caps and source coverage.
+- Add regression tests for browser Places calls and no RentCast path.
+
+---
+
 ## v0.13.1 — Rental building discovery reliability hotfix
 
 - RealtyAPI building search records now appear as real, source-backed community cards and blue map pins instead of an unexplained zero-result count. Advertised building rent and bedroom ranges remain distinct from verified unit-level offers.
