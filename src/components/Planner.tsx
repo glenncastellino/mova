@@ -144,9 +144,11 @@ export default function Planner(){
     setRentState(d.status==='not_configured'?'missing':'live');
     if(d.status==='not_configured')setRentError(d.message||'RealtyAPI key is missing from Cloudflare Worker runtime secrets.');
     setRentalNotice(d.notice||d.message||'');
+    return (d.listings||[]).length>0||(d.buildings||[]).length>0;
   }catch(e){
     setRentals([]);setMarketBuildings([]);rentalsLoadedFor.current='';setMatchProvider('RealtyAPI');
     setRentState('error');setRentError(e instanceof Error?e.message:'RealtyAPI rental service unavailable');setRentalNotice('RealtyAPI search failed.');
+    return false;
   }
  },[]);
  const loadPlaces=useCallback(async(x:{lat:number;lon:number},kind:string,setter:(p:Place[])=>void,radius=3800)=>{
@@ -160,29 +162,41 @@ export default function Planner(){
   const rentalKey=[geo.lat.toFixed(4),geo.lon.toFixed(4),plan.city.label,guidance.beds,rentTier,Math.round(guidance.high)].join('|');
   const kinds=rentalPreferences.filter(x=>x.key!=='commute').map(x=>x.key).sort().join(',');
   const poiKey=[geo.lat.toFixed(2),geo.lon.toFixed(2),kinds].join(':');
-  const tasks:Promise<unknown>[]=[];
-  if(rentalsLoadedFor.current!==rentalKey||rentState==='error'||rentState==='missing'){
+  try{
+   let hasCandidates=marketBuildings.length>0||allRentals.length>0;
+   if(rentalsLoadedFor.current!==rentalKey||rentState==='error'||rentState==='missing'){
     rentalsLoadedFor.current=rentalKey;
-    tasks.push(loadRentals(geo,plan.city.label,guidance.beds,rentTier,guidance.high));
+    hasCandidates=await loadRentals(geo,plan.city.label,guidance.beds,rentTier,guidance.high);
+   }
+   if(!hasCandidates){
+    // No billable Google Places calls when RealtyAPI cannot provide a candidate.
+    setMatchPois([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';
+    setMatchNotice('Google Places search skipped because RealtyAPI returned no rental candidates.');
+    return;
+   }
+   if(lastMatchPlace.current!==poiKey){
+    lastMatchPlace.current=poiKey;
+    try{
+     const d=await findGoogleMatchPlaces(geo,rentalPreferences.map(x=>x.key));
+     setMatchPois(d.pois);
+     setMatchCoverageKm(d.interiorRadiusKm);
+     setMatchPlacesAvailable((d.status==='live'||d.status==='partial')&&d.pois.length>0);
+     if(d.status==='unavailable'||d.status==='partial'){
+      if(d.status==='unavailable')lastMatchPlace.current='';
+      setMatchNotice(d.notice);
+     }else if(d.status==='not_needed'){
+      setMatchNotice('No amenity priorities selected; Google Places not needed.');
+     }else{
+      setMatchNotice(d.notice);
+     }
+    }catch(e){
+     setMatchPois([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';
+     setMatchNotice(e instanceof Error?e.message:'Google Places failed. Verify Places API (New) is enabled for the Google Maps browser key.');
+    }
+   }
+  }finally{
+   setMatchRequested(true);setMatchBusy(false);
   }
-  if(lastMatchPlace.current!==poiKey){
-   lastMatchPlace.current=poiKey;
-   tasks.push(findGoogleMatchPlaces(geo,rentalPreferences.map(x=>x.key))
-     .then(d=>{
-       setMatchPois(d.pois);
-       setMatchCoverageKm(d.interiorRadiusKm);
-       setMatchPlacesAvailable((d.status==='live'||d.status==='partial')&&d.pois.length>0);
-       if(d.status==='unavailable'||d.status==='partial'){
-         if(d.status==='unavailable')lastMatchPlace.current='';
-         setMatchNotice(d.notice);
-       }else if(d.status==='not_needed')setMatchNotice('No amenity priorities selected; no Google Places search required.');
-     }).catch(e=>{
-       setMatchPois([]);setMatchPlacesAvailable(false);
-       lastMatchPlace.current='';
-       setMatchNotice(e instanceof Error?e.message:'Google Places is unavailable. Check Places API (New) permissions on your map key.');
-     }));
-  }
-  try{await Promise.all(tasks)}finally{setMatchRequested(true);setMatchBusy(false)}
  };
  useEffect(()=>{if(!plan||!showPlanning)return;const place=workLocation(plan);const key=String(place.lat)+','+String(place.lon);if(activeSection==='landing'&&arrivalLoadedFor.current!==key){arrivalLoadedFor.current=key;void loadPlaces(place,'hotel',setStayPlaces,6500);void loadPlaces(place,'storage',setStoragePlaces,6500)}},[plan,showPlanning,activeSection,loadPlaces]);
  useEffect(()=>{if(!nearbyCenter||!showPlanning||activeSection!=='local')return;let ignore=false;setPoiBusy(true);setLocalError('');dataJson<{results:Place[];source?:string}>(`/api/places?lat=${nearbyCenter.lat}&lon=${nearbyCenter.lon}&kind=${poiKind}&radius=3500`).then(d=>{if(!ignore){setPois(d.results||[]);setPoiSource(d.source||'Location provider')}}).catch(e=>{if(!ignore){setPois([]);setPoiSource('');setLocalError(e instanceof Error?e.message:'Nearby locations unavailable')}}).finally(()=>{if(!ignore)setPoiBusy(false)});return()=>{ignore=true}},[nearbyCenter?.lat,nearbyCenter?.lon,poiKind,showPlanning,activeSection]);
