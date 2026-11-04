@@ -74,7 +74,8 @@ test('RealtyAPI building-level price ranges are NOT inferred as available unit r
 test('real rental provider integration requires explicit opt-in and caps detail credits',()=>{
   const source=readFileSync('src/lib/realtyapi.ts','utf8');
   assert.match(source,/REALTYAPI_ENABLED/);
-  assert.match(source,/Math\.min\(4/);
+  assert.match(source,/REALTYAPI_DETAILS_ENABLED/);
+  assert.match(source,/Math\.min\(3/);
   assert.match(source,/details\/availabilities/);
   assert.match(source,/bycoordinates/);
 });
