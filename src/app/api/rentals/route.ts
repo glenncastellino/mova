@@ -25,7 +25,7 @@ export async function GET(req:NextRequest){
  const bedrooms=Math.round(safeNumber(p.get("bedrooms"),0,9,1));
  const maxRent=p.has("maxRent")?safeNumber(p.get("maxRent"),400,50000,2000):null;
  try{
-   const result=await fetchZillowRealtyListings({location:city,lat,lon,minimumBedrooms:bedrooms,maxRent,mode:"ai"});
+   const result=await fetchZillowRealtyListings({location:city,lat,lon,minimumBedrooms:bedrooms,maxRent,mode:process.env.ZILLOW_SEARCH_MODE==='coordinates'?'coordinates':'ai'});
    const listings=result.listings.filter(r=>haversine(r,{lat,lon})<=22).slice(0,60);
    const buildings=result.buildings.filter(b=>haversine(b,{lat,lon})<=22).slice(0,80);
    return NextResponse.json({status:"live",source:"RealtyAPI",provider:"Zillow",searchMode:result.searchMode,listings,
