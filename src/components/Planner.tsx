@@ -114,7 +114,7 @@ export default function Planner(){
   ).slice(0,45);
  },[allRentals,plan,rentTier,guidance]);
  const matchedRentals=useMemo(()=>plan&&matchRequested?rankMovaHomes(allRentals,{
-   city:plan.city,office:plan.office,workMode:effectiveWorkMode(plan),
+   city:plan.city,office:plan.office,poiCenter:workLocation(plan),workMode:effectiveWorkMode(plan),
    rentTier,preferences:rentalPreferences,
    housingLow:guidance.low,housingHigh:guidance.high,minimumBedrooms:guidance.beds,
    pois:matchPois,coverageRadiusKm:matchCoverageKm,placeDataAvailable:matchPlacesAvailable,
