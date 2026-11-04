@@ -13,6 +13,7 @@ import {approximateSeparationKm,movaPlanningAllowance} from '@/lib/moving-guidan
 import RentalPreferences from './RentalPreferences';
 import {normalizePreferences,validRentTier,type RankedPreference,type RentTier} from '@/lib/rental-preferences';
 import {rankMovaHomes,type MatchMethod,type MatchPoi} from '@/lib/mova-match';
+import type {UnmappedZillowListing,ZillowDiagnostics,ZillowSearchMode} from '@/lib/zillow-realtyapi';
 import {findGoogleMatchPlaces} from '@/lib/google-match-places';
 import {rankBuildingDiscovery} from '@/lib/building-match';
 import type {RealtyBuilding} from '@/lib/realtyapi';
@@ -71,6 +72,10 @@ export default function Planner(){
  const [matchNotice,setMatchNotice]=useState('');
  const [rentalNotice,setRentalNotice]=useState('');
  const [marketBuildings,setMarketBuildings]=useState<RealtyBuilding[]>([]);
+ const [zillowMode,setZillowMode]=useState<ZillowSearchMode>('ai');
+ const [zillowUnmapped,setZillowUnmapped]=useState<UnmappedZillowListing[]>([]);
+ const [zillowDiagnostics,setZillowDiagnostics]=useState<ZillowDiagnostics|null>(null);
+ const [zillowPrompt,setZillowPrompt]=useState('');
  const lastMatchPlace=useRef('');
  const rentalsLoadedFor=useRef(''),arrivalLoadedFor=useRef(''),apartmentLoadedFor=useRef('');
  const [ready,setReady]=useState(false);
@@ -109,7 +114,7 @@ export default function Planner(){
   ).slice(0,45);
  },[allRentals,plan,rentTier,guidance]);
  const matchedRentals=useMemo(()=>plan&&matchRequested?rankMovaHomes(allRentals,{
-   city:workLocation(plan),office:plan.office,workMode:effectiveWorkMode(plan),
+   city:plan.city,office:plan.office,workMode:effectiveWorkMode(plan),
    rentTier,preferences:rentalPreferences,
    housingLow:guidance.low,housingHigh:guidance.high,minimumBedrooms:guidance.beds,
    pois:matchPois,coverageRadiusKm:matchCoverageKm,placeDataAvailable:matchPlacesAvailable,
@@ -126,28 +131,34 @@ export default function Planner(){
    matchCoverageKm,matchMethod,rentTier,guidance.low,guidance.high]);
  const planCenter=plan?workLocation(plan):null;
  const planOffice=canCommute(plan)?plan?.office:undefined;
- const center=selected||planCenter||{lat:33.4484,lon:-112.074};
+ const center=selected||plan?.city||{lat:33.4484,lon:-112.074};
  const nearbyCenter=selected||planCenter;
  const poiCounts=useMemo(()=>({[poiKind]:pois.length,hotel:stayPlaces.length,storage:storagePlaces.length}),[poiKind,pois,stayPlaces,storagePlaces]);
  const showPlanning=Boolean(plan&&viewPlan&&!editing);
  const cityName=plan?.city.city||plan?.city.label.split(',')[0]||'your new city';
  const googleLocalLink=(kind:string)=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(kind+' near '+cityName)}`;
- const loadRentals=useCallback(async(o:GeocodeResult,city:string,beds:number,tier:RentTier,high:number)=>{
-  setRentState('loading');setRentError('');setRentalNotice('');setMarketBuildings([]);
-  const q=new URLSearchParams({lat:String(o.lat),lon:String(o.lon),radius:'12',limit:'60',
-    city,bedrooms:String(beds)});
-  if(tier!=='premium')q.set('maxRent',String(Math.round(high*(tier==='budget'?1.4:1.8))));
+ const loadRentals=useCallback(async(o:GeocodeResult,city:string,beds:number,mode:ZillowSearchMode)=>{
+  setRentState('loading');setRentError('');setRentalNotice('');
+  setMarketBuildings([]);setZillowUnmapped([]);setZillowDiagnostics(null);
+  const q=new URLSearchParams({lat:String(o.lat),lon:String(o.lon),city,bedrooms:String(beds),mode});
   try{
-    const d=await dataJson<{status:string;source?:string;provider?:string;searchMode?:string;listings:Rental[];buildings?:RealtyBuilding[];notice?:string;message?:string}>(`/api/rentals?${q}`);
+    const d=await dataJson<{status:string;source?:string;provider?:string;searchMode?:string;
+      listings:Rental[];buildings?:RealtyBuilding[];unmapped?:UnmappedZillowListing[];
+      diagnostics?:ZillowDiagnostics;searchPrompt?:string|null;
+      notice?:string;message?:string}>(`/api/rentals?${q}`);
     setRentals(d.listings||[]);setMarketBuildings(d.buildings||[]);
+    setZillowUnmapped(d.unmapped||[]);setZillowDiagnostics(d.diagnostics||null);
+    setZillowPrompt(d.searchPrompt||'');
     setMatchProvider(d.provider==='Zillow'?'Zillow via RealtyAPI':d.source||'RealtyAPI');
     setRentState(d.status==='not_configured'?'missing':'live');
-    if(d.status==='not_configured')setRentError(d.message||'RealtyAPI key is missing from Cloudflare Worker runtime secrets.');
+    if(d.status==='not_configured')setRentError(d.message||'RealtyAPI Worker credential unavailable.');
     setRentalNotice(d.notice||d.message||'');
     return (d.listings||[]).length>0||(d.buildings||[]).length>0;
   }catch(e){
-    setRentals([]);setMarketBuildings([]);rentalsLoadedFor.current='';setMatchProvider('RealtyAPI');
-    setRentState('error');setRentError(e instanceof Error?e.message:'RealtyAPI rental service unavailable');setRentalNotice('RealtyAPI search failed.');
+    setRentals([]);setMarketBuildings([]);setZillowUnmapped([]);setZillowDiagnostics(null);
+    rentalsLoadedFor.current='';setMatchProvider('Zillow via RealtyAPI');
+    setRentState('error');setRentError(e instanceof Error?e.message:'Zillow rental search failed.');
+    setRentalNotice('Zillow search failed; please try again.');
     return false;
   }
  },[]);
@@ -159,19 +170,19 @@ export default function Planner(){
   if(!plan||matchBusy)return;
   setMatchBusy(true);setMatchRequested(false);setSelectedId('');setMatchNotice('');
   const geo=workLocation(plan);
-  const rentalKey=[geo.lat.toFixed(4),geo.lon.toFixed(4),plan.city.label,guidance.beds,rentTier,Math.round(guidance.high)].join('|');
+  const rentalKey=[plan.city.lat.toFixed(4),plan.city.lon.toFixed(4),plan.city.label,guidance.beds,zillowMode].join('|');
   const kinds=rentalPreferences.filter(x=>x.key!=='commute').map(x=>x.key).sort().join(',');
   const poiKey=[geo.lat.toFixed(2),geo.lon.toFixed(2),kinds].join(':');
   try{
    let hasCandidates=marketBuildings.length>0||rentals.length>0;
    if(rentalsLoadedFor.current!==rentalKey||rentState==='error'||rentState==='missing'){
     rentalsLoadedFor.current=rentalKey;
-    hasCandidates=await loadRentals(geo,plan.city.label,guidance.beds,rentTier,guidance.high);
+    hasCandidates=await loadRentals(plan.city,plan.city.label,guidance.beds,zillowMode);
    }
    if(!hasCandidates){
     // No billable Google Places calls when RealtyAPI cannot provide a candidate.
     setMatchPois([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';
-    setMatchNotice('Google Places search skipped because RealtyAPI returned no rental candidates.');
+    setMatchNotice('Google Places lookup skipped because there are no mapped Zillow results to score.');
     return;
    }
    if(lastMatchPlace.current!==poiKey){
