@@ -68,8 +68,8 @@ test('no automatic RealtyAPI per-building detail credits without explicit enviro
  assert.match(adapter,/REALTYAPI_DETAILS_ENABLED/);
  assert.match(adapter,/input\.maxDetails\?\?3/);
  const route=readFileSync('src/app/api/rentals/route.ts','utf8');
- assert.match(route,/buildings,checkedBuildings/);
- assert.match(route,/haversine\(b,\{lat,lon\}\)/);
+ assert.match(route,/listings,buildings/);
+ assert.match(route,/filter\(inArea\)/);
 });
 test('MOVA Rentals displays real building cards and blue building map pins',()=>{
  const planner=readFileSync('src/components/Planner.tsx','utf8');
