@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {cached,fail,isCoordinate,safeNumber} from "@/lib/net";
 import type {Place} from "@/lib/types";
+import {getGooglePlaceTypes} from '@/lib/places-taxonomy';
 export const runtime="nodejs";
 const FILTERS:Record<string,string>={
   grocery:'["shop"~"^(supermarket|convenience|greengrocer)$"]',
@@ -14,7 +15,15 @@ const FILTERS:Record<string,string>={
   childcare:'["amenity"="kindergarten"]',
   school:'["amenity"="school"]',
   playground:'["leisure"="playground"]',
-  apartments:'["building"="apartments"]'
+  apartments:'["building"="apartments"]',
+  transit:'["public_transport"~"^(station|platform|stop_position)$"]',
+  healthcare:'["amenity"~"^(hospital|clinic|doctors|pharmacy)$"]',
+  food:'["amenity"~"^(restaurant|cafe)$"]',
+  nightlife:'["amenity"~"^(bar|nightclub|cinema)$"]',
+  schools:'["amenity"~"^(school|kindergarten)$"]',
+  fitness:'["leisure"~"^(fitness_centre|sports_centre)$"]',
+  community:'["amenity"~"^(community_centre|library)$"]',
+  pet_services:'["amenity"="veterinary"]'
 };
 const ENDPOINTS=["https://overpass.kumi.systems/api/interpreter","https://overpass-api.de/api/interpreter"];
 export async function GET(req:NextRequest){
@@ -22,13 +31,13 @@ export async function GET(req:NextRequest){
   if(!FILTERS[kind])return fail("Invalid nearby-place category.");
   if(!p.has("lat")||!p.has("lon")||!isCoordinate(lat,lon))return fail("Valid coordinates required.");
   const radius=Math.round(safeNumber(p.get("radius"),300,10000,1700));
-  const googleTypes:Record<string,string[]>={grocery:['supermarket','grocery_store'],cafe:['cafe','restaurant'],gym:['gym'],pharmacy:['pharmacy'],parks:['park'],social:['community_center','library'],hotel:['hotel','lodging'],storage:['storage'],childcare:['child_care_agency'],school:['school'],playground:['playground'],apartments:['apartment_complex','apartment_building']};
+  const googleTypes=getGooglePlaceTypes(kind);
   // The browser never receives the server-only API credential.
-  if(process.env.GOOGLE_MAPS_SERVER_API_KEY&&googleTypes[kind])try{
+  if(process.env.GOOGLE_MAPS_SERVER_API_KEY&&googleTypes)try{
    const list=await cached('poi:google:'+kind+':'+lat.toFixed(3)+':'+lon.toFixed(3)+':'+radius,60*60*1000,async()=>{
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000);
     try{
-     const resp=await fetch('https://places.googleapis.com/v1/places:searchNearby',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':process.env.GOOGLE_MAPS_SERVER_API_KEY!,'X-Goog-FieldMask':'places.id,places.displayName,places.location,places.formattedAddress'},body:JSON.stringify({includedTypes:googleTypes[kind],maxResultCount:20,locationRestriction:{circle:{center:{latitude:lat,longitude:lon},radius}}}),signal:ctrl.signal,cache:'no-store'});
+     const resp=await fetch('https://places.googleapis.com/v1/places:searchNearby',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':process.env.GOOGLE_MAPS_SERVER_API_KEY!,'X-Goog-FieldMask':'places.id,places.displayName,places.location,places.formattedAddress'},body:JSON.stringify({includedTypes:googleTypes,maxResultCount:20,locationRestriction:{circle:{center:{latitude:lat,longitude:lon},radius}}}),signal:ctrl.signal,cache:'no-store'});
      if(!resp.ok)throw Error('Google nearby search failed');
      return await resp.json() as {places?:Array<{id?:string;displayName?:{text?:string};location?:{latitude:number;longitude:number};formattedAddress?:string}>};
     }finally{clearTimeout(timer)}

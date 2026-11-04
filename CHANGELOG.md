@@ -1,5 +1,15 @@
 # MOVA release notes
 
+## v0.13.0 — Price style separate from five location priorities
+
+- Price style (Budget-friendly / Balanced price / Luxury) is an **unranked preference**, independent of the five ranked lifestyle/location chips. It continues to affect deterministic rent ordering, never a claimed luxury classification.
+- Preserve the existing compact rank-by-click interaction for all **five** lifestyle priorities, persisted in selection order, with rank compaction on removal.
+- Replace ambiguous, unmeasurable place claims (quiet neighborhood, safety score, house layout, landlord pet policies) with truthful Google Places (New) categories. Work commute uses Routes, not Places. No new paid searches are triggered by clicking preference chips.
+- One canonical taxonomy now links each supported UI chip to a valid Google Places nearby-search kind. Added documentation for future feature engineering and its evidence, data-licensing, privacy, and cost boundaries.
+- Migrate old saves: separate previously ranked rent into the saved rentTier and keep the ordered supported lifestyle choices; unsupported old chips are dropped rather than mapped to misleading metrics. Actual ML scoring remains deferred.
+
+---
+
 ## v0.12.1 — Google Maps browser key build refresh
 
 - Trigger a complete Cloudflare Git build after the founder configured the browser key in Build settings; dashboard `Add secret` deployments alone do not recompile the Next.js browser bundle.
