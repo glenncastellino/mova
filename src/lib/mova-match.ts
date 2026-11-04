@@ -3,7 +3,7 @@ import {haversine} from './planning';
 import type {RankedPreference, RentTier, RentalCriterion} from './rental-preferences';
 import type {WorkMode} from './work';
 
-/** OpenStreetMap/Overture POIs only. Google Places content is not used to train or derive scores. */
+/** Transient Google Places (New) data is used for user-session area fit only. No ML training or persistent POI storage. */
 export type MatchPoi={id:string;kind:Exclude<RentalCriterion,'commute'>;lat:number;lon:number;name?:string};
 export type MatchMethod='weighted'|'nearest_neighbors';
 export type MatchFeature={
@@ -114,7 +114,7 @@ export function rankMovaHomes(rentals:Rental[], opts:MatchOptions):MatchedRental
       matchScore:matchScore===null?null:Math.round(clamp(matchScore)),
       priceScore:Math.round(priceScore),featureCoverage:requested?coverage/requested:1,
       features,why,matchMethod:opts.method,
-      matchCaveat:'POI distances are straight-line. Provider rents and unit availability must be confirmed.'};
+      matchCaveat:'Google Places signals are incomplete and straight-line. RealtyAPI rents and unit availability must be confirmed.'};
   }).sort((a,b)=>{
     if(a.matchScore===null)return b.matchScore===null?a.price-b.price:1;
     if(b.matchScore===null)return -1;
