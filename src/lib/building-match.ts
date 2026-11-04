@@ -34,7 +34,7 @@ export function rankBuildingDiscovery(buildings:RealtyBuilding[],opts:Options):B
   }
   const findings=buildings.filter(b=>valid(b)).map(b=>{
     const distanceKm=haversine(b,opts.center),reasons:string[]=[];
-    const inside=distanceKm<=Math.max(0,opts.coverageRadiusKm-3);
+    const inside=distanceKm<=opts.coverageRadiusKm;
     let weight=0,sum=0,available=0,squared=0;
     for(const pref of preferenceList){
       let score:number|null=null;

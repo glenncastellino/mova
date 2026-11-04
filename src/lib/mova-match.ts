@@ -15,12 +15,12 @@ export type MatchedRental=Rental&{
   features:MatchFeature[];why:string[];matchMethod:MatchMethod;matchCaveat:string;
 };
 export type MatchOptions={
-  city:Coord;office?:Coord;workMode:WorkMode;rentTier:RentTier;
+  city:Coord;office?:Coord;poiCenter?:Coord;workMode:WorkMode;rentTier:RentTier;
   preferences:RankedPreference[];housingLow:number;housingHigh:number;
   minimumBedrooms:number;pois:MatchPoi[];coverageRadiusKm:number;
   placeDataAvailable:boolean;method:MatchMethod;
 };
-export const MATCH_LIMIT_KM=12;
+export const MATCH_LIMIT_KM=60;
 const NEARBY:Record<Exclude<RentalCriterion,'commute'>,[number,number]>={
   transit:[2.5,4],grocery:[2.8,3],healthcare:[5,4],food:[3.5,7],
   nightlife:[4,5],parks:[3.5,3],schools:[4,3],
@@ -42,10 +42,10 @@ export function rankMovaHomes(rentals:Rental[], opts:MatchOptions):MatchedRental
   if(!validCoord(opts.city))return [];
   const eligible=rentals.filter(r=>r&&validCoord(r)&&Number.isFinite(r.price)&&r.price>0&&r.price<100000
     &&(r.bedrooms===null||r.bedrooms>=opts.minimumBedrooms)
-    &&haversine(r,opts.city)<=22);
+    &&haversine(r,opts.city)<=60);
   const prices=eligible.map(r=>r.price);
   return eligible.map(r=>{
-    const placeEligible=opts.placeDataAvailable&&haversine(r,opts.city)<=Math.max(0,opts.coverageRadiusKm-4);
+    const placeEligible=opts.placeDataAvailable&&haversine(r,opts.poiCenter||opts.city)<=opts.coverageRadiusKm;
     const features:MatchFeature[]=[];
     let lifestyle=0, weightTotal=0, coverage=0, requested=0;
     const why:string[]=[];

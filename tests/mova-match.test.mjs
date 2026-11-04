@@ -84,7 +84,7 @@ test('Find My Mova waits for button click and retains the existing Google map',(
   assert.match(source,/Find My Mova/);
   assert.match(source,/rankMovaHomes\(allRentals/);
   assert.match(source,/rentals=\{displayRentals\}/);
-  assert.match(source,/No rental or place searches until you press Find My Mova/);
+  assert.match(source,/Zillow AI uses the destination city/);
   const auto=source.match(/useEffect\(\(\)=>\{if\(!plan\|\|!showPlanning\)return;[^\n]+/);
   assert.ok(auto);assert.doesNotMatch(auto[0],/activeSection==='housing'/);
 });

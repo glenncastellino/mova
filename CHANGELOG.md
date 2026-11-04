@@ -1,5 +1,16 @@
 # MOVA release notes
 
+## v0.13.4 — Zillow results and map viewport reliability
+
+- Removed the AI search prompt's automatically generated rent ceiling; sends the concise user-friendly Zillow query “N bedroom homes for rent in CITY”, with salary budget applied in MOVA ranking rather than limiting provider discovery.
+- Searches Zillow for the destination city, not a 22-km circle around the workplace. Ranking keeps destination-wide homes; Google Places scoring uses its own workplace-area coverage.
+- Preserves Zillow results with addresses but no map coordinates as separate cards instead of silently dropping them. Adds sanitized source counts and filtering diagnostics, plus the exact AI prompt shown to the user.
+- Adds a deliberate Zillow search selector (AI city / nearby map); only one provider query is made per search, no automatic paid fallback.
+- Google Maps fits available rental pins plus workplace and otherwise shows destination and workplace, rather than forcing a static list-dependent zoom.
+- Corrects failed-search retry and geographic-scoring radius handling, with regression coverage for empty provider results, map bounds, and diagnostics.
+
+---
+
 ## v0.13.2 — RealtyAPI rentals + Google Places matching
 
 - Remove RentCast entirely from the live Rentals API. RealtyAPI is the only inventory source; when its Worker Secret is absent, show RealtyAPI configuration status instead of misleading "RentCast" fallback.

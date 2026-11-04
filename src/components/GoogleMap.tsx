@@ -5,7 +5,7 @@ import type {RealtyBuilding} from '@/lib/realtyapi';
 import {currency} from '@/lib/planning';
 
 type LatLng={lat:number;lng:number};
-type GMap={setCenter:(p:LatLng)=>void;panTo:(p:LatLng)=>void;setZoom:(z:number)=>void};
+type GMap={setCenter:(p:LatLng)=>void;panTo:(p:LatLng)=>void;setZoom:(z:number)=>void;fitBounds:(b:{north:number;south:number;east:number;west:number},padding?:number)=>void};
 type GMarker={setMap:(map:null)=>void;addListener:(type:string,handler:()=>void)=>void};
 type GInfoWindow={open:(map:GMap,marker:GMarker)=>void;close:()=>void};
 type GGlobal={maps:{
@@ -53,7 +53,7 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
   loadGoogle(apiKey).then(()=>{
    if(!mounted||!node.current||!window.google)return;
    map.current=new window.google.maps.Map(node.current,{
-    center:pin(center),zoom:12,zoomControl:true,streetViewControl:false,mapTypeControl:false,
+    center:pin(center),zoom:11,zoomControl:true,streetViewControl:false,mapTypeControl:false,
     fullscreenControl:true,gestureHandling:'cooperative',clickableIcons:true,
     ...(process.env.NEXT_PUBLIC_GOOGLE_MAP_ID?{mapId:process.env.NEXT_PUBLIC_GOOGLE_MAP_ID}:{})
    });
@@ -63,9 +63,28 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
  // Initialize once per browser credential. Parent changes update the viewport separately.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[apiKey]);
- useEffect(()=>{map.current?.panTo(pin(center))},[center.lat,center.lon]);
- // Building discovery is broader than unit-level matching; include more of the nearby area.
- useEffect(()=>{if(ready)map.current?.setZoom(buildings.length>9?10:12)},[ready,buildings.length]);
+ // Fit the returned homes + saved workplace instead of forcing zoom 12 / 10.
+ // Without results, show the destination city and workplace together.
+ useEffect(()=>{
+  const g=map.current;if(!ready||!g)return;
+  const homes=[...rentals,...buildings].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
+  const pts:Coord[]=[...homes];
+  if(office)pts.push(office);
+  if(!homes.length)pts.unshift(center);
+  if(pts.length===0){g.panTo(pin(center));g.setZoom(12);return}
+  if(pts.length===1){g.panTo(pin(pts[0]));g.setZoom(12);return}
+  const lat=pts.map(p=>p.lat),lon=pts.map(p=>p.lon);
+  const bounds={north:Math.max(...lat),south:Math.min(...lat),
+    east:Math.max(...lon),west:Math.min(...lon)};
+  if(bounds.north-bounds.south<.004&&bounds.east-bounds.west<.004){
+   g.panTo(pin(pts[0]));g.setZoom(13);
+  }else g.fitBounds(bounds,48);
+ },[ready,center.lat,center.lon,office?.lat,office?.lon,rentals,buildings]);
+ useEffect(()=>{
+  if(!ready||!selected)return;
+  const home=rentals.find(r=>r.id===selected);
+  if(home)map.current?.panTo(pin(home));
+ },[ready,selected,rentals]);
  useEffect(()=>{
   if(!ready||!map.current||!window.google)return;
   markers.current.forEach(m=>m.setMap(null));markers.current=[];

@@ -30,3 +30,16 @@
 - User PM conducts UAT and decides acceptance. Production deployment is distinct from real-data validation.
 
 **References:** RealtyAPI's Zillow endpoints index https://www.realtyapi.io/llms.txt and https://www.realtyapi.io/blog/best-real-estate-listing-api.
+
+
+## v0.13.4 troubleshooting — Zillow returns zero / rental map off-center
+
+The city-first AI search now uses the **exact minimal prompt** `N bedroom homes for rent in CITY`. It has no calculated monthly rent hard cap. Affordability is a separate on-device ranking preference. The provider search is centered on the **destination city**, while office and commute remain separate ranking inputs.
+
+The response returns `diagnostics` and `searchPrompt` alongside property listings. Provider results that lack coordinates remain visible in the address-only list. A property with coordinates is eligible within the destination search region (60km), not limited by the 5km Google Places coverage. Google Maps automatically fits returned pins plus the workplace; without listings, the view fits the destination and workplace.
+
+Two search methods are available: **AI search by city** (default) and **Nearby map search** (`For_Rent` coordinates query). Switching method and clicking Refresh is an intentional, potentially credit-consuming search, never a silent paid fallback.
+
+For failures, inspect: raw provider record count, sale exclusions, bedroom exclusions, address omissions, missing coordinates and outside-destination count. The response shape is never silently treated as a successful empty list when unrecognized. No Zillow API key is included in diagnostics.
+
+Production smoke may run **one controlled Los Angeles query on v0.13.4** to confirm a real response; this uses a RealtyAPI credit and logs only counts, not raw listing addresses or keys. Repeat broader live experiments only with explicit bounded cost governance. The PM still owns final rental recommendations UAT.

@@ -631,3 +631,11 @@
 @media(max-width:550px){.mova-building-card{grid-template-columns:18px minmax(0,1fr);gap:8px}
 .mova-building-price{grid-column:2;align-items:flex-start;text-align:left;border-top:1px solid #eef3ef;padding-top:7px}
 .mova-discovery-head{flex-direction:column;gap:4px}}
+
+
+/* MOVA 0.13.4: visible Zillow search diagnostics and address-only result cards */
+.mova-match-results p{margin:7px 0 0;line-height:1.55;overflow-wrap:anywhere}
+.mova-match-results code{white-space:normal;overflow-wrap:anywhere;font-size:.85rem}
+.mova-unmapped-card{grid-template-columns:minmax(0,1fr) minmax(100px,125px)}
+@media(max-width:550px){.mova-unmapped-card{grid-template-columns:minmax(0,1fr)}
+.mova-unmapped-card .mova-building-price{grid-column:1}}
