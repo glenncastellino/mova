@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {cached,fail,requestJson,safeNumber,isCoordinate} from "@/lib/net";
 import type {Rental} from "@/lib/types";
+import {fetchRealtyListings} from "@/lib/realtyapi";
 export const runtime="nodejs";
 export async function GET(req:NextRequest){
   const p=req.nextUrl.searchParams,lat=Number(p.get("lat")),lon=Number(p.get("lon"));
