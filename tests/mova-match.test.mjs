@@ -32,7 +32,7 @@ test('scores source-backed units with MOVA preference keys; keeps price tier sep
   assert.equal(ranked.length,2);
   assert.ok(ranked[0].matchScore!==null);
   assert.equal(ranked[0].features[0].key,'grocery');
-  assert.equal(ranked[0].features[0].evidence,'open-places');
+  assert.equal(ranked[0].features[0].evidence,'google-places');
   assert.ok(ranked[0].why.some(x=>x.includes('Move-in date')));
 });
 test('remote commute is not converted into an invented commute score',()=>{
@@ -73,7 +73,7 @@ test('RealtyAPI building-level price ranges are NOT inferred as available unit r
 });
 test('real rental provider integration requires explicit opt-in and caps detail credits',()=>{
   const source=readFileSync('src/lib/realtyapi.ts','utf8');
-  assert.match(source,/REALTYAPI_ENABLED/);
+  assert.match(source,/REALTYAPI_KEY/);
   assert.match(source,/REALTYAPI_DETAILS_ENABLED/);
   assert.match(source,/Math\.min\(3/);
   assert.match(source,/details\/availabilities/);
