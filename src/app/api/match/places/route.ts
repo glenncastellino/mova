@@ -34,7 +34,7 @@ function classify(t:Record<string,string>):Array<MatchPoi['kind']>{
   if(t.public_transport||['station','tram_stop','halt','subway_entrance'].includes(t.railway)||t.highway==='bus_stop')add('transit');
   return out;
 }
-export function normalizeOpenPoi(elements:Element[]):MatchPoi[]{
+function normalizeOpenPoi(elements:Element[]):MatchPoi[]{
   const result:MatchPoi[]=[];const seen=new Set<string>();
   for(const x of elements){
     const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;
