@@ -95,5 +95,5 @@ test('Google server Places, geocoding and routes stay credential-gated and truth
  assert.match(places,/GOOGLE_PLACES_UNAVAILABLE/);
  assert.match(reverse,/googleReverseCity/);
  assert.match(routes,/GOOGLE_ROUTES_API_KEY\|\|process.env.GOOGLE_MAPS_SERVER_API_KEY/);
- assert.match(planner,/Google Maps alone does not supply live rental inventory/);
+ assert.match(planner,/Google Maps alone does not supply inventory/);
 });
