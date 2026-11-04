@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {fail,safeNumber,isCoordinate} from "@/lib/net";
-import {fetchRealtyListings} from "@/lib/realtyapi";
+import {fetchZillowRealtyListings} from "@/lib/zillow-realtyapi";
 import {haversine} from "@/lib/planning";
 
 export const runtime="nodejs";
@@ -8,7 +8,7 @@ export const runtime="nodejs";
 export async function GET(req:NextRequest){
  const p=req.nextUrl.searchParams,lat=Number(p.get("lat")),lon=Number(p.get("lon"));
  // Safe runtime health check: never exposes or sends API keys and uses zero provider credits.
- if(p.get("status")==="1")return NextResponse.json({source:"RealtyAPI",
+ if(p.get("status")==="1")return NextResponse.json({source:"RealtyAPI",provider:"Zillow",searchMode:"ai",
    configured:Boolean(process.env.REALTYAPI_KEY)&&process.env.REALTYAPI_DISABLED!=='true',
    unitDetailsEnabled:process.env.REALTYAPI_DETAILS_ENABLED==='true'},
    {headers:{"Cache-Control":"no-store"}});
@@ -25,15 +25,15 @@ export async function GET(req:NextRequest){
  const bedrooms=Math.round(safeNumber(p.get("bedrooms"),0,9,1));
  const maxRent=p.has("maxRent")?safeNumber(p.get("maxRent"),400,50000,2000):null;
  try{
-   const result=await fetchRealtyListings({location:city,lat,lon,minimumBedrooms:bedrooms,maxRent});
+   const result=await fetchZillowRealtyListings({location:city,lat,lon,minimumBedrooms:bedrooms,maxRent,mode:"ai"});
    const listings=result.listings.filter(r=>haversine(r,{lat,lon})<=22).slice(0,60);
    const buildings=result.buildings.filter(b=>haversine(b,{lat,lon})<=22).slice(0,80);
-   return NextResponse.json({status:"live",source:"RealtyAPI",listings,
+   return NextResponse.json({status:"live",source:"RealtyAPI",provider:"Zillow",searchMode:result.searchMode,listings,
      buildings,checkedBuildings:result.checkedBuildings,marketSearchCount:result.searchCount,
      updatedAt:new Date().toISOString(),
-     notice:"RealtyAPI community rents are advertised BUILDING ranges, not confirmed available unit prices. Verify unit prices, fees and dates with the property."},
+     notice:"Zillow rental results supplied through RealtyAPI. Results show the advertised asking price when provided; open a listing to check current terms."},
      {headers:{"Cache-Control":"no-store"}});
  }catch{
-   return fail("RealtyAPI could not complete the search. Verify the RealtyAPI key, API quota and query settings.",502,{code:"REALTY_UPSTREAM",source:"RealtyAPI"});
+   return fail("Zillow rental search failed. Verify the RealtyAPI API quota and the Zillow AI search response.",502,{code:"ZILLOW_UPSTREAM",source:"RealtyAPI",provider:"Zillow"});
  }
 }
