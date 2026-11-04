@@ -58,8 +58,29 @@ const sourceUrl=(r:Obj):string|undefined=>{
   }catch{}
   return undefined;
 };
+/** Show only image links supplied by the Zillow search response, not guessed photos. */
+export function zillowSearchImage(raw:unknown):string|undefined{
+ const r=object(raw),picture=object(r.image),primary=object(r.primaryPhoto);
+ const images=array(first(r.photos,r.images,r.carouselPhotos,r.listingPhotos,r.imageUrls));
+ const carousel=images.length?images[0]:null;
+ const photo=object(carousel),cover=object(r.coverPhoto),nested=object(r.hdpData);
+ const candidates=[r.imgSrc,r.imageUrl,r.imageUrlHiRes,r.thumbnail,
+   r.image,primary.url,primary.src,picture.url,picture.src,
+   cover.url,cover.src,photo.url,photo.src,photo.jpeg,carousel,
+   object(nested.homeInfo).imgSrc];
+ for(const c of candidates){
+  if(typeof c!=='string')continue;
+  try{
+   const u=new URL(c);
+   if(u.protocol==='https:'&&
+     (u.hostname==='photos.zillowstatic.com'||u.hostname.endsWith('.zillowstatic.com')||
+      u.hostname==='zillowstatic.com'))return u.toString();
+  }catch{}
+ }
+ return undefined;
+}
 export type ZillowSearchMode='ai'|'coordinates';
-export type UnmappedZillowListing={id:string;address:string;price:number|null;bedrooms:number|null;url?:string};
+export type UnmappedZillowListing={id:string;address:string;price:number|null;bedrooms:number|null;url?:string;imageUrl?:string};
 export type ZillowDiagnostics={
   providerCount:number;matched:number;unmapped:number;excludedForSale:number;
   excludedTooFewBeds:number;excludedNoAddress:number;duplicates:number;
@@ -100,20 +121,22 @@ export function normalizeZillowSearch(payload:unknown,minimumBedrooms:number):Zi
     const id='zillow:'+zpid,position=coords(r)||coords(outer);
     const money=priceInfo(r).amount??priceInfo(outer).amount;
     const link=sourceUrl(r)||sourceUrl(outer);
+    const imageUrl=zillowSearchImage(r)||zillowSearchImage(outer);
+    const listingKind=string(first(r.homeType,r.propertyType,outer.homeType,outer.propertyType));
     const baths=number(first(r.bathrooms,r.baths,outer.bathrooms));
     const sqft=number(first(r.livingArea,r.sqft,r.squareFeet,outer.sqft));
     if(!position){
-      unmapped.push({id,address:name,price:money,bedrooms:bed,url:link});
+      unmapped.push({id,address:name,price:money,bedrooms:bed,url:link,imageUrl});
       diagnostics.unmapped++;continue;
     }
     if(money!==null){
       listings.push({id,address:name,...position,price:money,
         bedrooms:bed,bathrooms:baths,sqft,source:'RealtyAPI',
-        status:'Zillow rental listing',url:link});
+        status:'Zillow rental listing',url:link,imageUrl,listingKind});
     }else{
       buildings.push({id,name,address:name,...position,rentRange:'Price not displayed',
         bedRange:bed===null?'Bedrooms not displayed':bed+' bedrooms',
-        source:'RealtyAPI',status:'Building range only'});
+        source:'RealtyAPI',status:'Building range only',imageUrl,url:link,listingKind});
     }
     diagnostics.matched++;
   }
