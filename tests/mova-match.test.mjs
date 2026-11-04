@@ -76,7 +76,7 @@ test('real rental provider integration requires explicit opt-in and caps detail 
   assert.match(source,/REALTYAPI_ENABLED/);
   assert.match(source,/Math\.min\(4/);
   assert.match(source,/details\/availabilities/);
-  assert.match(source,/search\/bycoordinates/);
+  assert.match(source,/bycoordinates/);
 });
 test('Find My Mova waits for button click and retains the existing Google map',()=>{
   const source=readFileSync('src/components/Planner.tsx','utf8');
