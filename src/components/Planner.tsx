@@ -141,6 +141,33 @@ export default function Planner(){
   try{const d=await dataJson<{results:Place[]}>(`/api/places?lat=${x.lat}&lon=${x.lon}&kind=${kind}&radius=${radius}`);setter(d.results||[])}
   catch(e){setLocalError(e instanceof Error?e.message:'Local data source unavailable');setter([])}
  },[]);
+ const runMovaMatch=async()=>{
+  if(!plan||matchBusy)return;
+  setMatchBusy(true);setMatchRequested(false);setSelectedId('');setMatchNotice('');
+  const geo=workLocation(plan);
+  const rentalKey=[plan.city.label,guidance.beds,rentTier,Math.round(guidance.high)].join('|');
+  const poiKey=[plan.city.lat.toFixed(2),plan.city.lon.toFixed(2)].join(':');
+  const tasks:Promise<unknown>[]=[];
+  if(rentalsLoadedFor.current!==rentalKey||rentState==='error'){
+    rentalsLoadedFor.current=rentalKey;
+    tasks.push(loadRentals(geo,plan.city.label,guidance.beds,rentTier,guidance.high));
+  }
+  if(lastMatchPlace.current!==poiKey){
+    lastMatchPlace.current=poiKey;
+    const q=new URLSearchParams({lat:String(plan.city.lat),lon:String(plan.city.lon)});
+    tasks.push(dataJson<{status:string;pois:MatchPoi[];interiorRadiusKm:number;notice?:string}>(`/api/match/places?${q}`)
+      .then(d=>{
+        setMatchPois(d.pois||[]);
+        setMatchCoverageKm(d.interiorRadiusKm||14);
+        setMatchPlacesAvailable(d.status==='live'&&(d.pois||[]).length>0);
+        if(d.status!=='live')setMatchNotice(d.notice||'Nearby place data was unavailable.');
+      }).catch(()=>{
+        setMatchPois([]);setMatchPlacesAvailable(false);
+        setMatchNotice('Nearby place data is unavailable. Location suitability is not scored.');
+      }));
+  }
+  try{await Promise.all(tasks)}finally{setMatchRequested(true);setMatchBusy(false)}
+ };
  useEffect(()=>{if(!plan||!showPlanning)return;const place=workLocation(plan);const key=String(place.lat)+','+String(place.lon);if(activeSection==='landing'&&arrivalLoadedFor.current!==key){arrivalLoadedFor.current=key;void loadPlaces(place,'hotel',setStayPlaces,6500);void loadPlaces(place,'storage',setStoragePlaces,6500)}},[plan,showPlanning,activeSection,loadPlaces]);
  useEffect(()=>{if(!nearbyCenter||!showPlanning||activeSection!=='local')return;let ignore=false;setPoiBusy(true);setLocalError('');dataJson<{results:Place[];source?:string}>(`/api/places?lat=${nearbyCenter.lat}&lon=${nearbyCenter.lon}&kind=${poiKind}&radius=3500`).then(d=>{if(!ignore){setPois(d.results||[]);setPoiSource(d.source||'Location provider')}}).catch(e=>{if(!ignore){setPois([]);setPoiSource('');setLocalError(e instanceof Error?e.message:'Nearby locations unavailable')}}).finally(()=>{if(!ignore)setPoiBusy(false)});return()=>{ignore=true}},[nearbyCenter?.lat,nearbyCenter?.lon,poiKind,showPlanning,activeSection]);
  useEffect(()=>{setRoute(null)},[selectedId,mode,plan]);
@@ -178,7 +205,7 @@ export default function Planner(){
    if(workMode==='workplace'&&o&&haversine(c,o)>135){setError('Your workplace appears far from your chosen city. Please check the two locations.');return}
    const next:Plan={city:c,office:o,savedWorkplace:draft.office,workMode,origin,salary,startDate:draft.start,arrival:recommendArrival(draft.start),household};
    await new Promise(resolve=>setTimeout(resolve,850));
-   setPlan(next);setViewPlan(true);setEditing(false);setSelectedId('');setRentals([]);setRentState('idle');setRoute(null);setArrivalOverride('');setLeaseOverride('');setChatMessages([]);setChatOpen(false);setActiveSection('flights');setMovingQuote(null);rentalsLoadedFor.current='';arrivalLoadedFor.current='';setPois([]);
+   setPlan(next);setViewPlan(true);setEditing(false);setSelectedId('');setRentals([]);setMarketBuildings([]);setMatchRequested(false);setMatchPois([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';setRentState('idle');setRoute(null);setArrivalOverride('');setLeaseOverride('');setChatMessages([]);setChatOpen(false);setActiveSection('flights');setMovingQuote(null);rentalsLoadedFor.current='';arrivalLoadedFor.current='';setPois([]);
    setTimeout(()=>jump('overview'),80);
   }catch(e){setError(controller.signal.aborted?'Location verification timed out. Your information is saved on this page; try again.':e instanceof Error?e.message:'Location verification failed. Try again.')}
   finally{clearTimeout(timer);setCreating(false)}
