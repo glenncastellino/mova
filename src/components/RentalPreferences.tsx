@@ -54,8 +54,8 @@ export default function RentalPreferences({preferences,rentTier,onChange,onRentT
   <div className="rental-priority-bottom">
    <p><Sparkles size={14}/> {preferences.length===0?'Choose up to five priorities. Price style is separate.':
     'Ranks are saved in click order. Remove a chip to close the rank gap.'}
-    {' '}<span className="rental-priority-source"><MapPin size={12}/> Categories map to Google Places; commute uses Google Routes.</span>
-    {' '}<strong>ML matching is not active yet.</strong></p>
+    {' '}<span className="rental-priority-source"><MapPin size={12}/> Nearby exploration uses Google Places; matching uses open location data. Commute measurements are requested separately.</span>
+    {' '}<strong>No trained preference model is active; MOVA Match compares transparent rules and experimental nearest neighbors.</strong></p>
    {preferences.length>0&&<button type="button" className="rental-priority-reset" onClick={()=>onChange([])}><RotateCcw size={13}/> Clear ranks</button>}
   </div>
  </section>;
