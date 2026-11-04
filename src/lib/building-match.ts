@@ -4,7 +4,7 @@ import type {RankedPreference,RentTier,RentalCriterion} from './rental-preferenc
 import type {MatchPoi,MatchMethod} from './mova-match';
 import type {RealtyBuilding} from './realtyapi';
 
-/** Discovery results, NOT verified unit rental offers. Match score measures area fit only. */
+/** Discovery results, NOT verified unit rental offers. Area match uses transient Google Places signals. */
 export type BuildingMatch=RealtyBuilding&{
   distanceKm:number;areaScore:number|null;featureCoverage:number;reasons:string[];
 };
