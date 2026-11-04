@@ -68,7 +68,7 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
  useEffect(()=>{
   const g=map.current;if(!ready||!g)return;
   const homes=[...rentals,...buildings].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
-  const pts=[...homes];
+  const pts:Coord[]=[...homes];
   if(office)pts.push(office);
   if(!homes.length)pts.unshift(center);
   if(pts.length===0){g.panTo(pin(center));g.setZoom(12);return}
