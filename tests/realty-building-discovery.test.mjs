@@ -82,11 +82,13 @@ test('MOVA Rentals displays real building cards and blue building map pins',()=>
  assert.match(google,/for\(const b of buildings\)/);
  assert.match(google,/NOT an exact unit quote/);
 });
-test('open POI endpoint requests selected categories and does not fetch all by default',()=>{
- const route=readFileSync('src/app/api/match/places/route.ts','utf8');
+test('MOVA Match uses the Google Places browser library instead of Overpass',()=>{
+ const helper=readFileSync('src/lib/google-match-places.ts','utf8');
  const planner=readFileSync('src/components/Planner.tsx','utf8');
- assert.match(route,/KIND_FILTERS/);
- assert.match(route,/queryFor\(lat,lon,radius,kinds\)/);
- assert.match(planner,/const kinds=rentalPreferences/);
- assert.match(planner,/kinds\}\)/);
+ const retired=readFileSync('src/app/api/match/places/route.ts','utf8');
+ assert.match(helper,/importLibrary\('places'\)/);
+ assert.match(helper,/Place\.searchNearby/);
+ assert.match(planner,/findGoogleMatchPlaces\(geo,rentalPreferences\.map/);
+ assert.doesNotMatch(planner,/dataJson<.*\/api\/match\/places/);
+ assert.doesNotMatch(retired,/overpass-api|overpass\.kumi/);
 });
