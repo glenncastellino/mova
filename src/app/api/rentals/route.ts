@@ -2,6 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {cached,fail,requestJson,safeNumber,isCoordinate} from "@/lib/net";
 import type {Rental} from "@/lib/types";
 import {fetchRealtyListings} from "@/lib/realtyapi";
+import {haversine} from "@/lib/planning";
 export const runtime="nodejs";
 export async function GET(req:NextRequest){
   const p=req.nextUrl.searchParams,lat=Number(p.get("lat")),lon=Number(p.get("lon"));
@@ -16,10 +17,11 @@ export async function GET(req:NextRequest){
     try{
       const result=await fetchRealtyListings({location:city,lat,lon,minimumBedrooms:bedrooms,maxRent});
       const listings=result.listings.filter(r=>Math.hypot(r.lat-lat,r.lon-lon)<1.0).slice(0,60);
+      const buildings=result.buildings.filter(b=>haversine(b,{lat,lon})<=22).slice(0,80);
       return NextResponse.json({status:"live",source:"RealtyAPI",listings,
-        buildings:result.buildings,checkedBuildings:result.checkedBuildings,
+        buildings,checkedBuildings:result.checkedBuildings,
         marketSearchCount:result.searchCount,updatedAt:new Date().toISOString(),
-        notice:"Unit prices only when directly reported. Building rent ranges are NOT exact unit quotes. Verify terms, fees and dates."},
+        notice:"RealtyAPI building rent ranges are for discovery, not confirmed individual unit prices. Unit price and availability are unknown until verified; nearby buildings remain explorable."},
         {headers:{"Cache-Control":"private,max-age=300"}});
     }catch{return fail("RealtyAPI unavailable or returned an unsupported response. Check credentials and quota.",502,{code:"REALTY_UPSTREAM"});}
   }
