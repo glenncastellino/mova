@@ -3,7 +3,7 @@ export type GeocodeResult = Coord & {label: string; city?:string; region?:string
 export type Rental = Coord & {
   id: string; address:string; price:number; bedrooms:number|null; bathrooms:number|null;
   sqft:number|null; source:"RentCast"|"RealtyAPI"|"Your listing"; status:string; lastSeen?:string;
-  agent?:string; contact?:string; url?:string; availableDate?:string;
+  agent?:string; contact?:string; url?:string; availableDate?:string; imageUrl?:string; listingKind?:string;
 };
 export type Place = Coord & {id:string;name:string;kind:string;address?:string;website?:string};
 export type TravelMode = "DRIVE"|"TRANSIT"|"WALK"|"BICYCLE";
