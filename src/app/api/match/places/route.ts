@@ -5,19 +5,24 @@ import type {MatchPoi} from '@/lib/mova-match';
 export const runtime='nodejs';
 type Element={type:'node'|'way'|'relation';id:number;lat?:number;lon?:number;
   center?:{lat:number;lon:number};tags?:Record<string,string>};
-const ENDPOINTS=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter'];
-// One city-level open-data request, never one paid Google Places call per home.
-function queryFor(lat:number,lon:number,radius:number){
+const ENDPOINTS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+const KIND_FILTERS:Record<MatchPoi['kind'],string[]>={
+  transit:['["public_transport"]','["railway"~"^(station|tram_stop|halt|subway_entrance)$"]','["highway"="bus_stop"]'],
+  grocery:['["shop"~"^(supermarket|grocery|greengrocer|convenience)$"]'],
+  healthcare:['["amenity"~"^(hospital|clinic|doctors|pharmacy)$"]'],
+  food:['["amenity"~"^(restaurant|cafe)$"]'],
+  nightlife:['["amenity"~"^(bar|nightclub|cinema)$"]'],
+  parks:['["leisure"~"^(park|dog_park)$"]'],
+  schools:['["amenity"~"^(school|kindergarten)$"]'],
+  fitness:['["leisure"~"^(fitness_centre|sports_centre)$"]','["shop"="fitness"]'],
+  community:['["amenity"~"^(library|community_centre)$"]'],
+  pet_services:['["amenity"="veterinary"]','["shop"="pet"]','["leisure"="dog_park"]']
+};
+const VALID=new Set<string>(Object.keys(KIND_FILTERS));
+function queryFor(lat:number,lon:number,radius:number,kinds:MatchPoi['kind'][]){
   const p=`(around:${radius},${lat.toFixed(5)},${lon.toFixed(5)})`;
-  return '[out:json][timeout:23];('+[
-    `nwr${p}["shop"~"^(supermarket|grocery|greengrocer|convenience)$"];`,
-    `nwr${p}["amenity"~"^(restaurant|cafe|bar|nightclub|cinema|hospital|clinic|doctors|pharmacy|school|kindergarten|library|community_centre|veterinary)$"];`,
-    `nwr${p}["leisure"~"^(park|dog_park|fitness_centre|sports_centre)$"];`,
-    `nwr${p}["shop"~"^(pet|fitness)$"];`,
-    `nwr${p}["public_transport"~"^(station|platform|stop_position)$"];`,
-    `nwr${p}["railway"~"^(station|tram_stop|halt|subway_entrance)$"];`,
-    `nwr${p}["highway"="bus_stop"];`,
-  ].join('')+');out center 3500;';
+  const filters=new Set(kinds.flatMap(k=>KIND_FILTERS[k]));
+  return '[out:json][timeout:16];('+[...filters].map(f=>`nwr${p}${f};`).join('')+');out center 2000;';
 }
 function classify(t:Record<string,string>):Array<MatchPoi['kind']>{
   const out:MatchPoi['kind'][]=[];
@@ -51,13 +56,15 @@ function normalizeOpenPoi(elements:Element[]):MatchPoi[]{
 export async function GET(req:NextRequest){
   const p=req.nextUrl.searchParams,lat=Number(p.get('lat')),lon=Number(p.get('lon'));
   if(!p.has('lat')||!p.has('lon')||!isCoordinate(lat,lon))return fail('Valid city coordinates required.');
-  const radius=18000;
+  const radius=12000;
+  const kinds=[...new Set((p.has('kinds')?(p.get('kinds')||''):'grocery,healthcare,transit,food,parks').split(',').filter(k=>VALID.has(k)))].slice(0,5) as MatchPoi['kind'][];
+  if(!kinds.length)return NextResponse.json({status:'not_needed',source:'OpenStreetMap contributors',pois:[],interiorRadiusKm:8,notice:'No amenity categories selected; proximity ranking needs no POI query.'});
   try{
-    const source=await cached(`mova:area:${lat.toFixed(2)}:${lon.toFixed(2)}:${radius}`,6*60*60*1000,async()=>{
-      const query=queryFor(lat,lon,radius);
+    const source=await cached(`mova:area:${lat.toFixed(2)}:${lon.toFixed(2)}:${radius}:${kinds.join(',')}`,6*60*60*1000,async()=>{
+      const query=queryFor(lat,lon,radius,kinds);
       let lastError:unknown;
       for(const endpoint of ENDPOINTS){
-        const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),27000);
+        const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),19000);
         try{
           const response=await fetch(endpoint,{method:'POST',
             headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'Mova/0.14 (open geographic discovery)'},
@@ -71,13 +78,13 @@ export async function GET(req:NextRequest){
       throw lastError;
     });
     return NextResponse.json({status:'live',source:'OpenStreetMap contributors (ODbL)',pois:source,
-      radiusKm:radius/1000,interiorRadiusKm:14,
-      notice:'Incomplete map coverage is possible. Distances are straight-line; no Google Places data is used for ranking.'},
+      radiusKm:radius/1000,interiorRadiusKm:8,
+      notice:'Only selected categories inside an 8 km scoring area are mapped. Distances are straight-line; local coverage may be incomplete.'},
       {headers:{'Cache-Control':'public,max-age=900'}});
   }catch{
     return NextResponse.json({status:'unavailable',source:'OpenStreetMap contributors',
-      pois:[],radiusKm:radius/1000,interiorRadiusKm:14,
-      notice:'Open location data is temporarily unavailable. No amenity score is inferred.'},
+      pois:[],radiusKm:radius/1000,interiorRadiusKm:8,
+      notice:'Open location data is temporarily unavailable; apartment buildings can still be explored, but amenity scores remain unknown.'},
       {status:200,headers:{'Cache-Control':'no-store'}});
   }
 }

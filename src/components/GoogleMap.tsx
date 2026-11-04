@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import type {Coord,Rental,Place} from '@/lib/types';
+import type {RealtyBuilding} from '@/lib/realtyapi';
 import {currency} from '@/lib/planning';
 
 type LatLng={lat:number;lng:number};
@@ -40,8 +41,8 @@ function placeLink(p:Place):string{
  if(/^[A-Za-z0-9_-]{8,180}$/.test(p.id))u.searchParams.set('query_place_id',p.id);
  return u.toString();
 }
-export default function GoogleMap({apiKey,center,office,rentals,places,selected,onSelect}:{
- apiKey:string;center:Coord;office?:Coord;rentals:Rental[];places:Place[];
+export default function GoogleMap({apiKey,center,office,rentals,buildings=[],places,selected,onSelect}:{
+ apiKey:string;center:Coord;office?:Coord;rentals:Rental[];buildings?:RealtyBuilding[];places:Place[];
  selected?:string|null;onSelect:(id:string)=>void
 }){
  const node=useRef<HTMLDivElement>(null),map=useRef<GMap|null>(null);
@@ -63,6 +64,8 @@ export default function GoogleMap({apiKey,center,office,rentals,places,selected,
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[apiKey]);
  useEffect(()=>{map.current?.panTo(pin(center))},[center.lat,center.lon]);
+ // Building discovery is broader than unit-level matching; include more of the nearby area.
+ useEffect(()=>{if(ready)map.current?.setZoom(buildings.length>9?10:12)},[ready,buildings.length]);
  useEffect(()=>{
   if(!ready||!map.current||!window.google)return;
   markers.current.forEach(m=>m.setMap(null));markers.current=[];
@@ -87,15 +90,21 @@ export default function GoogleMap({apiKey,center,office,rentals,places,selected,
    add(r,amount,r.address,r.id===selected?'#e46f3f':'#146c55',()=>onSelect(r.id),
     currency(r.price)+'/month · '+r.source+' · availability must be confirmed');
   }
+  for(const b of buildings){
+   // These are provider-reported BUILDINGS, not verified individual rental units.
+   const link='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(b.name+' '+b.address);
+   add(b,'B',b.name,'#3869a6',undefined,
+     'Apartment community · '+b.rentRange+' advertised building range, NOT an exact unit quote · '+b.bedRange,link);
+  }
   for(const p of places){
    add(p,'•',p.name,'#229b86',undefined,p.address||'Google Maps nearby place',placeLink(p));
   }
   return()=>{markers.current.forEach(m=>m.setMap(null));markers.current=[];infos.current.forEach(i=>i.close());infos.current=[]};
- },[ready,office?.lat,office?.lon,rentals,places,selected,onSelect]);
+ },[ready,office?.lat,office?.lon,rentals,buildings,places,selected,onSelect]);
  return <div className="live-map-shell google-map-shell">
   <div ref={node} className="live-map" role="region" aria-label="Interactive Google Maps view of rental and nearby locations"/>
   {error&&<div className="map-error" role="alert">{error}</div>}
   {!ready&&!error&&<div className="map-loading">Loading Google Maps…</div>}
-  <div className="map-credit">Google Maps · rental prices from the connected listing provider · not Google housing inventory</div>
+  <div className="map-credit">Google Maps · green pins are priced units; blue B pins are buildings with unverified advertised ranges</div>
  </div>;
 }
