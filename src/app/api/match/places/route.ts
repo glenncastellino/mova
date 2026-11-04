@@ -57,7 +57,7 @@ export async function GET(req:NextRequest){
   const p=req.nextUrl.searchParams,lat=Number(p.get('lat')),lon=Number(p.get('lon'));
   if(!p.has('lat')||!p.has('lon')||!isCoordinate(lat,lon))return fail('Valid city coordinates required.');
   const radius=12000;
-  const kinds=[...new Set((p.get('kinds')||'grocery,healthcare,transit,food,parks').split(',').filter(k=>VALID.has(k)))].slice(0,5) as MatchPoi['kind'][];
+  const kinds=[...new Set((p.has('kinds')?(p.get('kinds')||''):'grocery,healthcare,transit,food,parks').split(',').filter(k=>VALID.has(k)))].slice(0,5) as MatchPoi['kind'][];
   if(!kinds.length)return NextResponse.json({status:'not_needed',source:'OpenStreetMap contributors',pois:[],interiorRadiusKm:8,notice:'No amenity categories selected; proximity ranking needs no POI query.'});
   try{
     const source=await cached(`mova:area:${lat.toFixed(2)}:${lon.toFixed(2)}:${radius}:${kinds.join(',')}`,6*60*60*1000,async()=>{
