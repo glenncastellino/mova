@@ -4,6 +4,7 @@ import {cached,requestJson,isCoordinate} from './net';
 export type RealtyBuilding={
   id:string;name:string;address:string;lat:number;lon:number;
   rentRange:string;bedRange:string;source:'RealtyAPI';status:'Building range only';
+  availabilityText?:string;hasAvailabilities?:boolean;amenities?:string[];phone?:string;
 };
 type Obj=Record<string,unknown>;
 const object=(x:unknown):Obj=>x!==null&&typeof x==='object'&&!Array.isArray(x)?x as Obj:{};
@@ -17,16 +18,20 @@ const decimal=(x:unknown):number|null=>{
 const validDate=(x:unknown)=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}/.test(x)&&Number.isFinite(Date.parse(x.slice(0,10)+'T00:00:00Z'))?x.slice(0,10):undefined;
 const loc=(x:Obj)=>{
   const a=object(x.address);
-  const parts=[a.streetAddress||a.street||a.line1,a.city,a.state||a.stateCode,a.postalCode||a.zip].filter(Boolean).map(String);
+  const parts=[a.lineOne||a.streetAddress||a.street||a.line1,a.city,a.state||a.stateCode,a.postalCode||a.zip].filter(Boolean).map(String);
   return text(x.oneLineAddress)||text(x.formattedAddress)||text(x.address)||parts.join(', ');
 };
 export function realtyBuilding(x:unknown):RealtyBuilding|null{
-  const v=object(x),lat=Number(v.latitude),lon=Number(v.longitude),key=text(v.listingKey);
+  const v=object(x),lat=Number(v.latitude??v.lat),lon=Number(v.longitude??v.lon),key=text(v.listingKey??v.listingId);
   if(!key||!isCoordinate(lat,lon))return null;
   return {id:key,name:text(v.name)||loc(v)||'Rental building',
     address:loc(v)||text(v.name)||'Address not provided',lat,lon,
     rentRange:text(v.rentRange)||text(v.priceRange)||'Price range unavailable',
     bedRange:typeof v.bedRange==='string'?v.bedRange:'Bedrooms must be verified',
+    availabilityText:text(v.availabilityText)||undefined,
+    hasAvailabilities:typeof v.hasAvailabilities==='boolean'?v.hasAvailabilities:undefined,
+    amenities:array(v.amenityNames).filter((a):a is string=>typeof a==='string').slice(0,8),
+    phone:text(v.phone)||undefined,
     status:'Building range only',source:'RealtyAPI'};
 }
 /** Strictly reject property-level starting rents and ranges as unit quotes. */
@@ -65,7 +70,10 @@ export async function fetchRealtyListings(input:{
 }):Promise<{listings:Rental[];buildings:RealtyBuilding[];checkedBuildings:number;searchCount:number;source:'RealtyAPI'}>{
   const key=process.env.REALTYAPI_KEY;
   if(!key||process.env.REALTYAPI_ENABLED!=='true')throw new Error('RealtyAPI not enabled');
-  const maximum=Math.min(4,Math.max(0,Math.floor(input.maxDetails??3)));
+  // Listing discovery costs 1 call. Unit-detail calls are DISABLED by default.
+  // The public site must not spend three extra credits on every search automatically.
+  const maximum=process.env.REALTYAPI_DETAILS_ENABLED==='true'
+    ?Math.min(3,Math.max(0,Math.floor(input.maxDetails??3))):0;
   // One search + at most 4 detail calls per unique uncached city/bedroom/rent combination.
   const city=input.location.trim().slice(0,120);
   if(!city)throw new Error('A valid destination is required');
@@ -79,7 +87,12 @@ export async function fetchRealtyListings(input:{
   const searchUrl='https://apartments.realtyapi.io/search/'+(geoOk?'bycoordinates':'bylocation')+'?'+q.toString();
   return cached('realty:list:'+q.toString()+':'+maximum,15*60*1000,async()=>{
     const result=object(await requestJson(searchUrl,{'x-realtyapi-key':key,'Accept':'application/json'},18000));
-    const buildings=array(result.searchResults).map(realtyBuilding).filter((x):x is RealtyBuilding=>Boolean(x));
+    const nested=object(result.data);
+    const rawBuildings=array(result.searchResults).length?array(result.searchResults):
+      array(nested.searchResults).length?array(nested.searchResults):
+      array(result.listings).length?array(result.listings):
+      array(result.results);
+    const buildings=rawBuildings.map(realtyBuilding).filter((x):x is RealtyBuilding=>Boolean(x));
     const listings:Rental[]=[];
     let checkedBuildings=0;
     for(const b of buildings.slice(0,maximum)){
