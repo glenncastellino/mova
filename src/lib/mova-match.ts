@@ -42,7 +42,7 @@ export function rankMovaHomes(rentals:Rental[], opts:MatchOptions):MatchedRental
   if(!validCoord(opts.city))return [];
   const eligible=rentals.filter(r=>r&&validCoord(r)&&Number.isFinite(r.price)&&r.price>0&&r.price<100000
     &&(r.bedrooms===null||r.bedrooms>=opts.minimumBedrooms)
-    &&haversine(r,opts.city)<=Math.max(5,opts.coverageRadiusKm));
+    &&haversine(r,opts.city)<=22);
   const prices=eligible.map(r=>r.price);
   return eligible.map(r=>{
     const placeEligible=opts.placeDataAvailable&&haversine(r,opts.city)<=Math.max(0,opts.coverageRadiusKm-4);
