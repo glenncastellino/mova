@@ -14,7 +14,7 @@ export async function GET(req:NextRequest){
     const bedrooms=Math.round(safeNumber(p.get("bedrooms"),0,9,1));
     const maxRent=p.has("maxRent")?safeNumber(p.get("maxRent"),400,50000,2000):null;
     try{
-      const result=await fetchRealtyListings({location:city,minimumBedrooms:bedrooms,maxRent});
+      const result=await fetchRealtyListings({location:city,lat,lon,minimumBedrooms:bedrooms,maxRent});
       const listings=result.listings.filter(r=>Math.hypot(r.lat-lat,r.lon-lon)<1.0).slice(0,60);
       return NextResponse.json({status:"live",source:"RealtyAPI",listings,
         buildings:result.buildings,checkedBuildings:result.checkedBuildings,
