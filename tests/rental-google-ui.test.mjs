@@ -15,37 +15,67 @@ const places=readFileSync('src/app/api/places/route.ts','utf8');
 const reverse=readFileSync('src/app/api/reverse-city/route.ts','utf8');
 const routes=readFileSync('src/app/api/routes/route.ts','utf8');
 
-test('priority rank follows click order and removal compacts subsequent ranks',()=>{
+test('five independent lifestyle ranks follow click order, not price style',()=>{
  let list=[];
  for(const key of ['commute','grocery','parks','nightlife','fitness'])list=prefs.toggleRankedPreference(list,key);
  assert.deepEqual(list.map(x=>x.key),['commute','grocery','parks','nightlife','fitness']);
  assert.deepEqual(list.map(x=>x.importance),[5,4,3,2,1]);
- list=prefs.toggleRankedPreference(list,'safety');
- assert.equal(list.length,5,'limit is five');
+ list=prefs.toggleRankedPreference(list,'transit');
+ assert.equal(list.length,5,'limit is five lifestyle priorities');
  list=prefs.toggleRankedPreference(list,'grocery');
  assert.deepEqual(list.map(x=>x.key),['commute','parks','nightlife','fitness']);
- assert.deepEqual(list.map(x=>x.importance),[5,4,3,2]);
- list=prefs.toggleRankedPreference(list,'safety');
- assert.deepEqual(list.map(x=>x.key),['commute','parks','nightlife','fitness','safety']);
+ list=prefs.toggleRankedPreference(list,'transit');
+ assert.deepEqual(list.map(x=>x.key),['commute','parks','nightlife','fitness','transit']);
+ assert.deepEqual(list.map(x=>x.importance),[5,4,3,2,1]);
+ assert.deepEqual(prefs.toggleRankedPreference(list,'rent'),list,'price is not a ranked criterion');
 });
-test('compact priority chips include budget, balanced and luxury as rankable selections',()=>{
- assert.match(ui,/priceSelect\(p.key\)/);
+test('old saves migrate without rankable rent or unsupported guessed characteristics',()=>{
+ const old=[
+  {key:'rent',importance:5},{key:'safety',importance:4},{key:'commute',importance:3},
+  {key:'grocery',importance:2},{key:'quiet',importance:1}
+ ];
+ assert.deepEqual(prefs.normalizePreferences(old),[
+  {key:'commute',importance:5},{key:'grocery',importance:4}
+ ]);
+ assert.equal(prefs.validRentTier('budget'),true);
+ assert.equal(prefs.validRentTier('premium'),true);
+});
+test('price style is a separate selection with NO rank, while lifestyle has five chips',()=>{
+ assert.match(ui,/PRICE STYLE/);
+ assert.match(ui,/Not ranked/);
  assert.match(ui,/Budget-friendly/);
  assert.match(ui,/Balanced price/);
  assert.match(ui,/Luxury/);
+ assert.match(ui,/onRentTierChange\(p.key\)/);
+ assert.match(ui,/LIFESTYLE &amp; LOCATION/);
+ assert.match(ui,/RENTAL_CRITERIA.map/);
  assert.match(ui,/rental-chip-rank/);
- assert.match(ui,/aria-pressed/);
+ assert.match(ui,/const MAX=5/);
+ assert.doesNotMatch(ui,/rank\('rent'\)/);
+ assert.doesNotMatch(ui,/priceSelect\(p.key\)/);
  assert.match(ui,/disabled=\{!selected&&preferences.length>=MAX\}/);
- assert.doesNotMatch(ui,/Importance of/);
  assert.doesNotMatch(planner,/Add a listing/);
  assert.doesNotMatch(planner,/Filter properties/);
- assert.doesNotMatch(planner,/mapProvider/);
 });
-test('rental price style changes transparent list ordering without an ML claim',()=>{
- assert.match(planner,/pricePriority&&rentTier==='budget'\?a.price-b.price/);
+test('price style influences transparent list ordering regardless of ranked priorities',()=>{
+ assert.match(planner,/rentTier==='budget'\?a.price-b.price/);
  assert.match(planner,/rentTier==='premium'/);
- assert.match(ui,/No ML suitability score is claimed yet/);
+ assert.doesNotMatch(planner,/pricePriority&&rentTier/);
  assert.match(planner,/rentalRank\(a.price/);
+ assert.match(ui,/ML matching is not active yet/);
+});
+test('all displayed location chips map to canonical Google Places kinds or Routes',()=>{
+ const {GOOGLE_PLACE_TYPES}=load('src/lib/places-taxonomy.ts');
+ assert.equal(prefs.RENTAL_CRITERIA.some(x=>x.key==='rent'),false);
+ for(const c of prefs.RENTAL_CRITERIA){
+  if(c.source==='google_places'){
+   assert.ok(c.placeKind,'place kind required for '+c.key);
+   assert.ok(GOOGLE_PLACE_TYPES[c.placeKind]?.length>0,'missing Google types for '+c.key);
+  }else{assert.equal(c.source,'google_routes');assert.equal(c.key,'commute')}
+ }
+ assert.equal(prefs.RENTAL_CRITERIA.some(x=>['quiet','safety','space','pets'].includes(x.key)),false);
+ assert.equal(prefs.RENTAL_CRITERIA.length>=10,true);
+ assert.match(places,/getGooglePlaceTypes\(kind\)/);
 });
 test('Google maps are the sole embedded map in rentals, nearby and bridge views',()=>{
  assert.doesNotMatch(planner,/<LiveMap/);
