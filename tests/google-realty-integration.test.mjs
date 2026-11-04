@@ -66,5 +66,5 @@ test('avoids paid Google Places calls when RealtyAPI has no rental candidates',(
  const planner=readFileSync('src/components/Planner.tsx','utf8');
  assert.match(planner,/hasCandidates=await loadRentals/);
  assert.match(planner,/if\(!hasCandidates\)/);
- assert.match(planner,/Google Places search skipped because RealtyAPI returned no rental candidates/);
+ assert.match(planner,/Google Places lookup skipped because there are no mapped Zillow results to score/);
 });
