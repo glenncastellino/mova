@@ -37,4 +37,22 @@ jobs:
             exit 1
           fi
           curl -fsS --max-time 15 "https://mova.glenncastellino54.workers.dev/api/autocomplete?q=ab" | grep -q '"results"'
-          echo "Cloudflare production v$version homepage and safe autocomplete API responded."
+
+          # MOVA-76 exact-feature check: the invalid-coordinates API path must exist
+          # and reject the request locally, without invoking any third-party providers.
+          # This distinguishes deployed Mova Match from a stale version marker.
+          match_ok=0
+          for attempt in $(seq 1 24); do
+            code=$(curl -sS --max-time 15 -o /tmp/mova-match-invalid.json -w "%{http_code}"               "https://mova.glenncastellino54.workers.dev/api/match/places?lat=not-a-coordinate&lon=not-a-coordinate" || true)
+            if [ "$code" = "400" ] && grep -q '"error":"Valid city coordinates required."' /tmp/mova-match-invalid.json; then
+              match_ok=1
+              break
+            fi
+            echo "MOVA Match production route not verified yet (attempt $attempt of 24)."
+            sleep 10
+          done
+          if [ "$match_ok" -ne 1 ]; then
+            echo "::error::MOVA Match API route has not appeared in Cloudflare production."
+            exit 1
+          fi
+          echo "Verified MOVA Match production API endpoint plus v$version homepage and autocomplete."
