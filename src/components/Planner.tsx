@@ -163,7 +163,7 @@ export default function Planner(){
   const kinds=rentalPreferences.filter(x=>x.key!=='commute').map(x=>x.key).sort().join(',');
   const poiKey=[geo.lat.toFixed(2),geo.lon.toFixed(2),kinds].join(':');
   try{
-   let hasCandidates=marketBuildings.length>0||allRentals.length>0;
+   let hasCandidates=marketBuildings.length>0||rentals.length>0;
    if(rentalsLoadedFor.current!==rentalKey||rentState==='error'||rentState==='missing'){
     rentalsLoadedFor.current=rentalKey;
     hasCandidates=await loadRentals(geo,plan.city.label,guidance.beds,rentTier,guidance.high);
