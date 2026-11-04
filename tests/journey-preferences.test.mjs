@@ -8,21 +8,25 @@ function load(path){
  const mod={exports:{}};new Function('module','exports','require',js)(mod,mod.exports,require);return mod.exports;
 }
 const prefs=load('src/lib/rental-preferences.ts');
-test('rental preferences accept up to five unique valid rated attributes',()=>{
+test('five valid lifestyle preferences remain after migrating old ranked price and unsupported traits',()=>{
  const input=[
   {key:'rent',importance:5},{key:'safety',importance:4},{key:'transit',importance:3},
-  {key:'grocery',importance:2},{key:'pets',importance:1},
-  {key:'nightlife',importance:5},{key:'rent',importance:1}
+  {key:'grocery',importance:2},{key:'nightlife',importance:5},{key:'parks',importance:1},
+  {key:'fitness',importance:2},{key:'food',importance:3},{key:'grocery',importance:2}
  ];
- assert.deepEqual(prefs.normalizePreferences(input),input.slice(0,5));
+ assert.deepEqual(prefs.normalizePreferences(input),[
+  {key:'transit',importance:5},{key:'grocery',importance:4},{key:'nightlife',importance:3},
+  {key:'parks',importance:2},{key:'fitness',importance:1}
+ ]);
  assert.equal(prefs.normalizePreferences(null).length,0);
 });
-test('reject missing, fractional or out-of-range weights and unsupported criteria',()=>{
+test('reject unsupported, fractional and out-of-range weights; keep price style separate',()=>{
  assert.deepEqual(prefs.normalizePreferences([
-  {key:'grocery',importance:2.5},{key:'rent',importance:0},{key:'nightlife',importance:6},
+  {key:'grocery',importance:2.5},{key:'rent',importance:5},{key:'nightlife',importance:6},
   {key:'unknown',importance:5},{key:'commute',importance:3}
- ]),[{key:'commute',importance:3}]);
+ ]),[{key:'commute',importance:5}]);
  assert.equal(prefs.validRentTier('mid_market'),true);
+ assert.equal(prefs.validRentTier('premium'),true);
  assert.equal(prefs.validRentTier('all_rentals'),false);
 });
 test('results sidebar follows flights → moving → rentals → bridge → nearby → money',()=>{
@@ -59,8 +63,9 @@ test('preferences do not masquerade as trained ML scores',()=>{
  assert.match(ui,/const MAX=5/);
  assert.match(ui,/First tap = #1 priority/);
  assert.match(ui,/rental-chip-rank/);
- assert.match(ui,/Clear all/);
- assert.match(ui,/priceSelect\(p.key\)/);
+ assert.match(ui,/Clear ranks/);
+ assert.match(ui,/onRentTierChange\(p.key\)/);
+ assert.match(ui,/Not ranked/);
  assert.doesNotMatch(ui,/Importance of/);
  assert.match(plan,/<RentalPreferences/);
  assert.match(plan,/setRentalPreferences\(normalizePreferences/);
