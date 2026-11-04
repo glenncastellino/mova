@@ -61,3 +61,36 @@ jobs:
           rental_status=$(curl -fsS --max-time 15 "https://mova.glenncastellino54.workers.dev/api/rentals?status=1")
           printf '%s' "$rental_status" | grep -q '"source":"RealtyAPI"'
           echo "Live Worker RealtyAPI connection status (no API request charged): $rental_status"
+
+
+          # One bounded live provider check for v0.13.4 only. Uses one on-demand RealtyAPI
+          # query with the Worker secret. Output contains COUNTS only, never keys or addresses.
+          if [ "$version" = "0.13.4" ]; then
+            echo "Checking one real Zillow AI search in Los Angeles (potentially billable request)."
+            http_code=$(curl -sS --max-time 40 -o /tmp/mova-zillow-summary.json -w "%{http_code}" \
+              "https://mova.glenncastellino54.workers.dev/api/rentals?lat=34.0522&lon=-118.2437&city=Los%20Angeles%2C%20CA&bedrooms=2&mode=ai" || true)
+            echo "Zillow search HTTP status: $http_code"
+            if [ "$http_code" != "200" ]; then
+              echo "::error::Live Zillow endpoint failed; see server diagnostics, do not claim user search passed."
+              exit 1
+            fi
+            node - <<'NODE'
+          const fs=require('fs');
+          const data=JSON.parse(fs.readFileSync('/tmp/mova-zillow-summary.json','utf8'));
+          const d=data.diagnostics||{};
+          const counts={providerCount:d.providerCount??null,shown:d.shown??null,
+            unmapped:d.unmapped??null,excludedSale:d.excludedForSale??null,
+            excludedBedrooms:d.excludedTooFewBeds??null,
+            excludedNoAddress:d.excludedNoAddress??null,excludedOutside:d.excludedOutsideArea??null};
+          console.log('Zillow LIVE response counts (no addresses/keys):',JSON.stringify(counts));
+          console.log('Exact query:',String(data.searchPrompt||''));
+          if(data.status!=='live'||!Number.isInteger(d.providerCount)){
+            console.error('::error::Zillow response is not understood by MOVA');
+            process.exit(1);
+          }
+          if(!d.shown&&!d.unmapped){
+            console.error('::error::Zillow returned no displayable rental properties for the controlled Los Angeles test');
+            process.exit(1);
+          }
+          NODE
+          fi
