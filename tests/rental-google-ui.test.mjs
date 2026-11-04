@@ -62,7 +62,7 @@ test('price style influences transparent list ordering regardless of ranked prio
  assert.match(planner,/rentTier==='premium'/);
  assert.doesNotMatch(planner,/pricePriority&&rentTier/);
  assert.match(planner,/rentalRank\(a.price/);
- assert.match(ui,/ML matching is not active yet/);
+ assert.match(ui,/No trained preference model is active/);
 });
 test('all displayed location chips map to canonical Google Places kinds or Routes',()=>{
  const {GOOGLE_PLACE_TYPES}=load('src/lib/places-taxonomy.ts');
@@ -90,7 +90,7 @@ test('Google maps are the sole embedded map in rentals, nearby and bridge views'
 test('Google server Places, geocoding and routes stay credential-gated and truthful',()=>{
  assert.match(places,/GOOGLE_MAPS_SERVER_API_KEY/);
  assert.match(places,/places.googleapis.com\/v1\/places:searchNearby/);
- assert.match(places,/storage:\['storage'\]/);
+ assert.match(readFileSync('src/lib/places-taxonomy.ts','utf8'),/storage:\['storage'\]/);
  assert.match(places,/source:'Google Places'/);
  assert.match(places,/GOOGLE_PLACES_UNAVAILABLE/);
  assert.match(reverse,/googleReverseCity/);
