@@ -3,7 +3,7 @@ import {cached,requestJson,isCoordinate} from './net';
 
 export type RealtyBuilding={
   id:string;name:string;address:string;lat:number;lon:number;
-  rentRange:string;bedRange:string;source:'RealtyAPI';status:'Building range only';
+  rentRange:string;bedRange:string;source:'RealtyAPI';status:'Building range only';imageUrl?:string;url?:string;listingKind?:string;
   availabilityText?:string;hasAvailabilities?:boolean;amenities?:string[];phone?:string;
 };
 type Obj=Record<string,unknown>;
