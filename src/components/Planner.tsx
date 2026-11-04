@@ -12,6 +12,8 @@ import MovingPlanner,{type MoveLoad,type MoveService} from './MovingPlanner';
 import {approximateSeparationKm,movaPlanningAllowance} from '@/lib/moving-guidance';
 import RentalPreferences from './RentalPreferences';
 import {normalizePreferences,validRentTier,type RankedPreference,type RentTier} from '@/lib/rental-preferences';
+import {rankMovaHomes,type MatchMethod,type MatchPoi} from '@/lib/mova-match';
+import type {RealtyBuilding} from '@/lib/realtyapi';
 import DestinationHero from './DestinationHero';
 import ResultsNavigation,{type ResultsSection} from './ResultsNavigation';
 import AskMovaChat,{type Advice,type ChatEntry} from './AskMovaChat';
@@ -57,6 +59,16 @@ export default function Planner(){
  const [movingPickupDate,setMovingPickupDate]=useState('');
  const [rentalPreferences,setRentalPreferences]=useState<RankedPreference[]>([]);
  const [rentTier,setRentTier]=useState<RentTier>('mid_market');
+ const [matchRequested,setMatchRequested]=useState(false);
+ const [matchBusy,setMatchBusy]=useState(false);
+ const [matchMethod,setMatchMethod]=useState<MatchMethod>('weighted');
+ const [matchPois,setMatchPois]=useState<MatchPoi[]>([]);
+ const [matchPlacesAvailable,setMatchPlacesAvailable]=useState(false);
+ const [matchCoverageKm,setMatchCoverageKm]=useState(14);
+ const [matchProvider,setMatchProvider]=useState('');
+ const [matchNotice,setMatchNotice]=useState('');
+ const [marketBuildings,setMarketBuildings]=useState<RealtyBuilding[]>([]);
+ const lastMatchPlace=useRef('');
  const rentalsLoadedFor=useRef(''),arrivalLoadedFor=useRef(''),apartmentLoadedFor=useRef('');
  const [ready,setReady]=useState(false);
  const [taxPrefs,setTaxPrefs]=useState<{state:string;filing:FilingStatus;ficaExempt:boolean;monthlyDeductions:string;stateOverride:string}>({state:'',filing:'single',ficaExempt:false,monthlyDeductions:'0',stateOverride:''});
@@ -93,6 +105,15 @@ export default function Planner(){
    rentalRank(a.price,guidance.high,a.dist,effectiveWorkMode(plan))-rentalRank(b.price,guidance.high,b.dist,effectiveWorkMode(plan))
   ).slice(0,45);
  },[allRentals,plan,rentTier,guidance]);
+ const matchedRentals=useMemo(()=>plan&&matchRequested?rankMovaHomes(allRentals,{
+   city:plan.city,office:plan.office,workMode:effectiveWorkMode(plan),
+   rentTier,preferences:rentalPreferences,
+   housingLow:guidance.low,housingHigh:guidance.high,minimumBedrooms:guidance.beds,
+   pois:matchPois,coverageRadiusKm:matchCoverageKm,placeDataAvailable:matchPlacesAvailable,
+   method:matchMethod,
+ }):[],[plan,matchRequested,allRentals,rentTier,rentalPreferences,guidance.low,guidance.high,guidance.beds,
+   matchPois,matchCoverageKm,matchPlacesAvailable,matchMethod]);
+ const displayRentals=matchRequested?(rentalPreferences.length?matchedRentals:shownRentals):[];
  const planCenter=plan?workLocation(plan):null;
  const planOffice=canCommute(plan)?plan?.office:undefined;
  const center=selected||planCenter||{lat:33.4484,lon:-112.074};
@@ -101,16 +122,26 @@ export default function Planner(){
  const showPlanning=Boolean(plan&&viewPlan&&!editing);
  const cityName=plan?.city.city||plan?.city.label.split(',')[0]||'your new city';
  const googleLocalLink=(kind:string)=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(kind+' near '+cityName)}`;
- const loadRentals=useCallback(async(o:GeocodeResult)=>{
-  setRentState('loading');setRentError('');
-  try{const d=await dataJson<{status:string;listings:Rental[];message?:string}>(`/api/rentals?lat=${o.lat}&lon=${o.lon}&radius=12&limit=60`);setRentals(d.listings||[]);setRentState(d.status==='not_configured'?'missing':'live')}
-  catch(e){setRentState('error');setRentError(e instanceof Error?e.message:'Live rental service unavailable')}
+ const loadRentals=useCallback(async(o:GeocodeResult,city:string,beds:number,tier:RentTier,high:number)=>{
+  setRentState('loading');setRentError('');setMarketBuildings([]);
+  const q=new URLSearchParams({lat:String(o.lat),lon:String(o.lon),radius:'12',limit:'60',
+    city,bedrooms:String(beds)});
+  if(tier!=='premium')q.set('maxRent',String(Math.round(high*(tier==='budget'?1.4:1.8))));
+  try{
+    const d=await dataJson<{status:string;source?:string;listings:Rental[];buildings?:RealtyBuilding[];notice?:string}>(`/api/rentals?${q}`);
+    setRentals(d.listings||[]);setMarketBuildings(d.buildings||[]);
+    setMatchProvider(d.source||'Rental provider');
+    setRentState(d.status==='not_configured'?'missing':'live');
+    if(d.notice)setMatchNotice(d.notice);
+  }catch(e){
+    setRentState('error');setRentError(e instanceof Error?e.message:'Live rental service unavailable');
+  }
  },[]);
  const loadPlaces=useCallback(async(x:{lat:number;lon:number},kind:string,setter:(p:Place[])=>void,radius=3800)=>{
   try{const d=await dataJson<{results:Place[]}>(`/api/places?lat=${x.lat}&lon=${x.lon}&kind=${kind}&radius=${radius}`);setter(d.results||[])}
   catch(e){setLocalError(e instanceof Error?e.message:'Local data source unavailable');setter([])}
  },[]);
- useEffect(()=>{if(!plan||!showPlanning)return;const place=workLocation(plan);const key=String(place.lat)+','+String(place.lon);if(activeSection==='housing'&&rentalsLoadedFor.current!==key){rentalsLoadedFor.current=key;void loadRentals(place)}if(activeSection==='housing'&&apartmentLoadedFor.current!==key){apartmentLoadedFor.current=key;void loadPlaces(place,'apartments',setApartmentPlaces,7500)}if(activeSection==='landing'&&arrivalLoadedFor.current!==key){arrivalLoadedFor.current=key;void loadPlaces(place,'hotel',setStayPlaces,6500);void loadPlaces(place,'storage',setStoragePlaces,6500)}},[plan,showPlanning,activeSection,loadRentals,loadPlaces]);
+ useEffect(()=>{if(!plan||!showPlanning)return;const place=workLocation(plan);const key=String(place.lat)+','+String(place.lon);if(activeSection==='landing'&&arrivalLoadedFor.current!==key){arrivalLoadedFor.current=key;void loadPlaces(place,'hotel',setStayPlaces,6500);void loadPlaces(place,'storage',setStoragePlaces,6500)}},[plan,showPlanning,activeSection,loadPlaces]);
  useEffect(()=>{if(!nearbyCenter||!showPlanning||activeSection!=='local')return;let ignore=false;setPoiBusy(true);setLocalError('');dataJson<{results:Place[];source?:string}>(`/api/places?lat=${nearbyCenter.lat}&lon=${nearbyCenter.lon}&kind=${poiKind}&radius=3500`).then(d=>{if(!ignore){setPois(d.results||[]);setPoiSource(d.source||'Location provider')}}).catch(e=>{if(!ignore){setPois([]);setPoiSource('');setLocalError(e instanceof Error?e.message:'Nearby locations unavailable')}}).finally(()=>{if(!ignore)setPoiBusy(false)});return()=>{ignore=true}},[nearbyCenter?.lat,nearbyCenter?.lon,poiKind,showPlanning,activeSection]);
  useEffect(()=>{setRoute(null)},[selectedId,mode,plan]);
  const geocode=async(label:string,selection:GeocodeResult|null,signal?:AbortSignal)=>selection?.label===label?selection:(await dataJson<{result:GeocodeResult}>(`/api/geocode?q=${encodeURIComponent(label)}`,{signal})).result;
