@@ -17,7 +17,7 @@ function queryFor(lat:number,lon:number,radius:number){
     `nwr${p}["public_transport"~"^(station|platform|stop_position)$"];`,
     `nwr${p}["railway"~"^(station|tram_stop|halt|subway_entrance)$"];`,
     `nwr${p}["highway"="bus_stop"];`,
-  ].join('')+')out center 3500;';
+  ].join('')+');out center 3500;';
 }
 function classify(t:Record<string,string>):Array<MatchPoi['kind']>{
   const out:MatchPoi['kind'][]=[];
