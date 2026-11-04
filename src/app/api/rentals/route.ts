@@ -7,6 +7,11 @@ export const runtime="nodejs";
 
 export async function GET(req:NextRequest){
  const p=req.nextUrl.searchParams,lat=Number(p.get("lat")),lon=Number(p.get("lon"));
+ // Safe runtime health check: never exposes or sends API keys and uses zero provider credits.
+ if(p.get("status")==="1")return NextResponse.json({source:"RealtyAPI",
+   configured:Boolean(process.env.REALTYAPI_KEY)&&process.env.REALTYAPI_DISABLED!=='true',
+   unitDetailsEnabled:process.env.REALTYAPI_DETAILS_ENABLED==='true'},
+   {headers:{"Cache-Control":"no-store"}});
  if(!p.has("lat")||!p.has("lon")||!isCoordinate(lat,lon))
    return fail("Valid search coordinates required.");
  // RealtyAPI is the ONLY rental provider. The map key is NOT an apartment-listing feed.
