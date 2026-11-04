@@ -131,7 +131,7 @@ export default function Planner(){
    matchCoverageKm,matchMethod,rentTier,guidance.low,guidance.high]);
  const planCenter=plan?workLocation(plan):null;
  const planOffice=canCommute(plan)?plan?.office:undefined;
- const center=selected||plan?.city||{lat:33.4484,lon:-112.074};
+ const center=plan?.city||{lat:33.4484,lon:-112.074};
  const nearbyCenter=selected||planCenter;
  const poiCounts=useMemo(()=>({[poiKind]:pois.length,hotel:stayPlaces.length,storage:storagePlaces.length}),[poiKind,pois,stayPlaces,storagePlaces]);
  const showPlanning=Boolean(plan&&viewPlan&&!editing);
