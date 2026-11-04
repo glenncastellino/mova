@@ -69,7 +69,7 @@ export async function fetchRealtyListings(input:{
   location:string;lat:number;lon:number;minimumBedrooms:number;maxRent:number|null;maxDetails?:number
 }):Promise<{listings:Rental[];buildings:RealtyBuilding[];checkedBuildings:number;searchCount:number;source:'RealtyAPI'}>{
   const key=process.env.REALTYAPI_KEY;
-  if(!key||process.env.REALTYAPI_ENABLED!=='true')throw new Error('RealtyAPI not enabled');
+  if(!key||process.env.REALTYAPI_DISABLED==='true')throw new Error('RealtyAPI key missing or explicitly disabled');
   // Listing discovery costs 1 call. Unit-detail calls are DISABLED by default.
   // The public site must not spend three extra credits on every search automatically.
   const maximum=process.env.REALTYAPI_DETAILS_ENABLED==='true'
