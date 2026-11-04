@@ -61,3 +61,10 @@ test('rental endpoint uses RealtyAPI exclusively and exposes safe zero-credit co
  assert.doesNotMatch(route,/RENTCAST_API_KEY|api\.rentcast\.io/);
  assert.match(route,/source:"RealtyAPI"/);
 });
+
+test('avoids paid Google Places calls when RealtyAPI has no rental candidates',()=>{
+ const planner=readFileSync('src/components/Planner.tsx','utf8');
+ assert.match(planner,/hasCandidates=await loadRentals/);
+ assert.match(planner,/if\(!hasCandidates\)/);
+ assert.match(planner,/Google Places search skipped because RealtyAPI returned no rental candidates/);
+});
