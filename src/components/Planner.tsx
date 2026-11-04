@@ -169,10 +169,10 @@ export default function Planner(){
         setMatchPois(d.pois||[]);
         setMatchCoverageKm(d.interiorRadiusKm||8);
         setMatchPlacesAvailable(d.status==='live'&&(d.pois||[]).length>0);
-        if(d.status!=='live')setMatchNotice(d.notice||'Nearby place data was unavailable.');
+        if(d.status==='unavailable'){lastMatchPlace.current='';setMatchNotice(d.notice||'Nearby place data was unavailable.');} else if(d.status==='not_needed')setMatchNotice('No amenity criteria selected.');
       }).catch(()=>{
         setMatchPois([]);setMatchPlacesAvailable(false);
-        setMatchNotice('Nearby place data is unavailable. Location suitability is not scored.');
+        lastMatchPlace.current='';setMatchNotice('Nearby place data is unavailable. Location suitability is not scored.');
       }));
   }
   try{await Promise.all(tasks)}finally{setMatchRequested(true);setMatchBusy(false)}
