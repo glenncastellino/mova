@@ -69,7 +69,7 @@ export function rankMovaHomes(rentals:Rental[], opts:MatchOptions):MatchedRental
           nearestKm=Math.min(...distances);
           count=distances.filter(d=>d<=radius).length;
           score=clamp(100*(.65*Math.max(0,1-nearestKm/radius)+.35*Math.min(1,count/target)));
-          evidence='open-places';
+          evidence='google-places';
         }
       }
       const feature:MatchFeature={key:pref.key,score:score===null?null:Math.round(score),
