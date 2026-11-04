@@ -611,3 +611,23 @@
 .mova-match-score{color:#166b50!important;font-weight:750}
 .mova-match-reasons{white-space:normal;line-height:1.35}
 @media(max-width:700px){.mova-match-panel{padding:15px}.mova-match-actions{flex-direction:column;align-items:stretch}.mova-match-actions .small-select,.mova-match-button{width:100%}}
+
+
+/* MOVA-76 hotfix: keep source-backed building discovery useful without invented unit quotes */
+.mova-discovery-list{display:flex;flex-direction:column;gap:9px;margin-top:13px}
+.mova-discovery-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:7px 2px 12px}
+.mova-discovery-head strong{color:#145a4a;font-size:.98rem}
+.mova-discovery-head small{font-size:.72rem;color:#63786f;text-align:right}
+.mova-building-card{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(88px,132px);gap:10px;padding:14px 11px;border:1px solid #d9e7df;border-radius:13px;background:#fff}
+.mova-building-index{font-size:.81rem;color:#578a79;font-weight:800;align-self:start;text-align:center;padding-top:3px}
+.mova-building-info{display:flex;min-width:0;flex-direction:column;gap:4px}
+.mova-building-info strong{font-size:.94rem;line-height:1.4;color:#1b3830}
+.mova-building-info span,.mova-building-info small{font-size:.73rem;line-height:1.45;color:#627269;overflow-wrap:anywhere}
+.mova-building-info a{font-size:.73rem;line-height:1.5;font-weight:750;color:#116d58;text-decoration:underline;text-underline-offset:2px;margin-top:5px}
+.mova-building-info a:focus-visible{outline:2px solid #136b59;outline-offset:3px}
+.mova-building-price{text-align:right;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.mova-building-price strong{color:#175d4b;font-size:.88rem;line-height:1.45}
+.mova-building-price small{color:#687a74;font-size:.69rem;line-height:1.42}
+@media(max-width:550px){.mova-building-card{grid-template-columns:18px minmax(0,1fr);gap:8px}
+.mova-building-price{grid-column:2;align-items:flex-start;text-align:left;border-top:1px solid #eef3ef;padding-top:7px}
+.mova-discovery-head{flex-direction:column;gap:4px}}
