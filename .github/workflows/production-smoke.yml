@@ -56,3 +56,8 @@ jobs:
             exit 1
           fi
           echo "Verified MOVA Match production API endpoint plus v$version homepage and autocomplete."
+
+          # No-credit RealtyAPI runtime diagnostic. The response contains booleans, NEVER secrets.
+          rental_status=$(curl -fsS --max-time 15 "https://mova.glenncastellino54.workers.dev/api/rentals?status=1")
+          printf '%s' "$rental_status" | grep -q '"source":"RealtyAPI"'
+          echo "Live Worker RealtyAPI connection status (no API request charged): $rental_status"
