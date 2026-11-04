@@ -99,6 +99,8 @@ export function rankMovaHomes(rentals:Rental[], opts:MatchOptions):MatchedRental
         sum+(opts.preferences.find(p=>p.key===f.key)?.importance||1),0);
       matchScore=w||!requested?100*Math.max(0,1-Math.sqrt((factor+.3*Math.pow((100-priceScore)/100,2))/(w+.3))):null;
     }
+    // Do not display a confident overall score when most requested signals are unknown.
+    if(requested&&coverage/requested<.6)matchScore=null;
     if(r.price>opts.housingHigh)why.push('Above salary-based rent guidance');
     if(r.bedrooms===null)why.push('Bedroom count not provided');
     if(!r.availableDate)why.push('Move-in date not supplied');
