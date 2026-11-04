@@ -55,7 +55,7 @@ test('missing Places library reports error and never invents amenities',async()=
 });
 test('rental endpoint uses RealtyAPI exclusively and exposes safe zero-credit configuration check',()=>{
  const route=readFileSync('src/app/api/rentals/route.ts','utf8');
- assert.match(route,/fetchRealtyListings/);
+ assert.match(route,/fetchZillowRealtyListings/);
  assert.match(route,/REALTYAPI_KEY/);
  assert.match(route,/p.get\("status"\)==="1"/);
  assert.doesNotMatch(route,/RENTCAST_API_KEY|api\.rentcast\.io/);
