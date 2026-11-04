@@ -6,6 +6,23 @@ export const runtime="nodejs";
 export async function GET(req:NextRequest){
   const p=req.nextUrl.searchParams,lat=Number(p.get("lat")),lon=Number(p.get("lon"));
   if(!p.has("lat")||!p.has("lon")||!isCoordinate(lat,lon))return fail("Valid search coordinates required.");
+  // RealtyAPI is opt-in. Search consumes one credit and validates at most four buildings.
+  // A building's rentRange is discovery only, never advertised as an available unit rent.
+  if(process.env.REALTYAPI_ENABLED==='true'&&process.env.REALTYAPI_KEY){
+    const city=(p.get("city")||"").trim().slice(0,120);
+    if(!city)return fail("City required for RealtyAPI listings.");
+    const bedrooms=Math.round(safeNumber(p.get("bedrooms"),0,9,1));
+    const maxRent=p.has("maxRent")?safeNumber(p.get("maxRent"),400,50000,2000):null;
+    try{
+      const result=await fetchRealtyListings({location:city,minimumBedrooms:bedrooms,maxRent});
+      const listings=result.listings.filter(r=>Math.hypot(r.lat-lat,r.lon-lon)<1.0).slice(0,60);
+      return NextResponse.json({status:"live",source:"RealtyAPI",listings,
+        buildings:result.buildings,checkedBuildings:result.checkedBuildings,
+        marketSearchCount:result.searchCount,updatedAt:new Date().toISOString(),
+        notice:"Unit prices only when directly reported. Building rent ranges are NOT exact unit quotes. Verify terms, fees and dates."},
+        {headers:{"Cache-Control":"private,max-age=300"}});
+    }catch{return fail("RealtyAPI unavailable or returned an unsupported response. Check credentials and quota.",502,{code:"REALTY_UPSTREAM"});}
+  }
   if(!process.env.RENTCAST_API_KEY)return NextResponse.json({status:"not_configured",source:"RentCast",listings:[],message:"Connect RENTCAST_API_KEY to search real US rental listings. No invented listings are shown."});
   const limit=Math.round(safeNumber(p.get("limit"),1,60,36));const radius=safeNumber(p.get("radius"),1,30,12);
   const url=new URL("https://api.rentcast.io/v1/listings/rental/long-term");
