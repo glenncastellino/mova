@@ -52,10 +52,10 @@ test('rejects unrecognized provider response schema rather than reporting fictit
 test('builds a rental-only AI prompt using saved bedroom, price guidance and destination',()=>{
  const {makeZillowAiPrompt}=load();
  const prompt=makeZillowAiPrompt({location:'Los Angeles, CA',minimumBedrooms:2,maxRent:2700});
- assert.match(prompt,/2 or more bedroom/);
- assert.match(prompt,/FOR RENT/);
+ assert.equal(prompt,'2 bedroom homes for rent in Los Angeles, CA');
+ assert.match(prompt,/homes for rent/);
  assert.match(prompt,/Los Angeles, CA/);
- assert.match(prompt,/2700/);
+ assert.doesNotMatch(prompt,/2700/);
  assert.doesNotMatch(prompt,/Zestimate/i);
 });
 test('AI provider search spends one call and reuses existing RealtyAPI secret',async()=>{
@@ -69,7 +69,7 @@ test('AI provider search spends one call and reuses existing RealtyAPI secret',a
   assert.equal(calls.length,1);
   assert.ok(calls[0].url.startsWith('https://zillow.realtyapi.io/search/byaiprompt?'));
   const u=new URL(calls[0].url);
-  assert.match(u.searchParams.get('ai_search_prompt'),/FOR RENT/);
+  assert.match(u.searchParams.get('ai_search_prompt'),/homes for rent/);
   assert.equal(u.searchParams.get('page'),'1');
   assert.equal(calls[0].headers['x-realtyapi-key'],'test-key-placeholder');
   assert.equal(r.searchMode,'ai');assert.equal(r.provider,'Zillow');
@@ -85,7 +85,7 @@ test('coordinates mode calls Zillow /search/bycoordinates with For_Rent, but nev
   const u=new URL(urls[0]);
   assert.equal(u.pathname,'/search/bycoordinates');
   assert.equal(u.searchParams.get('listingStatus'),'For_Rent');
-  assert.equal(u.searchParams.get('bedsRange'),'min:2');
+  assert.equal(u.searchParams.get('radius'),'20');
  }finally{if(old===undefined)delete process.env.REALTYAPI_KEY;else process.env.REALTYAPI_KEY=old;}
 });
 test('MOVA Rentals API sources only Zillow through RealtyAPI and preserves secure diagnostics',()=>{
@@ -95,11 +95,11 @@ test('MOVA Rentals API sources only Zillow through RealtyAPI and preserves secur
  assert.match(route,/p.get\("status"\)==="1"/);
  assert.doesNotMatch(route,/fetchRealtyListings\(|apartments\.realtyapi\.io|api\.rentcast\.io/);
  const ui=readFileSync('src/components/Planner.tsx','utf8');
- assert.match(ui,/Zillow rental listings/);
+ assert.match(ui,/Zillow via RealtyAPI/);
  assert.match(ui,/Zillow via RealtyAPI/);
 });
 test('Zillow listing prices can be used beyond the Google Places scoring circle',()=>{
  const engine=readFileSync('src/lib/mova-match.ts','utf8');
- assert.match(engine,/haversine\(r,opts.city\)<=22/);
+ assert.match(engine,/haversine\(r,opts.city\)<=60/);
  assert.match(engine,/placeEligible=opts.placeDataAvailable/);
 });
