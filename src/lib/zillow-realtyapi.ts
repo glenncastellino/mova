@@ -2,145 +2,154 @@ import type {Rental} from './types';
 import type {RealtyBuilding} from './realtyapi';
 import {cached,isCoordinate,requestJson} from './net';
 
-/**
- * Zillow data via the SAME RealtyAPI account/Worker runtime secret.
- * The default search uses RealtyAPI's Zillow AI search, as requested by the PM.
- * Structured coordinate search is a selectable mode; never run both automatically.
- */
 type Obj=Record<string,unknown>;
-const obj=(x:unknown):Obj=>x!==null&&typeof x==='object'&&!Array.isArray(x)?x as Obj:{};
-const arr=(x:unknown):unknown[]=>Array.isArray(x)?x:[];
-const str=(x:unknown):string=>typeof x==='string'?x.trim():typeof x==='number'?String(x):'';
-const num=(x:unknown):number|null=>{
+const object=(x:unknown):Obj=>x!==null&&typeof x==='object'&&!Array.isArray(x)?x as Obj:{};
+const array=(x:unknown):unknown[]=>Array.isArray(x)?x:[];
+const string=(x:unknown)=>typeof x==='string'?x.trim():typeof x==='number'?String(x):'';
+const first=(...values:unknown[])=>values.find(v=>v!==undefined&&v!==null&&v!=='');
+const number=(x:unknown):number|null=>{
   if(typeof x==='number')return Number.isFinite(x)?x:null;
   if(typeof x!=='string')return null;
-  const match=x.trim().replace(/,/g,'').match(/^\$?\s*(\d+(?:\.\d{1,2})?)(?:\s*(?:\/mo|per month|monthly))?$/i);
-  if(!match)return null;
-  const n=Number(match[1]);return Number.isFinite(n)?n:null;
+  const m=x.trim().replace(/,/g,'').match(/^(?:from\s*)?\$?\s*(\d+(?:\.\d{1,2})?)\s*(?:\+|\/mo|per month|monthly)?$/i);
+  if(!m)return null;
+  const n=Number(m[1]);return Number.isFinite(n)?n:null;
 };
-const first=(...values:unknown[])=>values.find(v=>v!==null&&v!==undefined&&v!=='');
-const address=(raw:Obj)=>{
-  const a=obj(raw.address);
-  return str(first(raw.streetAddress&&raw.city?str(raw.streetAddress)+' '+str(raw.city):undefined,
-    typeof raw.address==='string'?raw.address:undefined,
-    raw.formattedAddress,raw.addressString,raw.displayAddress,
-    [first(a.streetAddress,a.street,a.line1),a.city,a.state,first(a.zipcode,a.zip,a.postalCode)].filter(Boolean).join(', ')));
+const address=(raw:Obj):string=>{
+  const a=object(raw.address);
+  const text=first(raw.formattedAddress,raw.addressString,raw.displayAddress,raw.fullAddress,
+    raw.streetAddress&&raw.city?[raw.streetAddress,raw.city,raw.state].filter(Boolean).join(', '):undefined);
+  if(text)return string(text);
+  if(typeof raw.address==='string')return raw.address.trim();
+  return [first(a.streetAddress,a.street,a.lineOne,a.line1),a.city,first(a.state,a.stateCode),
+    first(a.zipcode,a.zip,a.postalCode)].filter(Boolean).map(string).join(', ');
 };
-const rentStatus=(raw:Obj):'rent'|'sale'|'unknown'=>{
- const listing=obj(raw.listing);
- const status=str(first(listing.listingStatus,listing.homeStatus,
-   raw.listingStatus,raw.homeStatus,raw.status,raw.searchStatus)).toLowerCase().replace(/[\s_-]/g,'');
- if(!status)return 'unknown';
- if(/forsale|sold|pending|offmarket|auction/.test(status))return 'sale';
- return /forrent|rental|rent|lease/.test(status)?'rent':'unknown';
+const coords=(r:Obj):{lat:number;lon:number}|null=>{
+  const v=object(first(r.coordinates,r.location,r.latLong,r.geo,r.map)),a=object(r.address);
+  const latitude=first(r.latitude,r.lat,v.latitude,v.lat,a.latitude,a.lat);
+  const longitude=first(r.longitude,r.longitudeValue,r.lng,r.lon,v.longitude,v.lng,v.lon,a.longitude,a.lng);
+  if(latitude===undefined||longitude===undefined)return null;
+  const lat=Number(latitude),lon=Number(longitude);
+  return isCoordinate(lat,lon)?{lat,lon}:null;
 };
-const loc=(raw:Obj):{lat:number;lon:number}|null=>{
- const coords=obj(raw.coordinates),geo=obj(raw.geo),map=obj(raw.map),addressPart=obj(raw.address);
- const latitude=first(raw.latitude,raw.lat,coords.latitude,coords.lat,geo.latitude,geo.lat,map.latitude,addressPart.latitude);
- const longitude=first(raw.longitude,raw.lon,raw.lng,coords.longitude,coords.lng,coords.lon,geo.longitude,geo.lng,map.longitude,addressPart.longitude);
- if(latitude===undefined||longitude===undefined)return null;
- const lat=Number(latitude),lon=Number(longitude);
- return isCoordinate(lat,lon)?{lat,lon}:null;
+const status=(r:Obj):'rent'|'sale'|'unknown'=>{
+  const nested=object(r.listing);
+  const v=string(first(nested.listingStatus,nested.homeStatus,r.listingStatus,
+    r.homeStatus,r.status,r.searchStatus,r.listingType)).toLowerCase().replace(/[\s_-]/g,'');
+  if(/forsale|sold|pending|offmarket|auction/.test(v))return 'sale';
+  if(/forrent|rental|rent|lease/.test(v))return 'rent';
+  return 'unknown';
 };
-const askingPrice=(raw:Obj):number|null=>{
- const p=obj(raw.price),listing=obj(raw.listing),lp=obj(listing.price);
- const value=first(p.value,raw.unformattedPrice,typeof raw.price==='object'?undefined:raw.price,
-   raw.listPrice,raw.rent,raw.monthlyRent,listing.listPrice,lp.value);
- const result=num(value);
- return result!==null&&result>=200&&result<100000?result:null;
+const priceInfo=(r:Obj):{amount:number|null;display:string}=>{
+  const p=object(r.price),listing=object(r.listing),lp=object(listing.price);
+  const value=first(p.value,p.amount,p.rent,r.unformattedPrice,
+    typeof r.price==='object'?undefined:r.price,r.listPrice,r.rent,r.monthlyRent,
+    listing.listPrice,lp.value);
+  const display=string(first(r.priceText,r.priceDisplay,r.formattedPrice,
+    p.formattedValue,p.display,p.formatted,p.text,typeof r.price==='string'?r.price:undefined));
+  const amount=number(value)??number(display);
+  return {amount:amount!==null&&amount>=200&&amount<100000?amount:null,display};
 };
-const urlFor=(raw:Obj):string|undefined=>{
- const input=str(first(raw.detailUrl,raw.hdpUrl,raw.url,raw.propertyUrl,raw.listingUrl));
- if(!input)return undefined;
- try{
-  const u=new URL(input.startsWith('/')?'https://www.zillow.com'+input:input);
-  if(u.protocol==='https:'&&(u.hostname==='zillow.com'||u.hostname==='www.zillow.com'))return u.toString();
- }catch{}
- return undefined;
+const sourceUrl=(r:Obj):string|undefined=>{
+  const v=string(first(r.detailUrl,r.hdpUrl,r.url,r.propertyUrl,r.listingUrl));
+  if(!v)return undefined;
+  try{
+    const u=new URL(v.startsWith('/')?'https://www.zillow.com'+v:v);
+    if(u.protocol==='https:'&&['zillow.com','www.zillow.com'].includes(u.hostname))return u.toString();
+  }catch{}
+  return undefined;
 };
 export type ZillowSearchMode='ai'|'coordinates';
-export type ZillowResults={
- listings:Rental[];buildings:RealtyBuilding[];searchCount:number;checkedBuildings:number;
- source:'RealtyAPI';provider:'Zillow';searchMode:ZillowSearchMode;
+export type UnmappedZillowListing={id:string;address:string;price:number|null;bedrooms:number|null;url?:string};
+export type ZillowDiagnostics={
+  providerCount:number;matched:number;unmapped:number;excludedForSale:number;
+  excludedTooFewBeds:number;excludedNoAddress:number;duplicates:number;
+  excludedOutsideArea?:number;rawTotalMatching?:number;
 };
-
-/** A Zillow result is often { property: {zpid,address,price:{value},listing} }. */
-export function normalizeZillowSearch(raw:unknown,minimumBedrooms:number):ZillowResults{
- const root=obj(raw),data=obj(root.data),results=obj(root.results);
- const options=[root.searchResults,data.searchResults,root.listings,data.listings,
-  root.properties,data.properties,root.results,data.results,results.searchResults,results.listings];
- const items=options.map(arr).find(x=>x.length>0)||[];
- const listings:Rental[]=[],buildings:RealtyBuilding[]=[];
- const seen=new Set<string>();
- for(const item of items){
-  const result=obj(item),p=obj(result.property);
-  const house=Object.keys(p).length?p:result;
-  if(rentStatus(house)==='sale'||rentStatus(result)==='sale')continue;
-  const position=loc(house)||loc(result);
-  if(!position)continue;
-  const name=address(house)||address(result);
-  if(!name)continue;
-  const id=str(first(house.zpid,house.id,house.propertyId,result.zpid,result.id))||name;
-  if(seen.has(id))continue;
-  const beds=num(first(house.bedrooms,house.beds,result.bedrooms,result.beds));
-  if(beds!==null&&beds<minimumBedrooms)continue;
-  const price=askingPrice(house)??askingPrice(result);
-  seen.add(id);
-  const listingUrl=urlFor(house)||urlFor(result);
-  const baths=num(first(house.bathrooms,house.baths,result.bathrooms));
-  const sqft=num(first(house.livingArea,house.sqft,house.squareFeet,result.sqft));
-  if(price!==null){
-   listings.push({id:'zillow:'+id,address:name,...position,price,
-    bedrooms:beds,bathrooms:baths,sqft,source:'RealtyAPI',
-    status:'Zillow rental listing',url:listingUrl});
-  }else{
-   buildings.push({id:'zillow:'+id,name,address:name,...position,
-    rentRange:'Price not displayed',bedRange:beds===null?'Bedrooms not displayed':beds+' bedrooms',
-    source:'RealtyAPI',status:'Building range only'});
-  }
- }
- return {listings,buildings,searchCount:items.length,checkedBuildings:0,
-  source:'RealtyAPI',provider:'Zillow',searchMode:'ai'};
+export type ZillowResults={
+  listings:Rental[];buildings:RealtyBuilding[];unmapped:UnmappedZillowListing[];
+  searchCount:number;checkedBuildings:number;diagnostics:ZillowDiagnostics;
+  source:'RealtyAPI';provider:'Zillow';searchMode:ZillowSearchMode;
+};
+/** Prefer the provider's searchResults, but support both envelopes and common Zillow props format. */
+export function extractZillowResults(payload:unknown):{items:unknown[];total?:number;recognized:boolean}{
+  const root=object(payload),data=object(root.data),result=object(root.results);
+  const blocks=[root.searchResults,data.searchResults,result.searchResults,
+    root.listings,data.listings,root.properties,data.properties,
+    root.props,data.props,root.results,data.results];
+  const found=blocks.find(Array.isArray);
+  const total=number(first(object(root.resultsCount).totalMatchingCount,
+    object(data.resultsCount).totalMatchingCount,root.totalResultCount,root.totalCount));
+  return {items:found?array(found):[],total:total??undefined,recognized:Boolean(found)};
 }
+export function normalizeZillowSearch(payload:unknown,minimumBedrooms:number):ZillowResults{
+  const extracted=extractZillowResults(payload);
+  const listings:Rental[]=[],buildings:RealtyBuilding[]=[],unmapped:UnmappedZillowListing[]=[];
+  const diagnostics:ZillowDiagnostics={providerCount:extracted.items.length,matched:0,unmapped:0,
+    excludedForSale:0,excludedTooFewBeds:0,excludedNoAddress:0,duplicates:0,rawTotalMatching:extracted.total};
+  const seen=new Set<string>();
+  for(const item of extracted.items){
+    const outer=object(item),home=object(first(outer.property,outer.homeInfo,object(outer.hdpData).homeInfo));
+    const r=Object.keys(home).length?home:outer;
+    if(status(r)==='sale'||status(outer)==='sale'){diagnostics.excludedForSale++;continue}
+    const name=address(r)||address(outer);
+    if(!name){diagnostics.excludedNoAddress++;continue}
+    const bed=number(first(r.bedrooms,r.beds,outer.bedrooms,outer.beds));
+    if(bed!==null&&bed<minimumBedrooms){diagnostics.excludedTooFewBeds++;continue}
+    const zpid=string(first(r.zpid,r.id,r.propertyId,outer.zpid,outer.id))||name;
+    if(seen.has(zpid)){diagnostics.duplicates++;continue}seen.add(zpid);
+    const id='zillow:'+zpid,position=coords(r)||coords(outer);
+    const money=priceInfo(r).amount??priceInfo(outer).amount;
+    const link=sourceUrl(r)||sourceUrl(outer);
+    const baths=number(first(r.bathrooms,r.baths,outer.bathrooms));
+    const sqft=number(first(r.livingArea,r.sqft,r.squareFeet,outer.sqft));
+    if(!position){
+      unmapped.push({id,address:name,price:money,bedrooms:bed,url:link});
+      diagnostics.unmapped++;continue;
+    }
+    if(money!==null){
+      listings.push({id,address:name,...position,price:money,
+        bedrooms:bed,bathrooms:baths,sqft,source:'RealtyAPI',
+        status:'Zillow rental listing',url:link});
+    }else{
+      buildings.push({id,name,address:name,...position,rentRange:'Price not displayed',
+        bedRange:bed===null?'Bedrooms not displayed':bed+' bedrooms',
+        source:'RealtyAPI',status:'Building range only'});
+    }
+    diagnostics.matched++;
+  }
+  return {listings,buildings,unmapped,diagnostics,searchCount:extracted.items.length,
+    checkedBuildings:0,source:'RealtyAPI',provider:'Zillow',searchMode:'ai'};
+}
+/** Intentionally a short query. Salary-based affordability is used to rank, not exclude. */
 export function makeZillowAiPrompt(input:{location:string;minimumBedrooms:number;maxRent:number|null}):string{
- const where=input.location.trim().slice(0,120).replace(/[\n\r]/g,' ');
- if(!where)throw new Error('Location required for Zillow AI search');
- const bedrooms=Math.min(9,Math.max(0,Math.floor(input.minimumBedrooms)));
- const money=input.maxRent&&input.maxRent>0
-  ?' with advertised monthly rent up to $'+Math.min(50000,Math.round(input.maxRent)):'';
- return bedrooms+' or more bedroom apartments, condos, townhouses and houses FOR RENT in '+where+money+
-  '. Show active rental listings, not homes for sale. Return listing prices and coordinates where available.';
+  const city=input.location.trim().replace(/[\n\r]/g,' ').slice(0,120);
+  if(!city)throw new Error('City is required');
+  const beds=Math.min(9,Math.max(0,Math.floor(input.minimumBedrooms)));
+  return beds+' bedroom homes for rent in '+city;
 }
 export async function fetchZillowRealtyListings(input:{
- location:string;lat:number;lon:number;minimumBedrooms:number;maxRent:number|null;mode?:ZillowSearchMode;
+  location:string;lat:number;lon:number;minimumBedrooms:number;maxRent:number|null;mode?:ZillowSearchMode;
 }):Promise<ZillowResults>{
- const key=process.env.REALTYAPI_KEY;
- if(!key||process.env.REALTYAPI_DISABLED==='true')throw new Error('RealtyAPI key missing or disabled');
- const mode=input.mode||'ai',params=new URLSearchParams({page:'1'});
- let endpoint:string;
- if(mode==='ai'){
-  endpoint='https://zillow.realtyapi.io/search/byaiprompt';
-  params.set('ai_search_prompt',makeZillowAiPrompt(input));
- }else{
-  if(!isCoordinate(input.lat,input.lon))throw new Error('Valid coordinates required');
-  endpoint='https://zillow.realtyapi.io/search/bycoordinates';
-  params.set('latitude',input.lat.toFixed(5));
-  params.set('longitude',input.lon.toFixed(5));
-  params.set('radius','12');
-  params.set('listingStatus','For_Rent');
-  if(input.minimumBedrooms>0)params.set('bedsRange','min:'+Math.floor(input.minimumBedrooms));
-  if(input.maxRent&&input.maxRent>0)params.set('listPriceRange','max:'+Math.round(input.maxRent));
- }
- // One Zillow provider request per uncached explicit search, no AI-to-structured auto fallback.
- return cached('zillow:rentals:'+mode+':'+params.toString(),15*60*1000,async()=>{
-  const raw=await requestJson(endpoint+'?'+params.toString(),
-   {'x-realtyapi-key':key,'Accept':'application/json'},25000);
-  // Reject completely incompatible payloads rather than silently reporting 0 homes.
-  const root=obj(raw),data=obj(root.data);
-  const recognizable=['searchResults','listings','properties','results'].some(k=>
-   Array.isArray(root[k])||Array.isArray(data[k]))||Array.isArray(obj(root.results).searchResults);
-  if(!recognizable)throw new Error('Unexpected Zillow search response schema');
-  const result=normalizeZillowSearch(raw,input.minimumBedrooms);
-  return {...result,searchMode:mode};
- });
+  const key=process.env.REALTYAPI_KEY;
+  if(!key||process.env.REALTYAPI_DISABLED==='true')throw new Error('RealtyAPI key is missing or disabled');
+  const mode=input.mode||'ai',params=new URLSearchParams({page:'1'});
+  let endpoint:string;
+  if(mode==='ai'){
+    endpoint='https://zillow.realtyapi.io/search/byaiprompt';
+    params.set('ai_search_prompt',makeZillowAiPrompt(input));
+  }else{
+    if(!isCoordinate(input.lat,input.lon))throw new Error('Valid coordinates required');
+    endpoint='https://zillow.realtyapi.io/search/bycoordinates';
+    params.set('latitude',input.lat.toFixed(5));
+    params.set('longitude',input.lon.toFixed(5));
+    params.set('radius','20');
+    params.set('listingStatus','For_Rent');
+  }
+  return cached('zillow:rentals:v2:'+mode+':'+params.toString(),15*60*1000,async()=>{
+    const raw=await requestJson(endpoint+'?'+params.toString(),
+      {'x-realtyapi-key':key,'Accept':'application/json'},25000);
+    const extracted=extractZillowResults(raw);
+    if(!extracted.recognized)throw new Error('Unexpected Zillow response layout');
+    return {...normalizeZillowSearch(raw,input.minimumBedrooms),searchMode:mode};
+  });
 }
