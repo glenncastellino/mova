@@ -1,50 +1,55 @@
-/** Preference capture only. No recommendation score or ML prediction is produced yet. */
+/** 
+ * Preference capture, not an ML score. Rent style is intentionally separate from ranks.
+ * Google Places categories are described by placeKind, but data queries happen only
+ * when a future ranking implementation is approved and cost/licensing checked.
+ */
+import type {PlaceSearchKind} from './places-taxonomy';
 export const RENTAL_CRITERIA=[
- {key:'rent',label:'Monthly rent',detail:'Price relative to your budget and local rentals'},
- {key:'safety',label:'Safety & peace of mind',detail:'Future location-level evidence, not a guessed score'},
- {key:'commute',label:'Work commute',detail:'Actual travel times when relevant'},
- {key:'transit',label:'Public transport',detail:'Access to trains, buses and connections'},
- {key:'grocery',label:'Groceries',detail:'Useful stores within reach'},
- {key:'healthcare',label:'Hospitals & healthcare',detail:'Hospitals, clinics and pharmacies'},
- {key:'food',label:'Restaurants & food',detail:'Everyday food and dining options'},
- {key:'nightlife',label:'Nightlife & social life',detail:'Evening activities and social spots'},
- {key:'pets',label:'Pet friendliness',detail:'Rental policies and nearby pet amenities'},
- {key:'parks',label:'Parks & outdoors',detail:'Green areas and recreation'},
- {key:'schools',label:'Schools & childcare',detail:'Nearby education and care'},
- {key:'fitness',label:'Gyms & fitness',detail:'Fitness studios and recreation'},
- {key:'quiet',label:'Quiet neighborhood',detail:'Future evidence on noise, not invented ratings'},
- {key:'space',label:'Home space & layout',detail:'Bedrooms, floor area and usability'},
-] as const;
+ {key:'commute',label:'Work commute',detail:'Travel time to your workplace (Google Routes)',source:'google_routes',placeKind:null},
+ {key:'transit',label:'Public transport',detail:'Nearby bus, train and transit stations',source:'google_places',placeKind:'transit'},
+ {key:'grocery',label:'Groceries',detail:'Supermarkets and grocery stores',source:'google_places',placeKind:'grocery'},
+ {key:'healthcare',label:'Healthcare',detail:'Hospitals, clinics and pharmacies',source:'google_places',placeKind:'healthcare'},
+ {key:'food',label:'Restaurants & cafés',detail:'Restaurants and coffee shops',source:'google_places',placeKind:'food'},
+ {key:'nightlife',label:'Nightlife & entertainment',detail:'Bars, nightclubs and cinemas',source:'google_places',placeKind:'nightlife'},
+ {key:'parks',label:'Parks & outdoors',detail:'Parks, dog parks and green spaces',source:'google_places',placeKind:'parks'},
+ {key:'schools',label:'Schools & childcare',detail:'Schools, preschools and childcare',source:'google_places',placeKind:'schools'},
+ {key:'fitness',label:'Gyms & fitness',detail:'Gyms and fitness centers',source:'google_places',placeKind:'fitness'},
+ {key:'community',label:'Community & libraries',detail:'Libraries and community centers',source:'google_places',placeKind:'community'},
+ {key:'pet_services',label:'Pet services',detail:'Veterinary clinics, pet stores and dog parks; not landlord pet policy',source:'google_places',placeKind:'pet_services'}
+] as const satisfies ReadonlyArray<{key:string;label:string;detail:string;source:'google_places'|'google_routes';placeKind:PlaceSearchKind|null}>;
 export type RentalCriterion=typeof RENTAL_CRITERIA[number]['key'];
 export type Importance=1|2|3|4|5;
 export type RankedPreference={key:RentalCriterion;importance:Importance};
 export type RentTier='budget'|'mid_market'|'above_average'|'premium';
 export const RENT_TIERS=[
  {key:'budget',label:'Budget-friendly'},
- {key:'mid_market',label:'Moderate / mid-market'},
+ {key:'mid_market',label:'Balanced price'},
  {key:'above_average',label:'Above-average'},
- {key:'premium',label:'Premium / luxury'},
+ {key:'premium',label:'Luxury'},
 ] as const;
+const allowed=new Set<string>(RENTAL_CRITERIA.map(x=>x.key));
+/** Migrates v0.12 preferences: removes legacy rankable rent and criteria
+ * that cannot honestly be inferred from Places (quiet, safety, layout, landlord pet policy).
+ * Retains the original click order and compacts ranks. */
 export function normalizePreferences(value:unknown):RankedPreference[]{
  if(!Array.isArray(value))return [];
- const allowed=new Set<string>(RENTAL_CRITERIA.map(c=>c.key));const used=new Set<string>();
- const output:RankedPreference[]=[];
+ const used=new Set<string>(); const keys:RentalCriterion[]=[];
  for(const item of value){
   if(!item||typeof item!=='object')continue;
   const x=item as {key?:unknown;importance?:unknown};
   if(typeof x.key!=='string'||!allowed.has(x.key)||used.has(x.key))continue;
   if(typeof x.importance!=='number'||!Number.isInteger(x.importance)||x.importance<1||x.importance>5)continue;
-  output.push({key:x.key as RentalCriterion,importance:Number(x.importance) as Importance});used.add(x.key);
-  if(output.length===5)break;
+  used.add(x.key);keys.push(x.key as RentalCriterion);
+  if(keys.length===5)break;
  }
- return output;
+ return keys.map((key,i)=>({key,importance:(5-i) as Importance}));
 }
 export function validRentTier(value:unknown):value is RentTier{
  return typeof value==='string'&&RENT_TIERS.some(t=>t.key===value);
 }
-
-/** Make click order the only priority rank: first selection is #1, up to five. */
+/** First click is rank 1, fifth click is rank 5, remove compacts the order. */
 export function toggleRankedPreference(current:RankedPreference[],key:RentalCriterion):RankedPreference[]{
+ if(!allowed.has(key))return current;
  const keys=current.map(x=>x.key),selected=keys.includes(key);
  if(!selected&&keys.length>=5)return current;
  const next=selected?keys.filter(x=>x!==key):[...keys,key];
