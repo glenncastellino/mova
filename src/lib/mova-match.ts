@@ -8,7 +8,7 @@ export type MatchPoi={id:string;kind:Exclude<RentalCriterion,'commute'>;lat:numb
 export type MatchMethod='weighted'|'nearest_neighbors';
 export type MatchFeature={
   key:RentalCriterion;score:number|null;nearestKm:number|null;count:number|null;
-  evidence:'open-places'|'straight-line-proxy'|'remote-not-applicable'|'missing-coverage';
+  evidence:'google-places'|'straight-line-proxy'|'remote-not-applicable'|'missing-coverage';
 };
 export type MatchedRental=Rental&{
   dist:number;matchScore:number|null;priceScore:number;featureCoverage:number;
