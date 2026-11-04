@@ -8,7 +8,7 @@ export const runtime="nodejs";
 export async function GET(req:NextRequest){
  const p=req.nextUrl.searchParams,lat=Number(p.get("lat")),lon=Number(p.get("lon"));
  // Safe runtime health check: never exposes or sends API keys and uses zero provider credits.
- if(p.get("status")==="1")return NextResponse.json({source:"RealtyAPI",provider:"Zillow",searchMode:"ai",
+ if(p.get("status")==="1")return NextResponse.json({source:"RealtyAPI",provider:"Zillow",searchMode:process.env.ZILLOW_SEARCH_MODE==='coordinates'?'coordinates':'ai',
    configured:Boolean(process.env.REALTYAPI_KEY)&&process.env.REALTYAPI_DISABLED!=='true',
    unitDetailsEnabled:process.env.REALTYAPI_DETAILS_ENABLED==='true'},
    {headers:{"Cache-Control":"no-store"}});
