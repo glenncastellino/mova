@@ -592,3 +592,22 @@
 .rental-priority-source{display:inline-flex;gap:4px;align-items:baseline;color:#206c53;font-weight:700}
 .rental-priority-source svg{flex:none;vertical-align:middle;transform:translateY(2px)}
 @media(max-width:530px){.rental-price-row{margin-bottom:14px;padding-bottom:14px}.rental-priority-header .rental-priority-progress{max-width:none;text-align:left}}
+
+
+/* MOVA-76: recommendation flow — compact, accessible, mobile friendly */
+.mova-match-panel{margin:14px 0 16px;padding:20px;display:flex;flex-direction:column;gap:13px}
+.mova-match-title{display:flex;gap:12px;align-items:center;color:var(--brand,#126450)}
+.mova-match-title>div{flex:1}
+.mova-match-title strong{font-size:1.15rem;letter-spacing:-.02em}
+.mova-match-title p{font-size:.86rem;margin:4px 0 0;color:var(--muted,#64716f);line-height:1.55}
+.mova-match-actions{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.mova-match-actions .small-select{flex:1;min-width:195px}
+.mova-match-actions select{width:100%;min-height:42px}
+.mova-match-button{border:0;border-radius:12px;background:#146b56;color:#fff;min-height:43px;padding:10px 20px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-weight:750;white-space:nowrap}
+.mova-match-button:disabled{opacity:.55;cursor:wait}
+.mova-match-button:focus-visible{outline:3px solid #78cab4;outline-offset:3px}
+.mova-match-disclaimer{font-size:.79rem;line-height:1.6;color:var(--muted,#64716f);margin:0}
+.mova-match-results{background:#edf8f3;color:#225b4c;padding:10px 12px;border-radius:9px;font-size:.83rem;line-height:1.55}
+.mova-match-score{color:#166b50!important;font-weight:750}
+.mova-match-reasons{white-space:normal;line-height:1.35}
+@media(max-width:700px){.mova-match-panel{padding:15px}.mova-match-actions{flex-direction:column;align-items:stretch}.mova-match-actions .small-select,.mova-match-button{width:100%}}
