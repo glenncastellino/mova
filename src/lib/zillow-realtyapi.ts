@@ -21,7 +21,7 @@ const num=(x:unknown):number|null=>{
 const first=(...values:unknown[])=>values.find(v=>v!==null&&v!==undefined&&v!=='');
 const address=(raw:Obj)=>{
   const a=obj(raw.address);
-  return str(first(raw.streetAddress&&raw.city?raw.streetAddress+' '+raw.city:undefined,
+  return str(first(raw.streetAddress&&raw.city?str(raw.streetAddress)+' '+str(raw.city):undefined,
     typeof raw.address==='string'?raw.address:undefined,
     raw.formattedAddress,raw.addressString,raw.displayAddress,
     [first(a.streetAddress,a.street,a.line1),a.city,a.state,first(a.zipcode,a.zip,a.postalCode)].filter(Boolean).join(', ')));
@@ -44,7 +44,7 @@ const loc=(raw:Obj):{lat:number;lon:number}|null=>{
 };
 const askingPrice=(raw:Obj):number|null=>{
  const p=obj(raw.price),listing=obj(raw.listing),lp=obj(listing.price);
- const value=first(p.value,raw.unformattedPrice,raw.price,
+ const value=first(p.value,raw.unformattedPrice,typeof raw.price==='object'?undefined:raw.price,
    raw.listPrice,raw.rent,raw.monthlyRent,listing.listPrice,lp.value);
  const result=num(value);
  return result!==null&&result>=200&&result<100000?result:null;
