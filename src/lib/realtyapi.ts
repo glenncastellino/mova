@@ -61,7 +61,7 @@ export function normalizeRealtyUnits(raw:unknown,building:RealtyBuilding,minimum
   return out;
 }
 export async function fetchRealtyListings(input:{
-  location:string;minimumBedrooms:number;maxRent:number|null;maxDetails?:number
+  location:string;lat:number;lon:number;minimumBedrooms:number;maxRent:number|null;maxDetails?:number
 }):Promise<{listings:Rental[];buildings:RealtyBuilding[];checkedBuildings:number;searchCount:number;source:'RealtyAPI'}>{
   const key=process.env.REALTYAPI_KEY;
   if(!key||process.env.REALTYAPI_ENABLED!=='true')throw new Error('RealtyAPI not enabled');
@@ -69,10 +69,14 @@ export async function fetchRealtyListings(input:{
   // One search + at most 4 detail calls per unique uncached city/bedroom/rent combination.
   const city=input.location.trim().slice(0,120);
   if(!city)throw new Error('A valid destination is required');
-  const q=new URLSearchParams({location:city,page:'1',resultCount:'100',
-    propertyType:'Apartment',bedRange:'min:'+Math.max(0,Math.min(9,Math.floor(input.minimumBedrooms)))});
+  const geoOk=isCoordinate(input.lat,input.lon);
+  const q=new URLSearchParams({page:'1',resultCount:'100',propertyType:'Apartment',
+    bedRange:'min:'+Math.max(0,Math.min(9,Math.floor(input.minimumBedrooms)))});
+  if(geoOk){
+    q.set('latitude',input.lat.toFixed(5));q.set('longitude',input.lon.toFixed(5));q.set('radius','12');
+  }else{q.set('location',city)}
   if(input.maxRent&&input.maxRent>0)q.set('priceRange','max:'+Math.min(50000,Math.ceil(input.maxRent)));
-  const searchUrl='https://apartments.realtyapi.io/search/bylocation?'+q.toString();
+  const searchUrl='https://apartments.realtyapi.io/search/'+(geoOk?'bycoordinates':'bylocation')+'?'+q.toString();
   return cached('realty:list:'+q.toString()+':'+maximum,15*60*1000,async()=>{
     const result=object(await requestJson(searchUrl,{'x-realtyapi-key':key,'Accept':'application/json'},18000));
     const buildings=array(result.searchResults).map(realtyBuilding).filter((x):x is RealtyBuilding=>Boolean(x));
