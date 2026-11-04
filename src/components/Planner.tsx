@@ -106,7 +106,7 @@ export default function Planner(){
   ).slice(0,45);
  },[allRentals,plan,rentTier,guidance]);
  const matchedRentals=useMemo(()=>plan&&matchRequested?rankMovaHomes(allRentals,{
-   city:plan.city,office:plan.office,workMode:effectiveWorkMode(plan),
+   city:workLocation(plan),office:plan.office,workMode:effectiveWorkMode(plan),
    rentTier,preferences:rentalPreferences,
    housingLow:guidance.low,housingHigh:guidance.high,minimumBedrooms:guidance.beds,
    pois:matchPois,coverageRadiusKm:matchCoverageKm,placeDataAvailable:matchPlacesAvailable,
@@ -146,7 +146,7 @@ export default function Planner(){
   setMatchBusy(true);setMatchRequested(false);setSelectedId('');setMatchNotice('');
   const geo=workLocation(plan);
   const rentalKey=[plan.city.label,guidance.beds,rentTier,Math.round(guidance.high)].join('|');
-  const poiKey=[plan.city.lat.toFixed(2),plan.city.lon.toFixed(2)].join(':');
+  const poiKey=[geo.lat.toFixed(2),geo.lon.toFixed(2)].join(':');
   const tasks:Promise<unknown>[]=[];
   if(rentalsLoadedFor.current!==rentalKey||rentState==='error'){
     rentalsLoadedFor.current=rentalKey;
@@ -154,7 +154,7 @@ export default function Planner(){
   }
   if(lastMatchPlace.current!==poiKey){
     lastMatchPlace.current=poiKey;
-    const q=new URLSearchParams({lat:String(plan.city.lat),lon:String(plan.city.lon)});
+    const q=new URLSearchParams({lat:String(geo.lat),lon:String(geo.lon)});
     tasks.push(dataJson<{status:string;pois:MatchPoi[];interiorRadiusKm:number;notice?:string}>(`/api/match/places?${q}`)
       .then(d=>{
         setMatchPois(d.pois||[]);
