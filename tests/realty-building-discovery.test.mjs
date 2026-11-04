@@ -76,7 +76,7 @@ test('MOVA Rentals displays real building cards and blue building map pins',()=>
  const google=readFileSync('src/components/GoogleMap.tsx','utf8');
  assert.match(planner,/rankBuildingDiscovery/);
  assert.match(planner,/apartment communities/);
- assert.match(planner,/advertised rent ranges/);
+ assert.match(planner,/Price not shown by provider/);
  assert.match(planner,/buildings=\{matchRequested\?buildingDiscoveries/);
  assert.match(planner,/b\.rentRange/);
  assert.match(google,/for\(const b of buildings\)/);
