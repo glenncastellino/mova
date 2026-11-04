@@ -1,5 +1,15 @@
 # MOVA release notes
 
+## v0.13.1 — Rental building discovery reliability hotfix
+
+- RealtyAPI building search records now appear as real, source-backed community cards and blue map pins instead of an unexplained zero-result count. Advertised building rent and bedroom ranges remain distinct from verified unit-level offers.
+- Community discovery supports cautious area-only scoring where location evidence exists, retaining explicit unknowns when geographic coverage is unavailable.
+- Match POI lookup requests only the selected categories in a bounded area; missing source data does not prevent apartment exploration.
+- Automatic RealtyAPI unit-detail calls are disabled unless a separate server flag is explicitly enabled, conserving API credits while the unit-schema and durable quotas remain unverified.
+- Cloudflare production build marker advanced to v0.13.1 for exact-release verification.
+
+---
+
 ## v0.13.0 — Price style separate from five location priorities
 
 - Price style (Budget-friendly / Balanced price / Luxury) is an **unranked preference**, independent of the five ranked lifestyle/location chips. It continues to affect deterministic rent ordering, never a claimed luxury classification.
