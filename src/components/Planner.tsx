@@ -368,7 +368,7 @@ export default function Planner(){
       {matchRequested&&!displayRentals.length&&buildingDiscoveries.length>0&&<p className="soft-note">Zillow returned rental properties without a displayed asking price. Open their pages for current details.</p>}
       {matchRequested&&zillowUnmapped.length>0&&<div className="mova-discovery-list">
        <div className="mova-discovery-head"><strong>Zillow results without map coordinates <span>{zillowUnmapped.length}</span></strong></div>
-       {zillowUnmapped.map(u=><article className="mova-building-card" key={u.id}>
+       {zillowUnmapped.map(u=><article className="mova-building-card mova-unmapped-card" key={u.id}>
         <div className="mova-building-info"><strong>{u.address}</strong>
          <small>{u.bedrooms==null?'Bedrooms not reported':u.bedrooms+' bedrooms'}</small>
          <a href={u.url||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(u.address)}`} target="_blank" rel="noreferrer">{u.url?'View Zillow listing':'Locate address'} <ArrowUpRight size={12}/></a>
