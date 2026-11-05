@@ -11,11 +11,6 @@ import type {RentalCriterion} from '@/lib/rental-preferences';
 const colorFor=(key:RentalCriterion)=>key==='commute'?'#1f7b68':SPATIAL_CATEGORIES[key].color;
 const percent=(n:number)=>Math.round(n*100);
 const providerOf=(value?:string)=>value==='Apartments.com'?'Apartments.com':'Your listing';
-function safeListingLink(value?:string){
- try{const u=new URL(value||'');return u.protocol==='https:'&&
-  (u.hostname==='apartments.com'||u.hostname.endsWith('.apartments.com'))?u.toString():null}
- catch{return null}
-}
 function PhotoGallery({photos,name,provider}:{photos?:string[];name:string;provider:string}){
  const [index,setIndex]=useState(0),[error,setError]=useState(false);
  const clean=(photos||[]).filter(p=>{try{return new URL(p).protocol==='https:'}catch{return false}}).slice(0,10);
