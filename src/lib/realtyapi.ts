@@ -5,6 +5,7 @@ export type RealtyBuilding={
   id:string;name:string;address:string;lat:number;lon:number;
   rentRange:string;bedRange:string;source:'RealtyAPI';status:'Building range only';
   availabilityText?:string;hasAvailabilities?:boolean;amenities?:string[];phone?:string;url?:string;
+  photos?:string[];providerName?:'Zillow'|'Apartments.com';matchesSearch?:boolean;
 };
 type Obj=Record<string,unknown>;
 const object=(x:unknown):Obj=>x!==null&&typeof x==='object'&&!Array.isArray(x)?x as Obj:{};
