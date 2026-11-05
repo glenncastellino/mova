@@ -29,10 +29,13 @@ try{
  await page.addInitScript(()=>{
   window.__movaFakeMaps=[];window.__movaFakeMarkers=[];
   const maps={
+   Size:class{constructor(width,height){this.width=width;this.height=height}},
+   Point:class{constructor(x,y){this.x=x;this.y=y}},
    Map:class{constructor(node,opts){this.node=node;this.options=opts;node.dataset.fakeMapReady='true';window.__movaFakeMaps.push(this)}
     panTo(p){this.center=p}setCenter(p){this.center=p}setZoom(n){this.zoom=n}fitBounds(b){this.bounds=b}},
    Marker:class{constructor(opts){this.opts=opts;this.currentMap=opts.map;window.__movaFakeMarkers.push(this)}
-    setMap(map){this.currentMap=map}addListener(name,callback){this[name]=callback}},
+    setMap(map){this.currentMap=map}addListener(name,callback){this[name]=callback}
+    setIcon(icon){this.icon=icon}setZIndex(z){this.zIndex=z}},
    InfoWindow:class{constructor(opts){this.opts=opts}open(){document.body.appendChild(this.opts.content)}close(){this.opts.content.remove()}},
    event:{trigger:()=>{}}
   };
@@ -130,25 +133,30 @@ try{
  await page.locator('.mova-community-card').nth(1).getByRole('button',{name:/Shortlist The Parkside Apartments/}).click();
  assert.match(await page.locator('.mova-shortlist-strip').innerText(),/2 shortlisted/);
  await page.getByRole('button',{name:/Explore shortlist/}).click();
- assert.equal(await page.locator('.mova-nearby-choice').count(),2,'Saved apartments appear in Nearby');
+ assert.equal(await page.locator('.mova-nearby-apartment-chip').count(),2,'Saved apartments appear only as Nearby selector buttons');
  assert.equal(placeRequests.length,0,'Nearby Places does not query before choosing an apartment');
- await page.locator('.mova-nearby-choice').filter({hasText:'The Marketside Apartments'}).locator('.mova-explore-choice').click();
+ await page.locator('.mova-nearby-apartment-chip').filter({hasText:'The Marketside Apartments'}).click();
  await page.locator('.local-place').first().waitFor({state:'visible',timeout:15000});
+ assert.match(await page.locator('.mova-nearby-maps-link').first().getAttribute('href'),/^https:\/\/www\.google\.com\/maps\//,'Nearby cards link to Google listings');
  assert.equal(placeRequests.at(-1).lat,buildings[0].lat,'Nearby query centered on selected Marketside apartment');
- await page.locator('.mova-nearby-choice').filter({hasText:'The Parkside Apartments'}).locator('.mova-explore-choice').click();
+ await page.locator('.mova-nearby-apartment-chip').filter({hasText:'The Parkside Apartments'}).click();
  await page.locator('.local-place').first().waitFor({state:'visible',timeout:15000});
- await page.waitForFunction(()=>document.querySelectorAll('.mova-nearby-choice.is-active').length===1);
+ await page.waitForFunction(()=>document.querySelectorAll('.mova-nearby-apartment-chip.is-active').length===1);
  assert.equal(placeRequests.at(-1).lat,buildings[1].lat,'Switching apartments changes nearby search location');
  await page.reload({waitUntil:'domcontentloaded'});
  await page.getByRole('button',{name:'Resume my plan'}).click();
  await page.locator('.results-sidebar button').filter({hasText:'Nearby'}).click();
- assert.equal(await page.locator('.mova-nearby-choice').count(),2,'Shortlist persists after resuming a plan');
+ assert.equal(await page.locator('.mova-nearby-apartment-chip').count(),2,'Shortlist persists after resuming a plan');
  await page.locator('.results-sidebar button').filter({hasText:'Rentals'}).click();
   await page.locator('.rental-priority-reset').click();
  await page.locator('.rental-priority-chips button').filter({hasText:'Parks'}).click();
  await search();
  assert.deepEqual(await names(),['The Parkside Apartments','The Marketside Apartments'],'Nearby preferences must change area ranking');
  await page.setViewportSize({width:390,height:844});
+ await page.locator('.mova-map-expand').click();
+ assert.equal(await page.locator('.mova-map-expand').getAttribute('aria-expanded'),'true','Mobile map can expand');
+ await page.locator('.mova-map-expand').click();
+ assert.equal(await page.locator('.mova-map-expand').getAttribute('aria-expanded'),'false','Mobile map can collapse');
  assert.equal(await page.locator('.mova-community-card').count(),2);
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
  assert.ok(overflow<=12,'Mobile horizontal overflow: '+overflow+'px');
