@@ -63,7 +63,7 @@ export type UnmappedZillowListing={id:string;address:string;price:number|null;be
 export type ZillowDiagnostics={
   providerCount:number;matched:number;unmapped:number;excludedForSale:number;
   excludedTooFewBeds:number;excludedNoAddress:number;duplicates:number;
-  excludedOutsideArea?:number;rawTotalMatching?:number;
+  excludedOutsideArea?:number;excludedBedroomChoice?:number;rawTotalMatching?:number;
 };
 export type ZillowResults={
   listings:Rental[];buildings:RealtyBuilding[];unmapped:UnmappedZillowListing[];
