@@ -40,7 +40,7 @@ export function kindFor(tags:Record<string,string>):Kind[]{
 export function spatialQuery(lat:number,lon:number,radius:number,kinds:Kind[]):string{
  const around='(around:'+radius+','+lat.toFixed(5)+','+lon.toFixed(5)+')';
  const filters=new Set(kinds.flatMap(k=>FILTERS[k]));
- return '[out:json][timeout:20];('+[...filters].map(f=>'nwr'+around+f+';').join('')+');out center 2800;';
+ return '[out:json][timeout:20];'+[...filters].map(f=>'nwr'+around+f+';out center 260;').join('');
 }
 export function parseSpatialElements(elements:Element[],kinds:Kind[]):SpatialPoi[]{
  const allowed=new Set(kinds),unique=new Set<string>(),out:SpatialPoi[]=[];
