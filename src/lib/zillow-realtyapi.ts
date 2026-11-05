@@ -125,7 +125,9 @@ export function makeZillowAiPrompt(input:{location:string;minimumBedrooms:number
   const city=input.location.trim().replace(/[\n\r]/g,' ').slice(0,120);
   if(!city)throw new Error('City is required');
   const beds=Math.min(9,Math.max(0,Math.floor(input.minimumBedrooms)));
-  return beds+' bedroom homes for rent in '+city;
+  return beds===0?'studio apartments for rent in '+city:
+    beds>=4?'4 or more bedroom homes for rent in '+city:
+    beds+' bedroom homes for rent in '+city;
 }
 export async function fetchZillowRealtyListings(input:{
   location:string;lat:number;lon:number;minimumBedrooms:number;maxRent:number|null;mode?:ZillowSearchMode;
