@@ -40,22 +40,13 @@ test('old saves migrate without rankable rent or unsupported guessed characteris
  assert.equal(prefs.validRentTier('budget'),true);
  assert.equal(prefs.validRentTier('premium'),true);
 });
-test('price style is a separate selection with NO rank, while lifestyle has five chips',()=>{
- assert.match(ui,/RENT PREFERENCE/);
- assert.match(ui,/Separate from lifestyle/);
- assert.match(ui,/Best value/);
- assert.match(ui,/Balanced/);
- assert.match(ui,/Premium/);
- assert.match(ui,/onRentTierChange\(p.key\)/);
- assert.match(ui,/LIFESTYLE &amp; LOCATION/);
+test('lifestyle has five priority chips without a rent-style selector',()=>{
+ assert.doesNotMatch(ui,/RENT PREFERENCE|Separate from lifestyle|Best value|Premium|onRentTierChange/);
  assert.match(ui,/RENTAL_CRITERIA.filter/);
  assert.match(ui,/rental-chip-rank/);
  assert.match(ui,/const MAX=5/);
- assert.doesNotMatch(ui,/rank\('rent'\)/);
- assert.doesNotMatch(ui,/priceSelect\(p.key\)/);
  assert.match(ui,/disabled=\{disabled\|\|\(!selected&&preferences.length>=MAX\)\}/);
- assert.doesNotMatch(planner,/Add a listing/);
- assert.doesNotMatch(planner,/Filter properties/);
+ assert.doesNotMatch(planner,/Add a listing|Filter properties|setRentTier/);
 });
 test('one spatial engine ranks every displayed rental; prices are scored separately',()=>{
  const engine=readFileSync('src/lib/spatial-accessibility.ts','utf8');

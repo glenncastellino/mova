@@ -69,7 +69,7 @@ test('no automatic RealtyAPI per-building detail credits without explicit enviro
  assert.match(adapter,/input\.maxDetails\?\?3/);
  const route=readFileSync('src/app/api/rentals/route.ts','utf8');
  assert.match(route,/listings,buildings/);
- assert.match(route,/bedroomIsMatch/);
+ assert.match(route,/validBedroomChoice/);
   assert.doesNotMatch(route,/haversine/);
 });
 test('MOVA Rentals consistently renders spatial building leads and map pins',()=>{
@@ -77,13 +77,13 @@ test('MOVA Rentals consistently renders spatial building leads and map pins',()=
  const google=readFileSync('src/components/GoogleMap.tsx','utf8');
  const cards=readFileSync('src/components/SpatialResults.tsx','utf8');
  assert.match(planner,/rankSpatialBuildings\(marketBuildings/);
- assert.match(planner,/<SpatialBuildingCards buildings=\{spatialBuildings\}/);
+ assert.match(planner,/<SpatialBuildingCards buildings=\{spatialBuildings\} selectedId/);
  assert.match(planner,/buildings=\{matchRequested\?spatialBuildings\.slice\(0,35\):\[\]\}/);
  assert.doesNotMatch(planner,/rankBuildingDiscovery/);
- assert.match(cards,/Rent or availability not confirmed/);
- assert.match(cards,/View Zillow details/);
+ assert.match(cards,/mova-community-rent/);
+ assert.match(cards,/View on Apartments.com/);
  assert.match(google,/for\(const b of buildings\)/);
- assert.match(google,/NOT an exact unit quote/);
+ assert.match(google,/rent range/);
 });
 test('MOVA Match uses Google Places New server endpoint and browser fallback only',()=>{
  const helper=readFileSync('src/lib/google-spatial-browser.ts','utf8');

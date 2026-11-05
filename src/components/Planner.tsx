@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight,ArrowUpRight,Banknote,BriefcaseBusiness,CalendarClock,CalendarDays,CarFront,Check,ChevronDown,ChevronRight,Clock3,Coffee,Compass,ExternalLink,House,Hotel,Info,LoaderCircle,MapPin,Menu,Minus,Navigation,Plus,RefreshCw,Search,ShieldAlert,ShoppingBasket,Sparkles,Store,TrainFront,Truck,Users,Wallet,X} from 'lucide-react';
-import type {Coord,GeocodeResult,Place,Rental,RouteResult,TravelMode} from '@/lib/types';
+import type {Coord,GeocodeResult,Place,Rental,TravelMode} from '@/lib/types';
 import {addDays,currency,haversine,shortDate} from '@/lib/planning';
 import {housingGuidance,leaseModel,relocationCosts,recommendArrival,compareEarlyKeys,bedroomsSuggested,type Household,groupSize} from '@/lib/relocation';
 import {canCommute,effectiveWorkMode,workLocation,type WorkMode} from '@/lib/work';
@@ -11,10 +11,10 @@ import FlightPlanner from './FlightPlanner';
 import MovingPlanner,{type MoveLoad,type MoveService} from './MovingPlanner';
 import {approximateSeparationKm,movaPlanningAllowance} from '@/lib/moving-guidance';
 import RentalPreferences from './RentalPreferences';
-import BedroomPicker from './BedroomPicker';
-import {bedroomIsMatch,bedroomLabel,minBedrooms,suggestedBedroomChoice,validBedroomChoice,type BedroomChoice} from '@/lib/bedrooms';
-import {normalizePreferences,validRentTier,type RankedPreference,type RentTier} from '@/lib/rental-preferences';
-import type {UnmappedZillowListing,ZillowDiagnostics,ZillowSearchMode} from '@/lib/zillow-realtyapi';
+import {bedroomIsMatch,bedroomLabel,minBedrooms,suggestedBedroomChoice,type BedroomChoice} from '@/lib/bedrooms';
+import {normalizePreferences,type RankedPreference} from '@/lib/rental-preferences';
+type UnmappedRental={id:string;address:string;price:number|null;bedrooms:number|null;url?:string};
+type RentalDiagnostics={providerCount:number;matched:number;unmapped:number;excludedForSale:number;excludedTooFewBeds:number;excludedNoAddress:number;duplicates:number;excludedBedroomChoice:number};
 import {findGoogleSpatialInBrowser} from '@/lib/google-spatial-browser';
 import type {GoogleSpatialResult,PlaceZone} from '@/lib/google-spatial';
 import {rankSpatialRentals,rankSpatialBuildings,dedupeSpatialPois,type SpatialPoi} from '@/lib/spatial-accessibility';
@@ -53,8 +53,6 @@ export default function Planner(){
  const [rentals,setRentals]=useState<Rental[]>([]),[manual,setManual]=useState<Rental[]>([]),[selectedId,setSelectedId]=useState('');
  const [rentState,setRentState]=useState<'idle'|'loading'|'live'|'missing'|'error'>('idle'),[rentError,setRentError]=useState('');
  const [poiKind,setPoiKind]=useState('grocery'),[pois,setPois]=useState<Place[]>([]),[stayPlaces,setStayPlaces]=useState<Place[]>([]),[storagePlaces,setStoragePlaces]=useState<Place[]>([]),[apartmentPlaces,setApartmentPlaces]=useState<Place[]>([]),[poiBusy,setPoiBusy]=useState(false),[localError,setLocalError]=useState(''),[poiSource,setPoiSource]=useState('');
- const [mode,setMode]=useState<TravelMode>('DRIVE');
- const [route,setRoute]=useState<RouteResult|null>(null),[routeBusy,setRouteBusy]=useState(false);
  const [leaseScenario,setLeaseScenario]=useState<'first-of-month'|'immediate'>('first-of-month'),[leaseOverride,setLeaseOverride]=useState(''),[arrivalOverride,setArrivalOverride]=useState('');
  const [nightRate,setNightRate]=useState(135),[storage,setStorage]=useState(false),[storageRate,setStorageRate]=useState(125);
  const [manualOpen,setManualOpen]=useState(false),[manualDraft,setManualDraft]=useState({address:'',price:'',beds:'1',available:'',url:''}),[manualCoord,setManualCoord]=useState<GeocodeResult|null>(null),[manualError,setManualError]=useState('');
@@ -67,9 +65,7 @@ export default function Planner(){
  const [rentalPreferences,setRentalPreferences]=useState<RankedPreference[]>([
   {key:'grocery',importance:5},{key:'food',importance:4},{key:'commute',importance:3}
  ]);
- const [bedroomChoice,setBedroomChoice]=useState<BedroomChoice>('1');
- const [rentTier,setRentTier]=useState<RentTier>('mid_market');
- const [matchRequested,setMatchRequested]=useState(false);
+  const [matchRequested,setMatchRequested]=useState(false);
  const [matchBusy,setMatchBusy]=useState(false);
  const [spatialPois,setSpatialPois]=useState<SpatialPoi[]>([]);
  const [spatialKinds,setSpatialKinds]=useState<RentalCriterion[]>([]);
@@ -83,18 +79,13 @@ export default function Planner(){
  const [matchNotice,setMatchNotice]=useState('');
  const [rentalNotice,setRentalNotice]=useState('');
  const [marketBuildings,setMarketBuildings]=useState<RealtyBuilding[]>([]);
- const [zillowMode,setZillowMode]=useState<ZillowSearchMode>('ai');
- const [rentalSource,setRentalSource]=useState<'apartments'|'zillow'>('zillow');
- const [measureCommute,setMeasureCommute]=useState(false);
- const [commuteTimes,setCommuteTimes]=useState<Record<string,{minutes:number;distanceKm:number|null}>>({});
- const [commuteEvidence,setCommuteEvidence]=useState('');
- const [zillowUnmapped,setZillowUnmapped]=useState<UnmappedZillowListing[]>([]);
- const [zillowDiagnostics,setZillowDiagnostics]=useState<ZillowDiagnostics|null>(null);
- const [zillowPrompt,setZillowPrompt]=useState('');
+ const [unmappedRentals,setUnmappedRentals]=useState<UnmappedRental[]>([]);
+ const [rentalDiagnostics,setRentalDiagnostics]=useState<RentalDiagnostics|null>(null);
  const lastMatchPlace=useRef('');
  const rentalClusterCenter=useRef<Coord|null>(null);
  const rentalsLoadedFor=useRef(''),arrivalLoadedFor=useRef(''),apartmentLoadedFor=useRef('');
  const [ready,setReady]=useState(false);
+ const bedroomChoice:BedroomChoice=suggestedBedroomChoice(bedroomsSuggested(plan?.household||household));
  const [taxPrefs,setTaxPrefs]=useState<{state:string;filing:FilingStatus;ficaExempt:boolean;monthlyDeductions:string;stateOverride:string}>({state:'',filing:'single',ficaExempt:false,monthlyDeductions:'0',stateOverride:''});
  useEffect(()=>{try{const raw=localStorage.getItem('mova-v03') ?? localStorage.getItem('movewise-v03');if(raw){const s=JSON.parse(raw);if(s.plan){const saved=s.plan as Plan;
    // Older builds auto-recommended 7 days before job start. Migrate only that default.
@@ -108,10 +99,8 @@ export default function Planner(){
     if(typeof s.movingPickupDate==='string'&&(s.movingPickupDate===''||freshDate(s.movingPickupDate)))setMovingPickupDate(s.movingPickupDate);
     if(Array.isArray(s.rentalPreferences)&&(s.rentalPreferences.length>0||s.matchPriorityInitialized===true))
      setRentalPreferences(normalizePreferences(s.rentalPreferences));
-    if(validBedroomChoice(s.bedroomChoice))setBedroomChoice(s.bedroomChoice);
-    else if(s.plan?.household)setBedroomChoice(suggestedBedroomChoice(bedroomsSuggested(s.plan.household)));
-    if(validRentTier(s.rentTier))setRentTier(s.rentTier==='above_average'?'premium':s.rentTier);}}catch{}setReady(true)},[]);
- useEffect(()=>{if(ready)try{localStorage.setItem('mova-v03',JSON.stringify({plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,rentTier,bedroomChoice,matchPriorityInitialized:true}));localStorage.removeItem('movewise-v03')}catch{}},[plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,rentTier,bedroomChoice,ready]);
+    }}catch{}setReady(true)},[]);
+ useEffect(()=>{if(ready)try{localStorage.setItem('mova-v03',JSON.stringify({plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,matchPriorityInitialized:true}));localStorage.removeItem('movewise-v03')}catch{}},[plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,ready]);
  const taxState=taxPrefs.state||(plan?(canCommute(plan)?plan.office?.regionCode:plan.city.regionCode)||plan.city.regionCode||'':'');
  const taxResult=useMemo(()=>{if(!plan)return null;try{return estimateTakehome2026({gross:plan.salary,state:taxState,filing:taxPrefs.filing,ficaExempt:taxPrefs.ficaExempt,monthlyDeductions:Number(taxPrefs.monthlyDeductions||0),stateAnnualOverride:taxPrefs.stateOverride.trim()?Number(taxPrefs.stateOverride):null})}catch{return null}},[plan?.salary,taxState,taxPrefs]);
  const estimatedNet=taxResult?.monthlyNet??taxResult?.netBeforeState;
@@ -126,12 +115,12 @@ export default function Planner(){
  const earlyKeys=financial?compareEarlyKeys({nights:financial.nights,rent,stay:financial.stay,storage:financial.storage}):null;
  const spatialOptions=useMemo(()=>plan?{
    city:plan.city,office:plan.office,remote:effectiveWorkMode(plan)==='remote',
-   rentTier,preferences:rentalPreferences,minimumBedrooms:minBedrooms(bedroomChoice),bedroomChoice,
+   rentTier:'mid_market' as const,preferences:rentalPreferences,minimumBedrooms:minBedrooms(bedroomChoice),bedroomChoice,
    housingLow:guidance.low,housingHigh:guidance.high,pois:spatialPois,
    queriedKinds:spatialKinds,poiCenter:spatialCenter||plan.city,
-   coverageRadiusKm:spatialCoverageKm,googleCoverage:googleZones,commuteTimes
- }:null,[plan,rentTier,rentalPreferences,guidance.beds,guidance.low,guidance.high,
-   spatialPois,spatialKinds,spatialCenter,spatialCoverageKm,googleZones,commuteTimes,bedroomChoice]);
+   coverageRadiusKm:spatialCoverageKm,googleCoverage:googleZones
+ }:null,[plan,rentalPreferences,guidance.beds,guidance.low,guidance.high,
+   spatialPois,spatialKinds,spatialCenter,spatialCoverageKm,googleZones,bedroomChoice]);
  const spatialRentals=useMemo(()=>plan&&matchRequested&&spatialOptions?
    rankSpatialRentals(allRentals,spatialOptions):[],[plan,matchRequested,allRentals,spatialOptions]);
  const spatialBuildings=useMemo(()=>plan&&matchRequested&&spatialOptions?
@@ -152,14 +141,14 @@ export default function Planner(){
  const showPlanning=Boolean(plan&&viewPlan&&!editing);
  const cityName=plan?.city.city||plan?.city.label.split(',')[0]||'your new city';
  const googleLocalLink=(kind:string)=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(kind+' near '+cityName)}`;
- const loadRentals=useCallback(async(o:GeocodeResult,city:string,choice:BedroomChoice,mode:ZillowSearchMode,provider:'apartments'|'zillow')=>{
+ const loadRentals=useCallback(async(o:GeocodeResult,city:string,choice:BedroomChoice)=>{
   setRentState('loading');setRentError('');setRentalNotice('');
-  setMarketBuildings([]);setZillowUnmapped([]);setZillowDiagnostics(null);
-  const q=new URLSearchParams({lat:String(o.lat),lon:String(o.lon),city,bedrooms:String(minBedrooms(choice)),bedroomChoice:choice,mode,provider});
+  setMarketBuildings([]);setUnmappedRentals([]);setRentalDiagnostics(null);
+  const q=new URLSearchParams({lat:String(o.lat),lon:String(o.lon),city,bedroomChoice:choice});
   try{
     const d=await dataJson<{status:string;source?:string;provider?:string;searchMode?:string;
-      listings:Rental[];buildings?:RealtyBuilding[];unmapped?:UnmappedZillowListing[];updatedAt?:string;
-      diagnostics?:ZillowDiagnostics;searchPrompt?:string|null;
+      listings:Rental[];buildings?:RealtyBuilding[];unmapped?:UnmappedRental[];updatedAt?:string;
+      diagnostics?:RentalDiagnostics;
       notice?:string;message?:string}>(`/api/rentals?${q}`);
     setRentals((d.listings||[]).map(x=>({...x,lastSeen:d.updatedAt||x.lastSeen})));setMarketBuildings(d.buildings||[]);
     const locations=[...(d.listings||[]),...(d.buildings||[])].filter(p=>
@@ -170,18 +159,17 @@ export default function Planner(){
       const lon=[...locations].map(p=>p.lon).sort((a,b)=>a-b)[mid];
       rentalClusterCenter.current={lat,lon};
     }else rentalClusterCenter.current=null;
-    setZillowUnmapped(d.unmapped||[]);setZillowDiagnostics(d.diagnostics||null);
-    setZillowPrompt(d.searchPrompt||'');
-    setMatchProvider(d.provider==='Zillow'?'Zillow via RealtyAPI':d.provider==='Apartments.com'?'Apartments.com via RealtyAPI':d.source||'RealtyAPI');
+    setUnmappedRentals(d.unmapped||[]);setRentalDiagnostics(d.diagnostics||null);
+    setMatchProvider('Apartments.com');
     setRentState(d.status==='not_configured'?'missing':'live');
     if(d.status==='not_configured')setRentError(d.message||'RealtyAPI Worker credential unavailable.');
     setRentalNotice(d.notice||d.message||'');
     return {hasCandidates:locations.length>0,points:locations,rentals:d.listings||[]};
   }catch(e){
-    setRentals([]);setMarketBuildings([]);setZillowUnmapped([]);setZillowDiagnostics(null);
-    rentalsLoadedFor.current='';setMatchProvider(provider==='apartments'?'Apartments.com via RealtyAPI':'Zillow via RealtyAPI');
+    setRentals([]);setMarketBuildings([]);setUnmappedRentals([]);setRentalDiagnostics(null);
+    rentalsLoadedFor.current='';setMatchProvider('Apartments.com');
     setRentState('error');setRentError(e instanceof Error?e.message:'Rental provider search failed.');
-    setRentalNotice('Rental provider search failed; try the other source.');
+    setRentalNotice('Apartments.com results could not load. Please try again.');
     return {hasCandidates:false,points:[] as Coord[],rentals:[] as Rental[]};
   }
  },[]);
@@ -192,53 +180,32 @@ export default function Planner(){
  const runMovaMatch=async()=>{
   if(!plan||matchBusy)return;
   setMatchBusy(true);setMatchRequested(false);setSelectedId('');setMatchNotice('');
-  const rentalKey=[plan.city.lat.toFixed(4),plan.city.lon.toFixed(4),plan.city.label,bedroomChoice,zillowMode,rentalSource].join('|');
+  const rentalKey=[plan.city.lat.toFixed(4),plan.city.lon.toFixed(4),plan.city.label,bedroomChoice,'apartments'].join('|');
   const selectedKinds=rentalPreferences.map(p=>p.key).filter(k=>k!=='commute') as Exclude<RentalCriterion,'commute'>[];
-  const poiKey=[rentalKey,selectedKinds.slice().sort().join(','),measureCommute?'driving':'proxy'].join(':');
+  const poiKey=[rentalKey,selectedKinds.slice().sort().join(',')].join(':');
   try{
    const matchingManual=manual.filter(r=>bedroomIsMatch(r.bedrooms,bedroomChoice));
-   let candidateRentals:Rental[]=rentals;
-    let points:Coord[]=[...rentals,...marketBuildings,...matchingManual].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
+   let points:Coord[]=[...rentals,...marketBuildings,...matchingManual].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
    let hasCandidates=points.length>0;
    if(rentalsLoadedFor.current!==rentalKey||rentState==='error'||rentState==='missing'){
     rentalsLoadedFor.current=rentalKey;
-    const loaded=await loadRentals(plan.city,plan.city.label,bedroomChoice,zillowMode,rentalSource);
-    hasCandidates=loaded.hasCandidates||matchingManual.length>0;points=[...loaded.points,...matchingManual];candidateRentals=loaded.rentals;
+    const loaded=await loadRentals(plan.city,plan.city.label,bedroomChoice);
+    hasCandidates=loaded.hasCandidates||matchingManual.length>0;points=[...loaded.points,...matchingManual];
     setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);
    }
    if(hasCandidates)setMatchRequested(true);
    if(!hasCandidates){
     setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);
     setMatchPlacesAvailable(false);lastMatchPlace.current='';rentalsLoadedFor.current='';
-    setMatchNotice(rentalSource==='zillow'?'No mapped Zillow rentals. Google Places lookup was not run.':'No mapped Apartments.com rentals. Google Places lookup was not run.');
+    setMatchNotice('No Apartments.com communities found for this destination and recommended home size.');
     return;
    }
    if(lastMatchPlace.current===poiKey)return;
    lastMatchPlace.current=poiKey;
-   setCommuteTimes({});setCommuteEvidence('');
-   const workCoords=plan.office;
-   if(measureCommute&&effectiveWorkMode(plan)!=='remote'&&workCoords&&
-       rentalPreferences.some(p=>p.key==='commute')){
-    const homes=[...candidateRentals,...matchingManual]
-     .filter(r=>bedroomIsMatch(r.bedrooms,bedroomChoice)).slice(0,12);
-    if(homes.length){
-     try{
-      const result=await dataJson<{routes:Record<string,{minutes:number;distanceKm:number|null}>;requested:number;measured:number}>('/api/spatial/commutes',{
-       method:'POST',headers:{'Content-Type':'application/json'},
-       body:JSON.stringify({office:{lat:workCoords.lat,lon:workCoords.lon},
-        rentals:homes.map(({id,lat,lon})=>({id,lat,lon}))})
-      });
-      setCommuteTimes(result.routes||{});
-      setCommuteEvidence(result.measured+' of '+result.requested+' homes have Google driving-time estimates. Other homes use straight-line distance.');
-     }catch{
-      setCommuteEvidence('Google driving-time service unavailable. Straight-line commute scores are only proxies.');
-     }
-    }
-   }
    if(!selectedKinds.length){
     setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);setSpatialCoverageKm(0);
     setSpatialCenter(plan.city);setMatchPlacesAvailable(false);
-    setMatchNotice('No place priorities selected; work distance and price are available.');
+    setMatchNotice('No nearby priorities selected. Browse apartment communities below.');
     return;
    }
    let sourceResult:GoogleSpatialResult;
@@ -286,7 +253,6 @@ export default function Planner(){
  };
  useEffect(()=>{if(!plan||!showPlanning)return;const place=workLocation(plan);const key=String(place.lat)+','+String(place.lon);if(activeSection==='landing'&&arrivalLoadedFor.current!==key){arrivalLoadedFor.current=key;void loadPlaces(place,'hotel',setStayPlaces,6500);void loadPlaces(place,'storage',setStoragePlaces,6500)}},[plan,showPlanning,activeSection,loadPlaces]);
  useEffect(()=>{if(!nearbyCenter||!showPlanning||activeSection!=='local')return;let ignore=false;setPoiBusy(true);setLocalError('');dataJson<{results:Place[];source?:string}>(`/api/places?lat=${nearbyCenter.lat}&lon=${nearbyCenter.lon}&kind=${poiKind}&radius=3500`).then(d=>{if(!ignore){setPois(d.results||[]);setPoiSource(d.source||'Location provider')}}).catch(e=>{if(!ignore){setPois([]);setPoiSource('');setLocalError(e instanceof Error?e.message:'Nearby locations unavailable')}}).finally(()=>{if(!ignore)setPoiBusy(false)});return()=>{ignore=true}},[nearbyCenter?.lat,nearbyCenter?.lon,poiKind,showPlanning,activeSection]);
- useEffect(()=>{setRoute(null)},[selectedId,mode,plan]);
  const geocode=async(label:string,selection:GeocodeResult|null,signal?:AbortSignal)=>selection?.label===label?selection:(await dataJson<{result:GeocodeResult}>(`/api/geocode?q=${encodeURIComponent(label)}`,{signal})).result;
  const detectOrigin=()=>{
   setOriginMessage('');
@@ -321,16 +287,10 @@ export default function Planner(){
    if(workMode==='workplace'&&o&&haversine(c,o)>135){setError('Your workplace appears far from your chosen city. Please check the two locations.');return}
    const next:Plan={city:c,office:o,savedWorkplace:draft.office,workMode,origin,salary,startDate:draft.start,arrival:recommendArrival(draft.start),household};
    await new Promise(resolve=>setTimeout(resolve,850));
-   setBedroomChoice(suggestedBedroomChoice(bedroomsSuggested(next.household)));setPlan(next);setViewPlan(true);setEditing(false);setSelectedId('');setRentals([]);setMarketBuildings([]);setMatchRequested(false);setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';setRentState('idle');setRoute(null);setArrivalOverride('');setLeaseOverride('');setChatMessages([]);setChatOpen(false);setActiveSection('flights');setMovingQuote(null);rentalsLoadedFor.current='';arrivalLoadedFor.current='';setPois([]);
+   setPlan(next);setViewPlan(true);setEditing(false);setSelectedId('');setRentals([]);setMarketBuildings([]);setMatchRequested(false);setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';setRentState('idle');setArrivalOverride('');setLeaseOverride('');setChatMessages([]);setChatOpen(false);setActiveSection('flights');setMovingQuote(null);rentalsLoadedFor.current='';arrivalLoadedFor.current='';setPois([]);
    setTimeout(()=>jump('overview'),80);
   }catch(e){setError(controller.signal.aborted?'Location verification timed out. Your information is saved on this page; try again.':e instanceof Error?e.message:'Location verification failed. Try again.')}
   finally{clearTimeout(timer);setCreating(false)}
- };
- const commute=async()=>{
-  if(!selected||!plan||!canCommute(plan)||!plan.office)return;setRouteBusy(true);
-  try{setRoute(await dataJson<RouteResult>(`/api/routes?lat=${selected.lat}&lon=${selected.lon}&workLat=${plan.office.lat}&workLon=${plan.office.lon}&mode=${mode}`))}
-  catch(e){setRoute({minutes:null,distanceKm:null,source:'Unavailable',warning:e instanceof Error?e.message:'Unable to calculate route'})}
-  finally{setRouteBusy(false)}
  };
  const insertManual=async(e:React.FormEvent)=>{
   e.preventDefault();setManualError('');const price=Number(manualDraft.price);
@@ -343,7 +303,7 @@ export default function Planner(){
   const asked=(prompt||question).trim();if(!asked||!plan||!financial||!landing||aiBusy)return;
   setAiBusy(true);setQuestion('');setChatMessages(v=>[...v,{question:asked,answer:null}]);
   try{
-   const payload={city:cityName,workMode:effectiveWorkMode(plan),...(canCommute(plan)&&plan.office?{workplace:plan.office.label,commuteMinutes:route?.minutes}:{}),salary:plan.salary,people:groupSize(plan.household),adults:plan.household.adults,children:plan.household.children,rent,rentSource:selected?selected.source:'Salary guidance only',monthlyNet:financial.net,remaining:financial.left,bridgeNights:financial.nights,bridgeBasis:landing.basis,stayCost:financial.stay,rooms:financial.rooms,selectedAddress:selected?.address,bedrooms:selected?.bedrooms,nearby:poiCounts,question:asked};
+   const payload={city:cityName,workMode:effectiveWorkMode(plan),...(canCommute(plan)&&plan.office?{workplace:plan.office.label}:{}),salary:plan.salary,people:groupSize(plan.household),adults:plan.household.adults,children:plan.household.children,rent,rentSource:selected?selected.source:'Salary guidance only',monthlyNet:financial.net,remaining:financial.left,bridgeNights:financial.nights,bridgeBasis:landing.basis,stayCost:financial.stay,rooms:financial.rooms,selectedAddress:selected?.address,bedrooms:selected?.bedrooms,nearby:poiCounts,question:asked};
    const answer=await dataJson<Advice>('/api/advice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    setChatMessages(v=>v.map((entry,i)=>i===v.length-1?{...entry,answer}:entry));
   }catch(e){const answer:Advice={mode:'rules',summary:'The planning assistant is temporarily unavailable.',insights:[e instanceof Error?e.message:'Please try again.'],questions:[]};setChatMessages(v=>v.map((entry,i)=>i===v.length-1?{...entry,answer}:entry))}
@@ -404,72 +364,37 @@ export default function Planner(){
       {GOOGLE&&<div className="bridge-google-map card"><div className="bridge-map-title"><strong>Hotels &amp; storage on Google Maps</strong><span>Locations near your arrival area; prices are not live</span></div><GoogleMap apiKey={GOOGLE} center={plan!.city} rentals={[]} places={[...stayPlaces,...storagePlaces]} onSelect={()=>{}}/></div>}
     </section>}
     {activeSection==='housing'&&<section className="section mova-housing-clean" id="housing">
-      <SectionTitle n="03 / FIND YOUR BASE" title="Find your place." description="Compare source-backed homes, affordability and nearby places. See why recommendations rank where they do."/>
-      <BedroomPicker value={bedroomChoice} disabled={matchBusy} onChange={v=>{
-       setBedroomChoice(v);setMatchRequested(false);setSelectedId('');
-       rentalsLoadedFor.current='';lastMatchPlace.current='';setSpatialPois([]);setGoogleZones([]);
-      }}/>
-      <RentalPreferences preferences={rentalPreferences} rentTier={rentTier} disabled={matchBusy}
-       onChange={v=>{setRentalPreferences(v);setMatchRequested(false);setSelectedId('');lastMatchPlace.current='';}}
-       onRentTierChange={setRentTier}/>
-      <div className="mova-rental-source-switch" role="group" aria-label="Rental data source">
-        <span>Rental listings</span>
-        <button type="button" className={rentalSource==='apartments'?'active':''}
-         aria-pressed={rentalSource==='apartments'} disabled={matchBusy} onClick={()=>{
-          setRentalSource('apartments');setMatchRequested(false);setSelectedId('');
-          rentalsLoadedFor.current='';lastMatchPlace.current='';
-         }}>Apartments.com <small>community details</small></button>
-        <button type="button" className={rentalSource==='zillow'?'active':''}
-         aria-pressed={rentalSource==='zillow'} disabled={matchBusy} onClick={()=>{
-          setRentalSource('zillow');setMatchRequested(false);setSelectedId('');
-          rentalsLoadedFor.current='';lastMatchPlace.current='';
-         }}>Zillow <small>individual listings</small></button>
+      <SectionTitle n="03 / FIND YOUR BASE" title="Find your kind of place." description="A smarter starting point for finding apartments and neighborhoods that fit your life."/>
+      <div className="mova-recommended-space">
+       <div className="mova-recommended-space-copy">
+        <span className="mova-overline"><Sparkles size={14}/> RECOMMENDED SPACE</span>
+        <h3>{bedroomLabel(minBedrooms(bedroomChoice))} <span>for your move</span></h3>
+        <p>Based on your household of {groupSize(plan!.household)}. A practical starting point for exploring apartment communities.</p>
        </div>
-       {canCommute(plan)&&rentalPreferences.some(p=>p.key==='commute')&&
-        <label className="mova-commute-measure">
-         <input type="checkbox" checked={measureCommute} disabled={matchBusy}
-          onChange={e=>{setMeasureCommute(e.target.checked);setMatchRequested(false);lastMatchPlace.current='';}}/>
-         <span><strong>Use driving time in recommendations</strong><small>Optional: Google Routes measures up to 12 homes when you press Find matching homes. Each route can incur an API charge.</small></span>
-        </label>}
-       <div className="mova-match-panel card mova-search-clean">
-       <div className="mova-match-title"><Sparkles size={20}/>
-        <div><strong>Find your Mova Match</strong><p>Compare real rental locations with what matters to you.</p></div>
+       <div className="mova-recommended-mark"><House size={28} strokeWidth={1.7}/><span>MADE FOR YOUR MOVE</span></div>
+      </div>
+      <RentalPreferences preferences={rentalPreferences} disabled={matchBusy}
+       onChange={v=>{setRentalPreferences(v);setMatchRequested(false);setSelectedId('');lastMatchPlace.current='';}}/>
+      <div className="mova-match-panel card mova-search-clean mova-match-redesign">
+       <div className="mova-match-title"><div className="mova-match-icon"><Sparkles size={22}/></div>
+        <div><strong>Find your Mova Match</strong><p>Real apartments and neighborhood context, ranked around what matters to you.</p></div>
        </div>
        <div className="mova-match-actions">
         <button type="button" className="primary-btn mova-match-button" disabled={matchBusy}
          onClick={()=>void runMovaMatch()}>
-         {matchBusy?<LoaderCircle size={16} className="spin"/>:<Search size={16}/>}
-         {matchBusy?'Checking nearby places…':matchRequested?'Update matches':'Find matching homes'}
+         {matchBusy?<LoaderCircle size={17} className="spin"/>:<Search size={17}/>}
+         {matchBusy?'Finding your places…':matchRequested?'Refresh my matches':'Explore my matches'}
+         {!matchBusy&&<ArrowRight size={17}/>}
         </button>
-        <span className="mova-search-provider">{rentalSource==='apartments'?'Apartments.com':'Zillow'} via RealtyAPI · Google Places</span>
+        <span className="mova-search-provider">Apartments.com listings · Google Places context</span>
        </div>
-       {commuteEvidence&&<p className="mova-commute-evidence" role="status">{commuteEvidence}</p>}
-       {matchBusy&&<p role="status" className="mova-search-status">Finding rentals and checking nearby places…</p>}
+       {matchBusy&&<p role="status" className="mova-search-status">Finding apartment communities and checking nearby places…</p>}
        {matchRequested&&<div className="mova-search-summary" role="status">
-        <strong>{displayRentals.length} priced unit listings</strong>
-         <span>·</span><span>{spatialBuildings.length} communities to verify</span>
-        <span>·</span><span>{spatialPois.length} Google places</span>
-        <span>·</span><span>{matchPlacesAvailable?'Neighborhood data available':'Place data not yet verified'}</span>
+        <strong>{displayRentals.length+spatialBuildings.length} apartment options</strong>
+        <span>·</span><span>{spatialPois.length} nearby places explored</span>
+        <span>·</span><span>{matchPlacesAvailable?'Ranked for your priorities':'Explore the communities below'}</span>
        </div>}
-       {(matchRequested||matchBusy)&&<details className="mova-search-technical">
-        <summary>Search details</summary>
-        <p>{matchNotice||'Location analysis is in progress.'}</p><p>{rentalNotice}</p>
-        {zillowPrompt&&<p>Zillow search: <code>{zillowPrompt}</code></p>}
-        {zillowDiagnostics&&<p>Provider: {zillowDiagnostics.providerCount} records · mapped {zillowDiagnostics.matched} · missing coordinates {zillowDiagnostics.unmapped} · sales excluded {zillowDiagnostics.excludedForSale} · bedroom exclusions {zillowDiagnostics.excludedTooFewBeds} · choice exclusions {zillowDiagnostics.excludedBedroomChoice??0}.</p>}
-        <p>Google Places: {googleRequests.succeeded}/{googleRequests.requested} requests successful across {googleRequests.centers} neighborhoods.</p>
-       </details>}
-       <details className="mova-search-technical">
-        <summary>Search another way</summary>
-        {rentalSource==='zillow'&&<label className="small-select">Search method
-         <select value={zillowMode} disabled={matchBusy} onChange={e=>{
-          setZillowMode(e.target.value as ZillowSearchMode);setMatchRequested(false);setSelectedId('');
-          rentalsLoadedFor.current='';lastMatchPlace.current='';
-         }}>
-          <option value="ai">Search by city</option>
-          <option value="coordinates">Search near map center</option>
-         </select>
-        </label>}
-       </details>
+       {matchRequested&&matchNotice&&!matchPlacesAvailable&&<p className="mova-search-status">{matchNotice}</p>}
       </div>
       <div className="rental-google-toolbar"><span className="rental-provider-kicker"><MapPin size={14}/> GOOGLE MAPS</span><span>{GOOGLE?'Rental locations on Google Maps':'Map is unavailable'}</span><a href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore area on Google Maps <ArrowUpRight size={14}/></a></div>
       <div className="spatial-map-controls">
@@ -478,14 +403,14 @@ export default function Planner(){
  {matchRequested&&spatialPois.length>0&&<SpatialMetricLegend kinds={spatialKinds}/>}
  </div>
  <div className="housing-layout"><div className="map-container">{GOOGLE?<GoogleMap apiKey={GOOGLE} center={center} office={planOffice} rentals={displayRentals} buildings={matchRequested?spatialBuildings.slice(0,35):[]}
- places={matchRequested?apartmentPlaces:[]} spatialPois={matchRequested?mapSpatialPois:[]} selected={selectedId} onSelect={setSelectedId}/>:<div className="google-map-unconfigured"><MapPin size={35}/><h3>Google Maps integration is ready</h3><p>Add your restricted Google Maps browser key in Cloudflare to show interactive rental pins and places.</p><a href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore the area in Google Maps <ArrowUpRight size={15}/></a></div>}<div className="map-bubble"><MapPin size={14}/> Homes and nearby places</div></div><div className="rental-drawer"><div className="drawer-title"><strong>Rental results <span>{displayRentals.length+spatialBuildings.length+zillowUnmapped.length}</span></strong><Caption>{!matchRequested?'Choose a home size and find matches':rentState==='live'?`Listings from ${matchProvider||'provider'}`:rentState==='loading'?'Loading rentals…':rentState==='missing'?'RealtyAPI key missing':'Rental listings unavailable'}</Caption></div>
+ places={matchRequested?apartmentPlaces:[]} spatialPois={matchRequested?mapSpatialPois:[]} selected={selectedId} onSelect={setSelectedId}/>:<div className="google-map-unconfigured"><MapPin size={35}/><h3>Google Maps integration is ready</h3><p>Add your restricted Google Maps browser key in Cloudflare to show interactive rental pins and places.</p><a href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore the area in Google Maps <ArrowUpRight size={15}/></a></div>}<div className="map-bubble"><MapPin size={14}/> Homes and nearby places</div></div><div className="rental-drawer"><div className="drawer-title"><strong>Your apartment matches <span>{displayRentals.length+spatialBuildings.length+unmappedRentals.length}</span></strong><Caption>{!matchRequested?'Your recommended home size is ready':rentState==='live'?`From ${matchProvider||'Apartments.com'}`:rentState==='loading'?'Loading rentals…':rentState==='missing'?'RealtyAPI key missing':'Rental listings unavailable'}</Caption></div>
       {(rentState==='error'||rentState==='missing')&&rentError&&<p className="soft-note" role="alert">{rentError}</p>}
-      {!matchRequested&&!matchBusy&&<div className="rentals-empty"><Sparkles size={28}/><h3>Your next home starts here</h3><p>Pick the space you need, choose what matters nearby, then find homes.</p></div>}
-      {matchRequested&&!displayRentals.length&&!spatialBuildings.length&&!zillowUnmapped.length&&<div className="rentals-empty"><House size={28}/><h3>{rentState==='missing'?'RealtyAPI not connected':'No mappable rentals returned'}</h3><p>{rentState==='missing'?'The RealtyAPI key must be a Cloudflare Worker runtime Secret named REALTYAPI_KEY. The Google Maps key only supplies the map and places.':'Try the other listing source, Nearby map search, or a different location. No rentals are fabricated.'}</p><a className="outline-btn" href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore apartments on Google Maps <ArrowUpRight size={15}/></a></div>}
-      {matchRequested&&!displayRentals.length&&spatialBuildings.length>0&&<p className="soft-note">These communities lack a verified priced unit. Starting rent is not a quote for your selected bedrooms; check availability and total fees with the provider.</p>}
-      {matchRequested&&zillowUnmapped.length>0&&<details className="mova-discovery-list mova-missing-geo">
-       <summary>Rental properties without map locations <strong>{zillowUnmapped.length}</strong></summary>
-       {zillowUnmapped.map(u=><article className="mova-building-card mova-unmapped-card" key={u.id}>
+      {!matchRequested&&!matchBusy&&<div className="rentals-empty"><Sparkles size={28}/><h3>Your next home starts here</h3><p>Your home size is recommended. Choose your neighborhood priorities, then explore matches.</p></div>}
+      {matchRequested&&!displayRentals.length&&!spatialBuildings.length&&!unmappedRentals.length&&<div className="rentals-empty"><House size={28}/><h3>{rentState==='missing'?'RealtyAPI not connected':'No mappable rentals returned'}</h3><p>{rentState==='missing'?'The RealtyAPI key must be a Cloudflare Worker runtime Secret named REALTYAPI_KEY. The Google Maps key only supplies the map and places.':'Try another destination or browse more options directly on Apartments.com.'}</p><a className="outline-btn" href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore apartments on Google Maps <ArrowUpRight size={15}/></a></div>}
+
+      {matchRequested&&unmappedRentals.length>0&&<details className="mova-discovery-list mova-missing-geo">
+       <summary>Rental properties without map locations <strong>{unmappedRentals.length}</strong></summary>
+       {unmappedRentals.map(u=><article className="mova-building-card mova-unmapped-card" key={u.id}>
         <div className="mova-building-info"><strong>{u.address}</strong>
          <small>{bedroomLabel(u.bedrooms)}</small>
          <a href={u.url||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(u.address)}`} target="_blank" rel="noreferrer">{u.url?'View provider listing':'Locate address'} <ArrowUpRight size={12}/></a>
@@ -494,11 +419,22 @@ export default function Planner(){
        </article>)}
       </details>}
       {matchRequested&&!displayRentals.length&&apartmentPlaces.length>0&&<div className="apartment-explore"><strong>Explore apartment communities</strong><p>Real map locations, not active rental listings. Ask each property about current rents and availability.</p>{apartmentPlaces.slice(0,6).map(p=><a className="apartment-place-row" href={safeUrl(p.website)||googleLocalLink(p.name)} target="_blank" rel="noreferrer" key={p.id}><MapPin size={15}/><span>{p.name}</span><ArrowUpRight size={14}/></a>)}</div>}
+      {matchRequested&&<SpatialBuildingCards buildings={spatialBuildings} selectedId={selectedId} onSelect={setSelectedId}/>}
       {matchRequested&&<SpatialRentalCards rentals={spatialRentals} selectedId={selectedId}
-         onSelect={id=>{setSelectedId(id);setLeaseOverride('')}} remote={effectiveWorkMode(plan)==='remote'}/>}
-      {matchRequested&&<SpatialBuildingCards buildings={spatialBuildings}/>}
+       onSelect={id=>{setSelectedId(id);setLeaseOverride('')}} remote={effectiveWorkMode(plan)==='remote'}/>} 
       </div></div>
-      {selected&&<div className="card selected-home"><div><Eyebrow>CURRENT HOME TO COMPARE</Eyebrow><h3>{selected.address}</h3><p>{fmt(selected.price)} / month · {selected.bedrooms??'?'} beds · {selected.source}</p></div><div className="home-actions">{canCommute(plan)&&plan!.office&&<><label className="small-select">Commute by<select value={mode} onChange={e=>setMode(e.target.value as TravelMode)}><option value="DRIVE">Car</option><option value="TRANSIT">Transit</option><option value="WALK">Walking</option><option value="BICYCLE">Bike</option></select></label><button className="outline-btn" onClick={commute} disabled={routeBusy}>{routeBusy?<LoaderCircle size={15} className="spin"/>:<Navigation size={15}/>} Measure commute</button><a className="outline-btn" href={urlDirections(selected,plan!.office,mode)} target="_blank" rel="noreferrer">Google directions <ExternalLink size={14}/></a></>}{safeUrl(selected.url)&&<a className="outline-btn" href={safeUrl(selected.url)!} target="_blank" rel="noreferrer">Original listing <ExternalLink size={14}/></a>}</div><div className="selected-status">{canCommute(plan)?(route?(route.minutes!=null?`Measured ${route.minutes} min · ${route.distanceKm} km · ${route.source}`:route.warning||'No route available'):'Commute not yet measured; map distance is straight-line.'):'Remote work: no office commute calculated.' } · Confirm all fees, availability and lease terms directly.</div>
+      {selected&&<div className="card selected-home">
+       <div><Eyebrow>CURRENT HOME TO COMPARE</Eyebrow><h3>{selected.address}</h3>
+        <p>{fmt(selected.price)} / month · {selected.bedrooms??'?'} beds · {selected.source}</p>
+       </div>
+       <div className="home-actions">
+        {canCommute(plan)&&plan!.office&&<a className="outline-btn"
+         href={urlDirections(selected,plan!.office,'DRIVE')} target="_blank" rel="noreferrer">
+         Google Maps directions <ExternalLink size={14}/></a>}
+        {safeUrl(selected.url)&&<a className="outline-btn" href={safeUrl(selected.url)!}
+         target="_blank" rel="noreferrer">See property details <ExternalLink size={14}/></a>}
+       </div>
+       <div className="selected-status">View property details and move-in requirements on the provider website.</div>
       <div className="selected-home-bridge">
        <div><strong>{selected.availableDate?'Listed available from '+shortDate(selected.availableDate):'Move-in availability not published'}</strong>
         <p>{selected.availableDate
@@ -512,7 +448,7 @@ export default function Planner(){
       </div></div>}
       <Trust>No neighborhood “safety score” is invented. For location-specific safety, compare official incident data and visit the area. <a href="https://cde.ucr.cjis.gov/" target="_blank" rel="noreferrer">FBI Crime Data Explorer ↗</a></Trust>
     </section>}
-    {activeSection==='local'&&<section className="section" id="local"><SectionTitle n="05 / FEEL AT HOME" title="Build your life around this address." description="Explore real map records for groceries, fitness, community and family essentials near a chosen home." action={<span className="small-pill"><MapPin size={14}/> {poiSource||"Nearby places"}</span>}/><div className="local-card card">{GOOGLE&&nearbyCenter&&<div className="nearby-google-map"><GoogleMap apiKey={GOOGLE} center={nearbyCenter} office={planOffice} rentals={[]} places={pois} onSelect={()=>{}}/></div>}<div className="category-strip">{CATEGORIES.map(x=>{const Icon=x.icon;return <button key={x.id} className={poiKind===x.id?'active':''} onClick={()=>setPoiKind(x.id)}><Icon size={16}/>{x.name}</button>})}</div>{poiBusy?<div className="loading-content"><LoaderCircle className="spin"/> Searching local places…</div>:localError?<div className="soft-note">{localError}</div>:pois.length?<div className="local-grid">{pois.slice(0,9).map(x=><div className="local-place" key={x.id}><div className="local-avatar"><MapPin size={16}/></div><div><strong>{x.name}</strong><span>{nearbyCenter?haversine(x,nearbyCenter).toFixed(1):'—'} km away (straight line) · {x.address||'Map entry'}</span></div><a href={safeUrl(x.website)||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name+' '+cityName)}`} target="_blank" rel="noreferrer" aria-label={`Open ${x.name}`}><ArrowUpRight size={18}/></a></div>)}</div>:<p className="soft-note">No mapped places returned in this category. <a href={googleLocalLink(poiKind)} target="_blank" rel="noreferrer">Try Google Maps ↗</a></p>}<div className="local-footer"><Info size={15}/> Location records come from {poiSource||'the connected provider'}; verify opening hours, current details and availability.</div></div>
+    {activeSection==='local'&&<section className="section" id="local"><SectionTitle n="05 / FEEL AT HOME" title="Build your life around this address." description="Explore real map records for groceries, fitness, community and family essentials near a chosen home." action={<span className="small-pill"><MapPin size={14}/> {poiSource||"Nearby places"}</span>}/><div className="local-card card">{GOOGLE&&nearbyCenter&&<div className="nearby-google-map"><GoogleMap apiKey={GOOGLE} center={nearbyCenter} office={planOffice} rentals={[]} places={pois} onSelect={()=>{}}/></div>}<div className="category-strip">{CATEGORIES.map(x=>{const Icon=x.icon;return <button key={x.id} className={poiKind===x.id?'active':''} onClick={()=>setPoiKind(x.id)}><Icon size={16}/>{x.name}</button>})}</div>{poiBusy?<div className="loading-content"><LoaderCircle className="spin"/> Searching local places…</div>:localError?<div className="soft-note">{localError}</div>:pois.length?<div className="local-grid">{pois.slice(0,9).map(x=><div className="local-place" key={x.id}><div className="local-avatar"><MapPin size={16}/></div><div><strong>{x.name}</strong><span>{nearbyCenter?haversine(x,nearbyCenter).toFixed(1):'—'} km nearby · {x.address||'Map entry'}</span></div><a href={safeUrl(x.website)||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name+' '+cityName)}`} target="_blank" rel="noreferrer" aria-label={`Open ${x.name}`}><ArrowUpRight size={18}/></a></div>)}</div>:<p className="soft-note">No mapped places returned in this category. <a href={googleLocalLink(poiKind)} target="_blank" rel="noreferrer">Try Google Maps ↗</a></p>}<div className="local-footer"><Info size={15}/> Location records come from {poiSource||'the connected provider'}; verify opening hours, current details and availability.</div></div>
     </section>}
     {activeSection==='money'&&<section className="section" id="money"><SectionTitle n="06 / KNOW YOUR NUMBERS" title="Your move, by the numbers." description="A what-if budget that responds to your household, selected rental, pay assumptions and timeline."/>
      <div className="card tax-card"><div className="tax-head"><div><strong>2026 take-home pay estimator</strong><p>Choose the state where you work. Destination and employment state can differ. Defaults to a single filer.</p></div><a href="https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers" target="_blank" rel="noreferrer">IRS 2026 rules ↗</a></div>
@@ -527,7 +463,7 @@ export default function Planner(){
      <div className="money-grid"><div className="card monthly-card"><Eyebrow>MONTHLY CASH FLOW</Eyebrow><div className={`money-hero ${(financial?.left||0)<0?'negative':''}`}>{fmt(financial?.left||0)} <span>left / month</span></div><div className="pay-track"><div style={{width:`${Math.min(100,Math.max(0,(financial?.expenses||0)/Math.max(1,financial?.net||1)*100))}%`}}/></div><div className="pay-hint">{fmt(financial?.expenses||0)} modeled expenses from {fmt(financial?.net||0)} estimated monthly pay (see tax assumptions above)</div><MoneyRow name="Rent" value={rent} sub={selected?'Listing asking rent':'Salary-derived illustration'}/><MoneyRow name="Groceries" value={financial?.groceries||0} sub={`${groupSize(plan!.household)} household members · estimate`}/><MoneyRow name="Utilities" value={financial?.utilities||0} sub="Planning assumption"/><MoneyRow name="Local transport" value={financial?.localTravel||0} sub="Planning assumption"/><MoneyRow name="Other essentials" value={financial?.other||0} sub="Planning assumption"/></div><div className="card upfront-card"><Eyebrow>ROUGH CASH REQUIRED TO MOVE</Eyebrow><div className="upfront-number">{fmt(financial?.upfront||0)}</div><p>Illustrative amount before flights; compare actual fares separately. No hidden provider quotes.</p><MoneyRow name="First month's rent" value={rent}/><MoneyRow name="Security deposit" value={rent} sub="Assumed 1× rent; local rules may differ"/><MoneyRow name="Temporary stay" value={financial?.stay||0} sub={`${financial?.nights} nights · ${financial?.rooms} modeled rooms`}/><MoneyRow name="Storage" value={financial?.storage||0} sub="Only when selected"/><MoneyRow name="Moving & setup" value={financial?.moving||0} sub={movingQuote!==null?'Your manually entered estimate; not provider-verified':suggestedMovingAllowance!==null?'MOVA 2026 cross-country category midpoint; not a quote':'MOVA planning allowance; not a quote'}/><div className="upfront-tip"><Info size={17}/> Actual state/local taxes, insurance, parking, rental fees, debts and other charges can differ from this model. Compare real quotes before spending.</div></div></div>
     </section>}
     </div></div>
-     <footer><div className="footer-brand">mova<span>.</span></div><p>Real places where available. Every estimate labeled. Built for the messy part between accepting the job and feeling at home.</p><span className="app-version">MOVA v0.14.4 · RealtyAPI + Google Places</span><button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>Back to top ↑</button></footer>
+     <footer><div className="footer-brand">mova<span>.</span></div><p>Real places where available. Every estimate labeled. Built for the messy part between accepting the job and feeling at home.</p><span className="app-version">MOVA v0.14.5 · Apartments.com + Google Places</span><button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>Back to top ↑</button></footer>
    </>}
   </main>
   {showPlanning&&<AskMovaChat open={chatOpen} onToggle={()=>setChatOpen(v=>!v)} history={chatMessages} busy={aiBusy} question={question} onQuestion={setQuestion} onAsk={ask}/>}

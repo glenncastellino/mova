@@ -108,7 +108,7 @@ export function normalizeApartmentsSearch(payload:unknown,choice:BedroomChoice):
   if(added) {diag.matched+=added;continue}
   if(!pos){unmapped.push({id:'apartments:'+key,address:addr,price:null,bedrooms:null,url});diag.unmapped++;continue}
   buildings.push({id:'apartments:'+key,name,address:addr,...pos,source:'RealtyAPI',status:'Building range only',
-   rentRange:rentLabel||'Price not verified',bedRange:buildingBeds||'Bedrooms require verification',
+   rentRange:rentLabel||'See current prices',bedRange:buildingBeds||'Bedrooms require verification',
    amenities,photos:pic,url,providerName:'Apartments.com',matchesSearch:true});
   diag.matched++;
  }

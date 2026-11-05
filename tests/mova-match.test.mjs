@@ -81,11 +81,11 @@ test('real rental provider integration requires explicit opt-in and caps detail 
 });
 test('Find My Mova waits for button click and retains the existing Google map',()=>{
   const source=readFileSync('src/components/Planner.tsx','utf8');
-  assert.match(source,/Find matching homes/);
+  assert.match(source,/Explore my matches/);
   assert.match(source,/rankSpatialRentals\(allRentals/);
   assert.doesNotMatch(source,/rankMovaHomes\(allRentals/);
   assert.match(source,/rentals=\{displayRentals\}/);
-  assert.match(source,/Zillow search:/);
+  assert.match(source,/Apartments.com listings/);
   const auto=source.match(/useEffect\(\(\)=>\{if\(!plan\|\|!showPlanning\)return;[^\n]+/);
   assert.ok(auto);assert.doesNotMatch(auto[0],/activeSection==='housing'/);
 });

@@ -55,13 +55,12 @@ test('normalizer accepts data.searchResults, Zillow props and nested results env
  assert.equal(zero.recognized,true);
  assert.equal(zero.items.length,0);
 });
-test('front end exposes exact prompt, diagnostic counts, alternate search mode and unmapped cards',()=>{
+test('front end no longer exposes Zillow alternate search, but preserves unmapped apartment details',()=>{
  const ui=readFileSync('src/components/Planner.tsx','utf8');
- assert.match(ui,/Zillow search:/);
- assert.match(ui,/zillowDiagnostics\.providerCount/);
- assert.match(ui,/zillowUnmapped\.map/);
- assert.match(ui,/Nearby map search/);
+ assert.doesNotMatch(ui,/Zillow search:|zillowDiagnostics|zillowUnmapped|Nearby map search/);
+ assert.match(ui,/unmappedRentals\.map/);
  assert.match(ui,/rentalsLoadedFor\.current='';/);
+ assert.match(ui,/Apartments.com listings/);
 });
 test('map viewport fits results and office rather than fixed list-dependent zoom',()=>{
  const map=readFileSync('src/components/GoogleMap.tsx','utf8');
@@ -70,11 +69,10 @@ test('map viewport fits results and office rather than fixed list-dependent zoom
  assert.match(map,/home=rentals\.find\(r=>r\.id===selected\)/);
  assert.doesNotMatch(map,/buildings\.length>9\?10:12/);
 });
-test('backend provides reasoned response counters and uses the destination city, not workplace filtering',()=>{
+test('backend returns Apartments.com diagnostics and searches the destination city',()=>{
  const route=readFileSync('src/app/api/rentals/route.ts','utf8');
- assert.match(route,/diagnostics:diagnostic/);
- assert.match(route,/searchPrompt:mode==='ai'/);
- assert.doesNotMatch(route,/haversine\(/);
- assert.match(route,/bedroomIsMatch/);
- assert.doesNotMatch(route,/high\*1\.8|high\*1\.4/);
+ assert.match(route,/diagnostics:data\.diagnostics/);
+ assert.match(route,/fetchApartmentsRealtyListings\(city,choice\)/);
+ assert.doesNotMatch(route,/haversine\(|fetchZillowRealtyListings|high\*1\.8|high\*1\.4/);
 });
+
