@@ -52,7 +52,8 @@ function Scorecard({score,hasPrice}:{score:SpatialBreakdown;hasPrice:boolean}){
    </div>
    <strong>{metric.score===null?'Not verified':metric.score+'/100'}</strong>
    <small className="spatial-metric-explain">{metric.score===null?metric.reason:
-    metric.key==='commute'?'Work is '+metric.nearestKm+' km away as the crow flies. Select a home to measure road travel time.':
+    metric.key==='commute'?metric.source==='Google Routes'?'About '+metric.minutes+' min driving (Google Routes estimate)':
+    'Work is '+metric.nearestKm+' km straight-line away; driving time is unverified':
     (metric.count??0)+' observed places in reach · nearest sampled '+(metric.nearestKm??'—')+' km'}</small>
   </div>)}
   <div className="spatial-score-foot">
