@@ -1,3 +1,13 @@
+## v0.14.6 — Interactive apartment map, shortlists and apartment-centered Nearby
+
+- Rental map now shows only saved workplace (where relevant) and top ranked Apartments.com rental options; hides grocery, café and other POI pins from Rentals.
+- Larger, calmer, draggable map with direct scroll/pinch zoom, numbered suggestions, highlighted saved homes, polished Google Maps popups and provider handoffs.
+- Apartment shortlist with removable heart buttons, local/browser persistence, scoped to destination city, and a prominent shortcut to Nearby.
+- Nearby shows the saved shortlist and requires choosing an apartment before searching food, cafés, groceries, gyms or essentials around that apartment's coordinates. Switching apartments refreshes the location context.
+- Google Maps script loader now handles retries and recovered browser tabs; map also refreshes when its container becomes visible or is resized, and preserves manual panning on unrelated component updates.
+- Real provider data and map locations remain unchanged; images to be addressed in a later iteration. No extra Places queries triggered before the user chooses a saved apartment in Nearby.
+- Founder-authorized release through main and Cloudflare production, followed by live and browser smoke.
+
 ## v0.14.5 — Apartments.com neighborhood matches and simplified rental discovery
 
 - Apartments.com via RealtyAPI is now MOVA's sole rental discovery source; removed Zillow and alternative search controls from the experience.

@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {ArrowRight,ArrowUpRight,Banknote,BriefcaseBusiness,CalendarClock,CalendarDays,CarFront,Check,ChevronDown,ChevronRight,Clock3,Coffee,Compass,ExternalLink,House,Hotel,Info,LoaderCircle,MapPin,Menu,Minus,Navigation,Plus,RefreshCw,Search,ShieldAlert,ShoppingBasket,Sparkles,Store,TrainFront,Truck,Users,Wallet,X} from 'lucide-react';
+import {ArrowRight,ArrowUpRight,Banknote,BriefcaseBusiness,Heart,CalendarClock,CalendarDays,CarFront,Check,ChevronDown,ChevronRight,Clock3,Coffee,Compass,ExternalLink,House,Hotel,Info,LoaderCircle,MapPin,Menu,Minus,Navigation,Plus,RefreshCw,Search,ShieldAlert,ShoppingBasket,Sparkles,Store,TrainFront,Truck,Users,Wallet,X} from 'lucide-react';
 import type {Coord,GeocodeResult,Place,Rental,TravelMode} from '@/lib/types';
 import {addDays,currency,haversine,shortDate} from '@/lib/planning';
 import {housingGuidance,leaseModel,relocationCosts,recommendArrival,compareEarlyKeys,bedroomsSuggested,type Household,groupSize} from '@/lib/relocation';
@@ -18,9 +18,10 @@ type RentalDiagnostics={providerCount:number;matched:number;unmapped:number;excl
 import {findGoogleSpatialInBrowser} from '@/lib/google-spatial-browser';
 import type {GoogleSpatialResult,PlaceZone} from '@/lib/google-spatial';
 import {rankSpatialRentals,rankSpatialBuildings,dedupeSpatialPois,type SpatialPoi} from '@/lib/spatial-accessibility';
-import {SpatialRentalCards,SpatialBuildingCards,SpatialMetricLegend} from './SpatialResults';
+import {SpatialRentalCards,SpatialBuildingCards} from './SpatialResults';
 import type {RentalCriterion} from '@/lib/rental-preferences';
 import type {RealtyBuilding} from '@/lib/realtyapi';
+import {SHORTLIST_KEY,fromBuilding,fromRental,normalizeShortlist,toggleShortlist,providerHandoff,type ShortlistedApartment} from '@/lib/rental-shortlist';
 import DestinationHero from './DestinationHero';
 import ResultsNavigation,{type ResultsSection} from './ResultsNavigation';
 import AskMovaChat,{type Advice,type ChatEntry} from './AskMovaChat';
@@ -73,12 +74,14 @@ export default function Planner(){
  const [googleRequests,setGoogleRequests]=useState({requested:0,succeeded:0,failed:0,centers:0});
  const [spatialCoverageKm,setSpatialCoverageKm]=useState(0);
  const [spatialCenter,setSpatialCenter]=useState<Coord|null>(null);
- const [showSpatialLayers,setShowSpatialLayers]=useState(true);
  const [matchPlacesAvailable,setMatchPlacesAvailable]=useState(false);
  const [matchProvider,setMatchProvider]=useState('RealtyAPI');
  const [matchNotice,setMatchNotice]=useState('');
  const [rentalNotice,setRentalNotice]=useState('');
  const [marketBuildings,setMarketBuildings]=useState<RealtyBuilding[]>([]);
+ const [savedApartments,setSavedApartments]=useState<ShortlistedApartment[]>([]);
+ const [shortlistReady,setShortlistReady]=useState(false);
+ const [nearbyApartmentId,setNearbyApartmentId]=useState('');
  const [unmappedRentals,setUnmappedRentals]=useState<UnmappedRental[]>([]);
  const [rentalDiagnostics,setRentalDiagnostics]=useState<RentalDiagnostics|null>(null);
  const lastMatchPlace=useRef('');
@@ -101,6 +104,14 @@ export default function Planner(){
      setRentalPreferences(normalizePreferences(s.rentalPreferences));
     }}catch{}setReady(true)},[]);
  useEffect(()=>{if(ready)try{localStorage.setItem('mova-v03',JSON.stringify({plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,matchPriorityInitialized:true}));localStorage.removeItem('movewise-v03')}catch{}},[plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,ready]);
+ useEffect(()=>{try{const raw=localStorage.getItem(SHORTLIST_KEY);if(raw){const s=JSON.parse(raw) as unknown;
+  const obj=s&&typeof s==='object'&&!Array.isArray(s)?s as {items?:unknown;activeNearbyId?:unknown}:{items:s};
+  setSavedApartments(normalizeShortlist(obj.items));
+  if(typeof obj.activeNearbyId==='string')setNearbyApartmentId(obj.activeNearbyId.slice(0,180));
+ }}catch{}finally{setShortlistReady(true)}},[]);
+ useEffect(()=>{if(!shortlistReady)return;try{localStorage.setItem(SHORTLIST_KEY,
+  JSON.stringify({items:savedApartments,activeNearbyId:nearbyApartmentId}))}catch{}
+ },[shortlistReady,savedApartments,nearbyApartmentId]);
  const taxState=taxPrefs.state||(plan?(canCommute(plan)?plan.office?.regionCode:plan.city.regionCode)||plan.city.regionCode||'':'');
  const taxResult=useMemo(()=>{if(!plan)return null;try{return estimateTakehome2026({gross:plan.salary,state:taxState,filing:taxPrefs.filing,ficaExempt:taxPrefs.ficaExempt,monthlyDeductions:Number(taxPrefs.monthlyDeductions||0),stateAnnualOverride:taxPrefs.stateOverride.trim()?Number(taxPrefs.stateOverride):null})}catch{return null}},[plan?.salary,taxState,taxPrefs]);
  const estimatedNet=taxResult?.monthlyNet??taxResult?.netBeforeState;
@@ -126,17 +137,29 @@ export default function Planner(){
  const spatialBuildings=useMemo(()=>plan&&matchRequested&&spatialOptions?
    rankSpatialBuildings(marketBuildings,spatialOptions):[],[plan,matchRequested,marketBuildings,spatialOptions]);
  const displayRentals=matchRequested?spatialRentals:[];
- const mapSpatialPois=useMemo(()=>{
-  if(!showSpatialLayers||!plan)return [];
-  const mid=selected||spatialRentals[0]||spatialBuildings[0]||plan.city;
-  return [...new Set(spatialPois.map(p=>p.kind))].flatMap(kind=>
-   spatialPois.filter(p=>p.kind===kind)
-    .sort((a,b)=>haversine(a,mid)-haversine(b,mid)).slice(0,14)).slice(0,110);
- },[spatialPois,showSpatialLayers,plan,selected,spatialRentals,spatialBuildings]);
- const planCenter=plan?workLocation(plan):null;
  const planOffice=canCommute(plan)?plan?.office:undefined;
  const center=plan?.city||{lat:33.4484,lon:-112.074};
- const nearbyCenter=selected||planCenter;
+ const cityKey=plan?.city.label||'';
+ const shortlist=useMemo(()=>savedApartments.filter(a=>a.cityKey===cityKey),[savedApartments,cityKey]);
+ const shortlistIds=useMemo(()=>shortlist.map(a=>a.id),[shortlist]);
+ const nearbyApartment=shortlist.find(a=>a.id===nearbyApartmentId)||null;
+ const nearbyCenter=nearbyApartment?{lat:nearbyApartment.lat,lon:nearbyApartment.lon}:null;
+ const toggleApartment=useCallback((id:string)=>{
+  if(!cityKey)return;
+  const building=spatialBuildings.find(a=>a.id===id);
+  const rental=spatialRentals.find(a=>a.id===id);
+  if(!building&&!rental)return;
+  const item=building?fromBuilding(building,cityKey):fromRental(rental!,cityKey);
+  const existed=savedApartments.some(a=>a.id===id&&a.cityKey===cityKey);
+  setSavedApartments(items=>toggleShortlist(items,item));
+  if(existed&&nearbyApartmentId===id){setNearbyApartmentId('');setPois([])}
+ },[cityKey,spatialBuildings,spatialRentals,savedApartments,nearbyApartmentId]);
+ const exploreApartment=(id:string)=>{
+  if(!shortlist.some(a=>a.id===id))return;
+  setNearbyApartmentId(id);setPois([]);setLocalError('');
+  setActiveSection('local');
+  requestAnimationFrame(()=>document.getElementById('results-start')?.scrollIntoView({behavior:'smooth',block:'start'}));
+ };
  const poiCounts=useMemo(()=>({[poiKind]:pois.length,hotel:stayPlaces.length,storage:storagePlaces.length}),[poiKind,pois,stayPlaces,storagePlaces]);
  const showPlanning=Boolean(plan&&viewPlan&&!editing);
  const cityName=plan?.city.city||plan?.city.label.split(',')[0]||'your new city';
@@ -252,7 +275,7 @@ export default function Planner(){
   }finally{setMatchRequested(true);setMatchBusy(false)}
  };
  useEffect(()=>{if(!plan||!showPlanning)return;const place=workLocation(plan);const key=String(place.lat)+','+String(place.lon);if(activeSection==='landing'&&arrivalLoadedFor.current!==key){arrivalLoadedFor.current=key;void loadPlaces(place,'hotel',setStayPlaces,6500);void loadPlaces(place,'storage',setStoragePlaces,6500)}},[plan,showPlanning,activeSection,loadPlaces]);
- useEffect(()=>{if(!nearbyCenter||!showPlanning||activeSection!=='local')return;let ignore=false;setPoiBusy(true);setLocalError('');dataJson<{results:Place[];source?:string}>(`/api/places?lat=${nearbyCenter.lat}&lon=${nearbyCenter.lon}&kind=${poiKind}&radius=3500`).then(d=>{if(!ignore){setPois(d.results||[]);setPoiSource(d.source||'Location provider')}}).catch(e=>{if(!ignore){setPois([]);setPoiSource('');setLocalError(e instanceof Error?e.message:'Nearby locations unavailable')}}).finally(()=>{if(!ignore)setPoiBusy(false)});return()=>{ignore=true}},[nearbyCenter?.lat,nearbyCenter?.lon,poiKind,showPlanning,activeSection]);
+ useEffect(()=>{if(!nearbyCenter||!showPlanning||activeSection!=='local'){setPois([]);return}let ignore=false;setPoiBusy(true);setLocalError('');dataJson<{results:Place[];source?:string}>(`/api/places?lat=${nearbyCenter.lat}&lon=${nearbyCenter.lon}&kind=${poiKind}&radius=3500`).then(d=>{if(!ignore){setPois(d.results||[]);setPoiSource(d.source||'Location provider')}}).catch(e=>{if(!ignore){setPois([]);setPoiSource('');setLocalError(e instanceof Error?e.message:'Nearby locations unavailable')}}).finally(()=>{if(!ignore)setPoiBusy(false)});return()=>{ignore=true}},[nearbyCenter?.lat,nearbyCenter?.lon,poiKind,showPlanning,activeSection]);
  const geocode=async(label:string,selection:GeocodeResult|null,signal?:AbortSignal)=>selection?.label===label?selection:(await dataJson<{result:GeocodeResult}>(`/api/geocode?q=${encodeURIComponent(label)}`,{signal})).result;
  const detectOrigin=()=>{
   setOriginMessage('');
@@ -395,15 +418,29 @@ export default function Planner(){
         <span>·</span><span>{matchPlacesAvailable?'Ranked for your priorities':'Explore the communities below'}</span>
        </div>}
        {matchRequested&&matchNotice&&!matchPlacesAvailable&&<p className="mova-search-status">{matchNotice}</p>}
+       {matchRequested&&<div className="mova-shortlist-strip" role="status">
+        <div><Heart size={17} fill={shortlist.length?'currentColor':'none'}/><strong>{shortlist.length} shortlisted</strong>
+        <span>Save your favorites, then explore what life looks like around each one.</span></div>
+        <button type="button" onClick={()=>changeSection('local')} disabled={!shortlist.length}>
+         Explore shortlist <ArrowRight size={15}/></button>
+       </div>}
       </div>
-      <div className="rental-google-toolbar"><span className="rental-provider-kicker"><MapPin size={14}/> GOOGLE MAPS</span><span>{GOOGLE?'Rental locations on Google Maps':'Map is unavailable'}</span><a href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore area on Google Maps <ArrowUpRight size={14}/></a></div>
-      <div className="spatial-map-controls">
- <label className="check-box"><input type="checkbox" checked={showSpatialLayers} onChange={e=>setShowSpatialLayers(e.target.checked)}/> Show nearby place categories on map</label>
- {matchRequested&&<small>{spatialPois.length.toLocaleString()} nearby places from Google</small>}
- {matchRequested&&spatialPois.length>0&&<SpatialMetricLegend kinds={spatialKinds}/>}
- </div>
- <div className="housing-layout"><div className="map-container">{GOOGLE?<GoogleMap apiKey={GOOGLE} center={center} office={planOffice} rentals={displayRentals} buildings={matchRequested?spatialBuildings.slice(0,35):[]}
- places={matchRequested?apartmentPlaces:[]} spatialPois={matchRequested?mapSpatialPois:[]} selected={selectedId} onSelect={setSelectedId}/>:<div className="google-map-unconfigured"><MapPin size={35}/><h3>Google Maps integration is ready</h3><p>Add your restricted Google Maps browser key in Cloudflare to show interactive rental pins and places.</p><a href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore the area in Google Maps <ArrowUpRight size={15}/></a></div>}<div className="map-bubble"><MapPin size={14}/> Homes and nearby places</div></div><div className="rental-drawer"><div className="drawer-title"><strong>Your apartment matches <span>{displayRentals.length+spatialBuildings.length+unmappedRentals.length}</span></strong><Caption>{!matchRequested?'Your recommended home size is ready':rentState==='live'?`From ${matchProvider||'Apartments.com'}`:rentState==='loading'?'Loading rentals…':rentState==='missing'?'RealtyAPI key missing':'Rental listings unavailable'}</Caption></div>
+      <div className="rental-google-toolbar mova-clean-map-toolbar">
+        <div className="mova-map-toolbar-left"><span className="rental-provider-kicker"><MapPin size={14}/> APARTMENT MAP</span>
+         <strong>Places worth a closer look</strong>
+         <span>Drag to explore · scroll or pinch to zoom</span>
+        </div>
+        <div className="mova-map-toolbar-legend"><span><i className="mova-legend-dot work"/> Workplace</span><span><i className="mova-legend-dot home"/> Apartments</span><span><i className="mova-legend-dot saved"/> Saved</span></div>
+       </div>
+       <div className="housing-layout mova-curated-map-layout"><div className="map-container mova-curated-map-container">
+        {GOOGLE?<GoogleMap key={cityKey+'-housing'} apiKey={GOOGLE} center={center} office={planOffice}
+         rentalMode rentals={displayRentals} buildings={matchRequested?spatialBuildings.slice(0,30):[]}
+         places={[]} spatialPois={[]} shortlistedIds={shortlistIds}
+         selected={selectedId} onSelect={setSelectedId} onShortlist={toggleApartment}/>:
+         <div className="google-map-unconfigured"><MapPin size={35}/><h3>Map is unavailable</h3>
+          <p>Google Maps needs an enabled browser key. Your apartment list is still available.</p></div>}
+        <div className="map-bubble mova-minimal-map-bubble"><MapPin size={14}/> {matchRequested?Math.min(30,spatialBuildings.length+displayRentals.length)+' apartment options':'Your new city'} · {planOffice?'Workplace marked':'Explore your area'}</div>
+       </div><div className="rental-drawer"><div className="drawer-title"><strong>Your apartment matches <span>{displayRentals.length+spatialBuildings.length+unmappedRentals.length}</span></strong><Caption>{!matchRequested?'Your recommended home size is ready':rentState==='live'?`From ${matchProvider||'Apartments.com'}`:rentState==='loading'?'Loading rentals…':rentState==='missing'?'RealtyAPI key missing':'Rental listings unavailable'}</Caption></div>
       {(rentState==='error'||rentState==='missing')&&rentError&&<p className="soft-note" role="alert">{rentError}</p>}
       {!matchRequested&&!matchBusy&&<div className="rentals-empty"><Sparkles size={28}/><h3>Your next home starts here</h3><p>Your home size is recommended. Choose your neighborhood priorities, then explore matches.</p></div>}
       {matchRequested&&!displayRentals.length&&!spatialBuildings.length&&!unmappedRentals.length&&<div className="rentals-empty"><House size={28}/><h3>{rentState==='missing'?'RealtyAPI not connected':'No mappable rentals returned'}</h3><p>{rentState==='missing'?'The RealtyAPI key must be a Cloudflare Worker runtime Secret named REALTYAPI_KEY. The Google Maps key only supplies the map and places.':'Try another destination or browse more options directly on Apartments.com.'}</p><a className="outline-btn" href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore apartments on Google Maps <ArrowUpRight size={15}/></a></div>}
@@ -419,9 +456,11 @@ export default function Planner(){
        </article>)}
       </details>}
       {matchRequested&&!displayRentals.length&&apartmentPlaces.length>0&&<div className="apartment-explore"><strong>Explore apartment communities</strong><p>Real map locations, not active rental listings. Ask each property about current rents and availability.</p>{apartmentPlaces.slice(0,6).map(p=><a className="apartment-place-row" href={safeUrl(p.website)||googleLocalLink(p.name)} target="_blank" rel="noreferrer" key={p.id}><MapPin size={15}/><span>{p.name}</span><ArrowUpRight size={14}/></a>)}</div>}
-      {matchRequested&&<SpatialBuildingCards buildings={spatialBuildings} selectedId={selectedId} onSelect={setSelectedId}/>}
+      {matchRequested&&<SpatialBuildingCards buildings={spatialBuildings} selectedId={selectedId} onSelect={setSelectedId}
+        shortlistedIds={shortlistIds} onShortlist={toggleApartment} onExploreNearby={exploreApartment}/>}
       {matchRequested&&<SpatialRentalCards rentals={spatialRentals} selectedId={selectedId}
-       onSelect={id=>{setSelectedId(id);setLeaseOverride('')}} remote={effectiveWorkMode(plan)==='remote'}/>} 
+       onSelect={id=>{setSelectedId(id);setLeaseOverride('')}} remote={effectiveWorkMode(plan)==='remote'}
+        shortlistedIds={shortlistIds} onShortlist={toggleApartment} onExploreNearby={exploreApartment}/>} 
       </div></div>
       {selected&&<div className="card selected-home">
        <div><Eyebrow>CURRENT HOME TO COMPARE</Eyebrow><h3>{selected.address}</h3>
@@ -448,7 +487,68 @@ export default function Planner(){
       </div></div>}
       <Trust>No neighborhood “safety score” is invented. For location-specific safety, compare official incident data and visit the area. <a href="https://cde.ucr.cjis.gov/" target="_blank" rel="noreferrer">FBI Crime Data Explorer ↗</a></Trust>
     </section>}
-    {activeSection==='local'&&<section className="section" id="local"><SectionTitle n="05 / FEEL AT HOME" title="Build your life around this address." description="Explore real map records for groceries, fitness, community and family essentials near a chosen home." action={<span className="small-pill"><MapPin size={14}/> {poiSource||"Nearby places"}</span>}/><div className="local-card card">{GOOGLE&&nearbyCenter&&<div className="nearby-google-map"><GoogleMap apiKey={GOOGLE} center={nearbyCenter} office={planOffice} rentals={[]} places={pois} onSelect={()=>{}}/></div>}<div className="category-strip">{CATEGORIES.map(x=>{const Icon=x.icon;return <button key={x.id} className={poiKind===x.id?'active':''} onClick={()=>setPoiKind(x.id)}><Icon size={16}/>{x.name}</button>})}</div>{poiBusy?<div className="loading-content"><LoaderCircle className="spin"/> Searching local places…</div>:localError?<div className="soft-note">{localError}</div>:pois.length?<div className="local-grid">{pois.slice(0,9).map(x=><div className="local-place" key={x.id}><div className="local-avatar"><MapPin size={16}/></div><div><strong>{x.name}</strong><span>{nearbyCenter?haversine(x,nearbyCenter).toFixed(1):'—'} km nearby · {x.address||'Map entry'}</span></div><a href={safeUrl(x.website)||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name+' '+cityName)}`} target="_blank" rel="noreferrer" aria-label={`Open ${x.name}`}><ArrowUpRight size={18}/></a></div>)}</div>:<p className="soft-note">No mapped places returned in this category. <a href={googleLocalLink(poiKind)} target="_blank" rel="noreferrer">Try Google Maps ↗</a></p>}<div className="local-footer"><Info size={15}/> Location records come from {poiSource||'the connected provider'}; verify opening hours, current details and availability.</div></div>
+    {activeSection==='local'&&<section className="section mova-nearby-explorer" id="local">
+     <SectionTitle n="05 / YOUR NEW NEIGHBORHOOD" title="Explore life around your favorites."
+      description="Shortlist apartments first. Then choose one to see the groceries, cafés, food, fitness and essentials nearby."
+      action={<span className="small-pill"><Heart size={14} fill={shortlist.length?'currentColor':'none'}/> {shortlist.length} saved</span>}/>
+     <div className="mova-nearby-shortlist card">
+      <div className="mova-nearby-shortlist-head">
+       <div><span className="mova-overline">YOUR APARTMENT SHORTLIST</span><h3>Where could you see yourself living?</h3>
+        <p>Choose an apartment to explore its neighborhood. Switch between saved options anytime.</p></div>
+       <span className="mova-saved-counter">{shortlist.length} saved</span>
+      </div>
+      {shortlist.length?<div className="mova-nearby-shortlist-list">
+       {shortlist.map((apt,i)=><article className={'mova-nearby-choice'+(nearbyApartmentId===apt.id?' is-active':'')} key={apt.cityKey+'-'+apt.id}>
+        <span className="mova-nearby-choice-index">{String(i+1).padStart(2,'0')}</span>
+        <div className="mova-nearby-choice-copy"><strong>{apt.name}</strong><span>{apt.address}</span>
+         <small>{apt.priceLabel} · {apt.bedLabel}</small></div>
+        <div className="mova-nearby-choice-actions">
+         <button type="button" className="mova-explore-choice" aria-pressed={nearbyApartmentId===apt.id}
+          onClick={()=>{setNearbyApartmentId(apt.id);setPois([]);setLocalError('');}}>
+          {nearbyApartmentId===apt.id?<><Check size={16}/> Exploring</>:<><MapPin size={16}/> Explore area</>}</button>
+         <button type="button" className="mova-remove-choice" title={'Remove '+apt.name} aria-label={'Remove '+apt.name+' from shortlist'}
+          onClick={()=>{setSavedApartments(v=>v.filter(x=>!(x.id===apt.id&&x.cityKey===apt.cityKey)));
+           if(nearbyApartmentId===apt.id){setNearbyApartmentId('');setPois([])}}}><X size={17}/></button>
+        </div>
+       </article>)}
+      </div>:<div className="mova-nearby-empty">
+       <Heart size={28}/><strong>No apartments shortlisted yet</strong>
+       <p>Browse recommended apartments and tap the heart on the ones you like. Your choices stay saved in this browser.</p>
+       <button type="button" className="primary-btn" onClick={()=>changeSection('housing')}>
+        Browse rentals <ArrowRight size={16}/></button>
+      </div>}
+     </div>
+     {nearbyApartment&&nearbyCenter?<div className="local-card card mova-nearby-chosen">
+      <div className="mova-nearby-selected-banner"><div><span className="mova-overline">EXPLORING AROUND</span>
+       <h3>{nearbyApartment.name}</h3><p>{nearbyApartment.address}</p></div>
+       <a href={providerHandoff(nearbyApartment.name,nearbyApartment.address,nearbyApartment.url).url} target="_blank" rel="noopener noreferrer">
+        {nearbyApartment.url?'View apartment listing':'Find apartment listing'} <ExternalLink size={15}/></a>
+      </div>
+      <div className="category-strip" aria-label="Choose nearby place category">
+       {CATEGORIES.map(x=>{const Icon=x.icon;return <button type="button" key={x.id}
+        className={poiKind===x.id?'active':''} aria-pressed={poiKind===x.id}
+        onClick={()=>setPoiKind(x.id)}><Icon size={16}/>{x.name}</button>})}
+      </div>
+      {GOOGLE&&<div className="nearby-google-map">
+       <GoogleMap key={cityKey+'-nearby'} apiKey={GOOGLE} center={nearbyCenter}
+        buildings={[{id:nearbyApartment.id,name:nearbyApartment.name,address:nearbyApartment.address,
+         lat:nearbyApartment.lat,lon:nearbyApartment.lon,bedRange:nearbyApartment.bedLabel,
+         rentRange:nearbyApartment.priceLabel,source:'RealtyAPI',status:'Building range only',
+         url:nearbyApartment.url}]}
+        rentals={[]} places={pois} selected={nearbyApartmentId} onSelect={()=>{}}/></div>}
+      {poiBusy?<div className="loading-content"><LoaderCircle className="spin"/> Finding places around this apartment…</div>:
+       localError?<div className="soft-note" role="alert">{localError}</div>:
+       pois.length?<div className="local-grid">{pois.slice(0,9).map(x=><div className="local-place" key={x.id}>
+        <div className="local-avatar"><MapPin size={16}/></div><div><strong>{x.name}</strong>
+         <span>{haversine(x,nearbyCenter).toFixed(1)} km nearby · {x.address||'Map entry'}</span></div>
+        <a href={safeUrl(x.website)||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.name+' '+cityName)}
+         target="_blank" rel="noopener noreferrer" aria-label={'Open '+x.name}><ArrowUpRight size={18}/></a>
+       </div>)}</div>:
+       <p className="soft-note">No places returned for this category around the selected apartment. Try another category.</p>}
+      <div className="local-footer"><Info size={15}/> Results around {nearbyApartment.name} come from {poiSource||'the location provider'}; verify opening hours and details.</div>
+     </div>:shortlist.length?<div className="mova-nearby-prompt"><MapPin size={22}/>
+      <div><strong>Select one of your saved apartments above</strong><p>We'll show places around that specific location, not the whole city.</p></div>
+     </div>:null}
     </section>}
     {activeSection==='money'&&<section className="section" id="money"><SectionTitle n="06 / KNOW YOUR NUMBERS" title="Your move, by the numbers." description="A what-if budget that responds to your household, selected rental, pay assumptions and timeline."/>
      <div className="card tax-card"><div className="tax-head"><div><strong>2026 take-home pay estimator</strong><p>Choose the state where you work. Destination and employment state can differ. Defaults to a single filer.</p></div><a href="https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers" target="_blank" rel="noreferrer">IRS 2026 rules ↗</a></div>
@@ -463,7 +563,7 @@ export default function Planner(){
      <div className="money-grid"><div className="card monthly-card"><Eyebrow>MONTHLY CASH FLOW</Eyebrow><div className={`money-hero ${(financial?.left||0)<0?'negative':''}`}>{fmt(financial?.left||0)} <span>left / month</span></div><div className="pay-track"><div style={{width:`${Math.min(100,Math.max(0,(financial?.expenses||0)/Math.max(1,financial?.net||1)*100))}%`}}/></div><div className="pay-hint">{fmt(financial?.expenses||0)} modeled expenses from {fmt(financial?.net||0)} estimated monthly pay (see tax assumptions above)</div><MoneyRow name="Rent" value={rent} sub={selected?'Listing asking rent':'Salary-derived illustration'}/><MoneyRow name="Groceries" value={financial?.groceries||0} sub={`${groupSize(plan!.household)} household members · estimate`}/><MoneyRow name="Utilities" value={financial?.utilities||0} sub="Planning assumption"/><MoneyRow name="Local transport" value={financial?.localTravel||0} sub="Planning assumption"/><MoneyRow name="Other essentials" value={financial?.other||0} sub="Planning assumption"/></div><div className="card upfront-card"><Eyebrow>ROUGH CASH REQUIRED TO MOVE</Eyebrow><div className="upfront-number">{fmt(financial?.upfront||0)}</div><p>Illustrative amount before flights; compare actual fares separately. No hidden provider quotes.</p><MoneyRow name="First month's rent" value={rent}/><MoneyRow name="Security deposit" value={rent} sub="Assumed 1× rent; local rules may differ"/><MoneyRow name="Temporary stay" value={financial?.stay||0} sub={`${financial?.nights} nights · ${financial?.rooms} modeled rooms`}/><MoneyRow name="Storage" value={financial?.storage||0} sub="Only when selected"/><MoneyRow name="Moving & setup" value={financial?.moving||0} sub={movingQuote!==null?'Your manually entered estimate; not provider-verified':suggestedMovingAllowance!==null?'MOVA 2026 cross-country category midpoint; not a quote':'MOVA planning allowance; not a quote'}/><div className="upfront-tip"><Info size={17}/> Actual state/local taxes, insurance, parking, rental fees, debts and other charges can differ from this model. Compare real quotes before spending.</div></div></div>
     </section>}
     </div></div>
-     <footer><div className="footer-brand">mova<span>.</span></div><p>Real places where available. Every estimate labeled. Built for the messy part between accepting the job and feeling at home.</p><span className="app-version">MOVA v0.14.5 · Apartments.com + Google Places</span><button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>Back to top ↑</button></footer>
+     <footer><div className="footer-brand">mova<span>.</span></div><p>Real places where available. Every estimate labeled. Built for the messy part between accepting the job and feeling at home.</p><span className="app-version">MOVA v0.14.6 · Apartment shortlist + Google Maps</span><button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>Back to top ↑</button></footer>
    </>}
   </main>
   {showPlanning&&<AskMovaChat open={chatOpen} onToggle={()=>setChatOpen(v=>!v)} history={chatMessages} busy={aiBusy} question={question} onQuestion={setQuestion} onAsk={ask}/>}
