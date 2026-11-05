@@ -122,7 +122,7 @@ export function normalizeZillowSearch(payload:unknown,minimumBedrooms:number):Zi
         status:'Zillow rental listing',url:link});
     }else{
       buildings.push({id,name,address:name,...position,rentRange:'Price not displayed',
-        bedRange:bed===null?'Bedrooms not displayed':bed+' bedrooms',
+        bedRange:bed===null?'Bedrooms not displayed':bed+' bedrooms',url:link,
         source:'RealtyAPI',status:'Building range only'});
     }
     diagnostics.matched++;
