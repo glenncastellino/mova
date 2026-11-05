@@ -210,7 +210,7 @@ export default function Planner(){
   if(!plan||matchBusy)return;
   setMatchBusy(true);setMatchRequested(false);setSelectedId('');setMatchNotice('');
   const rentalKey=[plan.city.lat.toFixed(4),plan.city.lon.toFixed(4),plan.city.label,guidance.beds,zillowMode].join('|');
-  const selectedKinds=rentalPreferences.map(p=>p.key).filter(k=>k!=='commute') as RentalCriterion[];
+  const selectedKinds=rentalPreferences.map(p=>p.key).filter(k=>k!=='commute') as Exclude<RentalCriterion,'commute'>[];
   const poiKey=[rentalKey,selectedKinds.slice().sort().join(',')].join(':');
   try{
    let points:Coord[]=[...rentals,...marketBuildings,...manual].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
