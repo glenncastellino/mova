@@ -107,11 +107,12 @@ export default function Planner(){
     if(typeof s.movingQuote==='number'&&Number.isFinite(s.movingQuote)&&s.movingQuote>=0&&s.movingQuote<=100000)setMovingQuote(s.movingQuote);
     if(['bags','boxes','studio','one_bed','two_bed','three_plus'].includes(s.movingLoad))setMovingLoad(s.movingLoad);
     if(typeof s.movingPickupDate==='string'&&(s.movingPickupDate===''||freshDate(s.movingPickupDate)))setMovingPickupDate(s.movingPickupDate);
-    if(Array.isArray(s.rentalPreferences))setRentalPreferences(normalizePreferences(s.rentalPreferences));
+    if(Array.isArray(s.rentalPreferences)&&(s.rentalPreferences.length>0||s.matchPriorityInitialized===true))
+     setRentalPreferences(normalizePreferences(s.rentalPreferences));
     if(validBedroomChoice(s.bedroomChoice))setBedroomChoice(s.bedroomChoice);
     else if(s.plan?.household)setBedroomChoice(suggestedBedroomChoice(bedroomsSuggested(s.plan.household)));
     if(validRentTier(s.rentTier))setRentTier(s.rentTier==='above_average'?'premium':s.rentTier);}}catch{}setReady(true)},[]);
- useEffect(()=>{if(ready)try{localStorage.setItem('mova-v03',JSON.stringify({plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,rentTier,bedroomChoice}));localStorage.removeItem('movewise-v03')}catch{}},[plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,rentTier,bedroomChoice,ready]);
+ useEffect(()=>{if(ready)try{localStorage.setItem('mova-v03',JSON.stringify({plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,rentTier,bedroomChoice,matchPriorityInitialized:true}));localStorage.removeItem('movewise-v03')}catch{}},[plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,rentTier,bedroomChoice,ready]);
  const taxState=taxPrefs.state||(plan?(canCommute(plan)?plan.office?.regionCode:plan.city.regionCode)||plan.city.regionCode||'':'');
  const taxResult=useMemo(()=>{if(!plan)return null;try{return estimateTakehome2026({gross:plan.salary,state:taxState,filing:taxPrefs.filing,ficaExempt:taxPrefs.ficaExempt,monthlyDeductions:Number(taxPrefs.monthlyDeductions||0),stateAnnualOverride:taxPrefs.stateOverride.trim()?Number(taxPrefs.stateOverride):null})}catch{return null}},[plan?.salary,taxState,taxPrefs]);
  const estimatedNet=taxResult?.monthlyNet??taxResult?.netBeforeState;
