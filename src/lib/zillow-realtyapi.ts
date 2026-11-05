@@ -20,7 +20,7 @@ export function parseBedrooms(value:unknown):number|null{
  if(typeof value!=='string')return null;
  const text=value.trim().toLowerCase();
  if(text==='studio'||text==='efficiency'||text==='0 bd'||text==='0 bed'||text==='0 beds'||text==='0 bedrooms')return 0;
- const m=text.match(/^(\\d{1,2})(?:\\s*(?:bed(?:room)?s?|bd|br))?$/);
+ const m=text.match(/^(\d{1,2})(?:\s*(?:bed(?:room)?s?|bd|br))?$/);
  if(!m)return null;
  const beds=Number(m[1]);return beds<=20?beds:null;
 }
