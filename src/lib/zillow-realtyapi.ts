@@ -14,6 +14,16 @@ const number=(x:unknown):number|null=>{
   if(!m)return null;
   const n=Number(m[1]);return Number.isFinite(n)?n:null;
 };
+/** Zillow sometimes reports studio bedrooms as text rather than numeric 0. */
+export function parseBedrooms(value:unknown):number|null{
+ if(typeof value==='number')return Number.isInteger(value)&&value>=0&&value<=20?value:null;
+ if(typeof value!=='string')return null;
+ const text=value.trim().toLowerCase();
+ if(text==='studio'||text==='efficiency'||text==='0 bd'||text==='0 bed'||text==='0 beds'||text==='0 bedrooms')return 0;
+ const m=text.match(/^(\\d{1,2})(?:\\s*(?:bed(?:room)?s?|bd|br))?$/);
+ if(!m)return null;
+ const beds=Number(m[1]);return beds<=20?beds:null;
+}
 const address=(raw:Obj):string=>{
   const a=object(raw.address);
   const text=first(raw.formattedAddress,raw.addressString,raw.displayAddress,raw.fullAddress,
@@ -93,7 +103,7 @@ export function normalizeZillowSearch(payload:unknown,minimumBedrooms:number):Zi
     if(status(r)==='sale'||status(outer)==='sale'){diagnostics.excludedForSale++;continue}
     const name=address(r)||address(outer);
     if(!name){diagnostics.excludedNoAddress++;continue}
-    const bed=number(first(r.bedrooms,r.beds,outer.bedrooms,outer.beds));
+    const bed=parseBedrooms(first(r.bedrooms,r.beds,outer.bedrooms,outer.beds));
     if(bed!==null&&bed<minimumBedrooms){diagnostics.excludedTooFewBeds++;continue}
     const zpid=string(first(r.zpid,r.id,r.propertyId,outer.zpid,outer.id))||name;
     if(seen.has(zpid)){diagnostics.duplicates++;continue}seen.add(zpid);
