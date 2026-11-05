@@ -1,5 +1,16 @@
 # MOVA release notes
 
+## v0.14.1 — Google Places-only recommendation source
+
+- Remove OpenStreetMap/Overpass from MOVA Match and other Nearby Places lookup; Google Places (New) is now the source for grocery, food, shopping, healthcare and other selected priorities.
+- Search Google around adaptive centers derived from the actual Zillow rental point cloud, not just one workplace/destination circle. At most 20 Google Nearby Search requests per user click (up to five selected categories), with per-category rental coverage and no rental-radius cutoffs.
+- Use the existing server Google Maps key (Places API New) first; only if ZERO server queries succeed, retry using the existing browser Google Maps/Places library. Display specific HTTP/permissions error when neither works. Never invent place data.
+- Calculate category distance-decay from actual Google POI coordinates, no hard distance cutoff. Google 20-result limit is surfaced as sampled evidence; unobserved categories remain Unknown, not zero.
+- Property map, scorecard, evidence coverage and query counts now refer to Google Places (New), not OSM. No new key required if existing Google key has Places API (New) enabled; optional GOOGLE_PLACES_API_KEY may be used if server key cannot access Places.
+- Keep Google Routes measured commute, Zillow via RealtyAPI inventory, previous plan state, and Cloudflare deployment.
+
+---
+
 ## v0.14.0 — MOVA Spatial Match v1
 
 - Rental recommendations use actual spatial coordinates for Zillow rental homes, workplace and mapped amenities. Distance-decay gravity accessibility values multiple close choices, with diminishing returns.
