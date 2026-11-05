@@ -10,7 +10,7 @@ import {bedroomIsMatch,reportedBuildingBedrooms,type BedroomChoice} from './bedr
 export type SpatialPoi=MatchPoi&{name?:string;source?:'Google Places'};
 export type SpatialMetric={
   key:RentalCriterion;label:string;importance:number;
-  score:number|null;nearestKm:number|null;count:number|null;
+  score:number|null;nearestKm:number|null;count:number|null;minutes?:number|null;
   source:string;reason:string;
 };
 export type SpatialBreakdown={
@@ -26,6 +26,7 @@ export type SpatialOptions={
   preferences:RankedPreference[];minimumBedrooms:number;bedroomChoice?:BedroomChoice;housingLow:number;housingHigh:number;
   pois:SpatialPoi[];queriedKinds:RentalCriterion[];poiCenter:Coord;
   coverageRadiusKm:number;googleCoverage?:PlaceZone[];
+  commuteTimes?:Record<string,{minutes:number;distanceKm:number|null}>;
 };
 /** Deduplicate repeated Google Place IDs returned from overlapping rental neighborhoods. */
 export function dedupeSpatialPois(points:SpatialPoi[]):SpatialPoi[]{
@@ -108,13 +109,21 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
   const hasGoogleZones=Array.isArray(options.googleCoverage);
   let limitedKnown=0;
   for(const pref of prefs){
-    let score:number|null=null,nearestKm:number|null=null,count:number|null=null;
+    let score:number|null=null,nearestKm:number|null=null,count:number|null=null,minutes:number|null=null;
     let source='Unavailable',reason='Google Places has no verified coverage for this rental yet';
     if(pref.key==='commute'){
-      if(workDistance!==null){
+      const measured=options.commuteTimes?.[candidate.id];
+      if(measured&&Number.isFinite(measured.minutes)&&measured.minutes>=0){
+        minutes=measured.minutes;
+        nearestKm=typeof measured.distanceKm==='number'?measured.distanceKm:null;
+        score=Math.round(100*Math.exp(-minutes/27));
+        source='Google Routes';
+        reason='Measured driving-time estimate; the route can change with traffic and departure time';
+        sourceSet.add(source);
+      }else if(workDistance!==null){
         nearestKm=round(workDistance);score=Math.round(100*Math.exp(-workDistance/14));
         source='Straight-line proxy';
-        reason='Workplace distance; use Google Routes on the selected rental for measured travel time';
+        reason='Workplace distance; not measured travel time';
       }else reason='No workplace is set';
     }else{
       const zones=hasGoogleZones?options.googleCoverage!.filter(z=>
@@ -154,7 +163,7 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
     }
     if(score!==null){known++;scoreSum+=score*pref.importance;weightSum+=pref.importance}
     metrics.push({key:pref.key,label:names[pref.key],importance:pref.importance,
-      score,nearestKm,count,source,reason});
+      score,nearestKm,count,minutes,source,reason});
   }
   const price=typeof candidate.price==='number'?candidate.price:null;
   const priceScore=getPriceScore(price,options,prices);
