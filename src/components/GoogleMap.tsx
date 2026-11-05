@@ -59,11 +59,6 @@ function loadGoogle(key:string):Promise<void>{
  return window.__movaGooglePromise;
 }
 const pin=(point:Coord):LatLng=>({lat:point.lat,lng:point.lon});
-function safeApartmentsLink(link?:string):string|undefined{
- try{const u=new URL(link||'');return u.protocol==='https:'&&
-  (u.hostname==='apartments.com'||u.hostname.endsWith('.apartments.com'))?u.href:undefined}
- catch{return undefined}
-}
 function makeInfo(title:string,details:string,link?:string,save?:{saved:boolean;onClick:()=>void}):HTMLElement{
  const el=document.createElement('div');el.className='mova-google-popup mova-map-popup';
  const heading=document.createElement('strong');heading.textContent=title;el.appendChild(heading);
