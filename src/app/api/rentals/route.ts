@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {fail,safeNumber,isCoordinate} from "@/lib/net";
 import {fetchZillowRealtyListings,makeZillowAiPrompt,type ZillowSearchMode} from "@/lib/zillow-realtyapi";
-import {bedroomIsMatch,validBedroomChoice,bedroomMode,minBedrooms,type BedroomChoice} from "@/lib/bedrooms";
+import {bedroomIsMatch,reportedBuildingBedrooms,validBedroomChoice,bedroomMode,minBedrooms,type BedroomChoice} from "@/lib/bedrooms";
 
 export const runtime="nodejs";
 
@@ -37,15 +37,18 @@ export async function GET(req:NextRequest){
      if(choice)return bedroomIsMatch(beds,choice);
      return beds!==null&&(!exact||beds===bedrooms);
    };
-   const listings=result.listings.filter(r=>matches(r.bedrooms)).slice(0,60);
-   const buildings=result.buildings.filter(b=>{
-     if(!choice&&!exact)return true;
-     const match=b.bedRange.match(/^(\\d+) bedrooms?$/);
-     return match?matches(Number(match[1])):false;
-   }).slice(0,80);
-   const missingGeo=result.unmapped.filter(u=>matches(u.bedrooms)).slice(0,40);
+   const matchesListings=result.listings.filter(r=>matches(r.bedrooms));
+   const matchesBuildings=result.buildings.filter(b=>{
+     const reported=reportedBuildingBedrooms(b.bedRange);
+     // A single exact bedroom count is required before asserting this is a match.
+     return reported!==null&&matches(reported);
+   });
+   const matchesUnmapped=result.unmapped.filter(u=>matches(u.bedrooms));
    const unmet=result.listings.length+result.buildings.length+result.unmapped.length-
-     listings.length-buildings.length-missingGeo.length;
+     matchesListings.length-matchesBuildings.length-matchesUnmapped.length;
+   const listings=matchesListings.slice(0,60);
+   const buildings=matchesBuildings.slice(0,80);
+   const missingGeo=matchesUnmapped.slice(0,40);
    const diagnostic={...result.diagnostics,excludedOutsideArea:0,excludedBedroomChoice:unmet,
      shown:listings.length+buildings.length,unmapped:missingGeo.length};
    const note=diagnostic.providerCount===0?
