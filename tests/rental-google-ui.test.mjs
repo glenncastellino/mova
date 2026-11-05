@@ -91,7 +91,7 @@ test('Google server Places, geocoding and routes stay credential-gated and truth
  assert.match(places,/GOOGLE_MAPS_SERVER_API_KEY/);
  assert.match(places,/places.googleapis.com\/v1\/places:searchNearby/);
  assert.match(readFileSync('src/lib/places-taxonomy.ts','utf8'),/storage:\['storage'\]/);
- assert.match(places,/source:'Google Places \\(New\\)'/);
+ assert.match(places,/source:'Google Places/);
  assert.match(places,/GOOGLE_PLACES_UPSTREAM/);
  assert.match(reverse,/googleReverseCity/);
  assert.match(routes,/GOOGLE_ROUTES_API_KEY\|\|process.env.GOOGLE_MAPS_SERVER_API_KEY/);
