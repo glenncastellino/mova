@@ -62,6 +62,7 @@ test('category without mapped coverage remains unknown rather than zero',()=>{
  assert.equal(found[0].spatial.metrics[0].score,null);
  assert.equal(found[0].spatial.confidence,0);
  assert.equal(found[0].spatial.status,'price_only');
+ assert.equal(found[0].spatial.overall,null,'missing spatial features cannot produce a spatial score');
 });
 test('home outside POI search region remains discoverable without fabricated accessibility',()=>{
  const far=home('uncovered',33.75,-112.08,1750);
