@@ -43,18 +43,20 @@ export async function GET(req:NextRequest){
      const match=b.bedRange.match(/^(\\d+) bedrooms?$/);
      return match?matches(Number(match[1])):false;
    }).slice(0,80);
-   const unmet=result.listings.length+result.buildings.length-listings.length-buildings.length;
+   const missingGeo=result.unmapped.filter(u=>matches(u.bedrooms)).slice(0,40);
+   const unmet=result.listings.length+result.buildings.length+result.unmapped.length-
+     listings.length-buildings.length-missingGeo.length;
    const diagnostic={...result.diagnostics,excludedOutsideArea:0,excludedBedroomChoice:unmet,
-     shown:listings.length+buildings.length,unmapped:result.unmapped.length};
+     shown:listings.length+buildings.length,unmapped:missingGeo.length};
    const note=diagnostic.providerCount===0?
      "Zillow returned no properties for this search. Try the location search method.":
-     !listings.length&&!buildings.length&&!result.unmapped.length?
+     !listings.length&&!buildings.length&&!missingGeo.length?
      "Zillow returned results, but none matched the selected bedroom size or had usable rental details.":
      "Zillow listings loaded. The map fits the returned locations; properties without coordinates appear separately.";
    return NextResponse.json({status:"live",source:"RealtyAPI",provider:"Zillow",
      searchMode:mode,bedroomChoice:choice,searchPrompt:mode==='ai'?makeZillowAiPrompt({location:city,
        minimumBedrooms:bedrooms,maxRent:null}):null,
-     listings,buildings,unmapped:result.unmapped.slice(0,40),
+     listings,buildings,unmapped:missingGeo,
      diagnostics:diagnostic,marketSearchCount:result.searchCount,
      updatedAt:new Date().toISOString(),notice:note},
      {headers:{"Cache-Control":"no-store"}});
