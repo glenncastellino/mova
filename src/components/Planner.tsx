@@ -137,7 +137,6 @@ export default function Planner(){
  const spatialBuildings=useMemo(()=>plan&&matchRequested&&spatialOptions?
    rankSpatialBuildings(marketBuildings,spatialOptions):[],[plan,matchRequested,marketBuildings,spatialOptions]);
  const displayRentals=matchRequested?spatialRentals:[];
- const planCenter=plan?workLocation(plan):null;
  const planOffice=canCommute(plan)?plan?.office:undefined;
  const center=plan?.city||{lat:33.4484,lon:-112.074};
  const cityKey=plan?.city.label||'';
@@ -488,7 +487,68 @@ export default function Planner(){
       </div></div>}
       <Trust>No neighborhood “safety score” is invented. For location-specific safety, compare official incident data and visit the area. <a href="https://cde.ucr.cjis.gov/" target="_blank" rel="noreferrer">FBI Crime Data Explorer ↗</a></Trust>
     </section>}
-    {activeSection==='local'&&<section className="section" id="local"><SectionTitle n="05 / FEEL AT HOME" title="Build your life around this address." description="Explore real map records for groceries, fitness, community and family essentials near a chosen home." action={<span className="small-pill"><MapPin size={14}/> {poiSource||"Nearby places"}</span>}/><div className="local-card card">{GOOGLE&&nearbyCenter&&<div className="nearby-google-map"><GoogleMap apiKey={GOOGLE} center={nearbyCenter} office={planOffice} rentals={[]} places={pois} onSelect={()=>{}}/></div>}<div className="category-strip">{CATEGORIES.map(x=>{const Icon=x.icon;return <button key={x.id} className={poiKind===x.id?'active':''} onClick={()=>setPoiKind(x.id)}><Icon size={16}/>{x.name}</button>})}</div>{poiBusy?<div className="loading-content"><LoaderCircle className="spin"/> Searching local places…</div>:localError?<div className="soft-note">{localError}</div>:pois.length?<div className="local-grid">{pois.slice(0,9).map(x=><div className="local-place" key={x.id}><div className="local-avatar"><MapPin size={16}/></div><div><strong>{x.name}</strong><span>{nearbyCenter?haversine(x,nearbyCenter).toFixed(1):'—'} km nearby · {x.address||'Map entry'}</span></div><a href={safeUrl(x.website)||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name+' '+cityName)}`} target="_blank" rel="noreferrer" aria-label={`Open ${x.name}`}><ArrowUpRight size={18}/></a></div>)}</div>:<p className="soft-note">No mapped places returned in this category. <a href={googleLocalLink(poiKind)} target="_blank" rel="noreferrer">Try Google Maps ↗</a></p>}<div className="local-footer"><Info size={15}/> Location records come from {poiSource||'the connected provider'}; verify opening hours, current details and availability.</div></div>
+    {activeSection==='local'&&<section className="section mova-nearby-explorer" id="local">
+     <SectionTitle n="05 / YOUR NEW NEIGHBORHOOD" title="Explore life around your favorites."
+      description="Shortlist apartments first. Then choose one to see the groceries, cafés, food, fitness and essentials nearby."
+      action={<span className="small-pill"><Heart size={14} fill={shortlist.length?'currentColor':'none'}/> {shortlist.length} saved</span>}/>
+     <div className="mova-nearby-shortlist card">
+      <div className="mova-nearby-shortlist-head">
+       <div><span className="mova-overline">YOUR APARTMENT SHORTLIST</span><h3>Where could you see yourself living?</h3>
+        <p>Choose an apartment to explore its neighborhood. Switch between saved options anytime.</p></div>
+       <span className="mova-saved-counter">{shortlist.length} saved</span>
+      </div>
+      {shortlist.length?<div className="mova-nearby-shortlist-list">
+       {shortlist.map((apt,i)=><article className={'mova-nearby-choice'+(nearbyApartmentId===apt.id?' is-active':'')} key={apt.cityKey+'-'+apt.id}>
+        <span className="mova-nearby-choice-index">{String(i+1).padStart(2,'0')}</span>
+        <div className="mova-nearby-choice-copy"><strong>{apt.name}</strong><span>{apt.address}</span>
+         <small>{apt.priceLabel} · {apt.bedLabel}</small></div>
+        <div className="mova-nearby-choice-actions">
+         <button type="button" className="mova-explore-choice" aria-pressed={nearbyApartmentId===apt.id}
+          onClick={()=>{setNearbyApartmentId(apt.id);setPois([]);setLocalError('');}}>
+          {nearbyApartmentId===apt.id?<><Check size={16}/> Exploring</>:<><MapPin size={16}/> Explore area</>}</button>
+         <button type="button" className="mova-remove-choice" title={'Remove '+apt.name} aria-label={'Remove '+apt.name+' from shortlist'}
+          onClick={()=>{setSavedApartments(v=>v.filter(x=>!(x.id===apt.id&&x.cityKey===apt.cityKey)));
+           if(nearbyApartmentId===apt.id){setNearbyApartmentId('');setPois([])}}}><X size={17}/></button>
+        </div>
+       </article>)}
+      </div>:<div className="mova-nearby-empty">
+       <Heart size={28}/><strong>No apartments shortlisted yet</strong>
+       <p>Browse recommended apartments and tap the heart on the ones you like. Your choices stay saved in this browser.</p>
+       <button type="button" className="primary-btn" onClick={()=>changeSection('housing')}>
+        Browse rentals <ArrowRight size={16}/></button>
+      </div>}
+     </div>
+     {nearbyApartment&&nearbyCenter?<div className="local-card card mova-nearby-chosen">
+      <div className="mova-nearby-selected-banner"><div><span className="mova-overline">EXPLORING AROUND</span>
+       <h3>{nearbyApartment.name}</h3><p>{nearbyApartment.address}</p></div>
+       {nearbyApartment.url&&<a href={nearbyApartment.url} target="_blank" rel="noopener noreferrer">
+        View apartment listing <ExternalLink size={15}/></a>}
+      </div>
+      <div className="category-strip" aria-label="Choose nearby place category">
+       {CATEGORIES.map(x=>{const Icon=x.icon;return <button type="button" key={x.id}
+        className={poiKind===x.id?'active':''} aria-pressed={poiKind===x.id}
+        onClick={()=>setPoiKind(x.id)}><Icon size={16}/>{x.name}</button>})}
+      </div>
+      {GOOGLE&&<div className="nearby-google-map">
+       <GoogleMap key={cityKey+'-nearby'} apiKey={GOOGLE} center={nearbyCenter}
+        buildings={[{id:nearbyApartment.id,name:nearbyApartment.name,address:nearbyApartment.address,
+         lat:nearbyApartment.lat,lon:nearbyApartment.lon,bedRange:nearbyApartment.bedLabel,
+         rentRange:nearbyApartment.priceLabel,source:'RealtyAPI',status:'Shortlisted apartment',
+         url:nearbyApartment.url}]}
+        rentals={[]} places={pois} selected={nearbyApartmentId} onSelect={()=>{}}/></div>}
+      {poiBusy?<div className="loading-content"><LoaderCircle className="spin"/> Finding places around this apartment…</div>:
+       localError?<div className="soft-note" role="alert">{localError}</div>:
+       pois.length?<div className="local-grid">{pois.slice(0,9).map(x=><div className="local-place" key={x.id}>
+        <div className="local-avatar"><MapPin size={16}/></div><div><strong>{x.name}</strong>
+         <span>{haversine(x,nearbyCenter).toFixed(1)} km nearby · {x.address||'Map entry'}</span></div>
+        <a href={safeUrl(x.website)||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.name+' '+cityName)}
+         target="_blank" rel="noopener noreferrer" aria-label={'Open '+x.name}><ArrowUpRight size={18}/></a>
+       </div>)}</div>:
+       <p className="soft-note">No places returned for this category around the selected apartment. Try another category.</p>}
+      <div className="local-footer"><Info size={15}/> Results around {nearbyApartment.name} come from {poiSource||'the location provider'}; verify opening hours and details.</div>
+     </div>:shortlist.length?<div className="mova-nearby-prompt"><MapPin size={22}/>
+      <div><strong>Select one of your saved apartments above</strong><p>We'll show places around that specific location, not the whole city.</p></div>
+     </div>:null}
     </section>}
     {activeSection==='money'&&<section className="section" id="money"><SectionTitle n="06 / KNOW YOUR NUMBERS" title="Your move, by the numbers." description="A what-if budget that responds to your household, selected rental, pay assumptions and timeline."/>
      <div className="card tax-card"><div className="tax-head"><div><strong>2026 take-home pay estimator</strong><p>Choose the state where you work. Destination and employment state can differ. Defaults to a single filer.</p></div><a href="https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers" target="_blank" rel="noreferrer">IRS 2026 rules ↗</a></div>
