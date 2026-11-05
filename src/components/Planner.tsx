@@ -11,10 +11,10 @@ import FlightPlanner from './FlightPlanner';
 import MovingPlanner,{type MoveLoad,type MoveService} from './MovingPlanner';
 import {approximateSeparationKm,movaPlanningAllowance} from '@/lib/moving-guidance';
 import RentalPreferences from './RentalPreferences';
-import BedroomPicker from './BedroomPicker';
-import {bedroomIsMatch,bedroomLabel,minBedrooms,suggestedBedroomChoice,validBedroomChoice,type BedroomChoice} from '@/lib/bedrooms';
-import {normalizePreferences,validRentTier,type RankedPreference,type RentTier} from '@/lib/rental-preferences';
-import type {UnmappedZillowListing,ZillowDiagnostics,ZillowSearchMode} from '@/lib/zillow-realtyapi';
+import {bedroomIsMatch,bedroomLabel,minBedrooms,suggestedBedroomChoice,type BedroomChoice} from '@/lib/bedrooms';
+import {normalizePreferences,type RankedPreference} from '@/lib/rental-preferences';
+type UnmappedRental={id:string;address:string;price:number|null;bedrooms:number|null;url?:string};
+type RentalDiagnostics={providerCount:number;matched:number;unmapped:number;excludedForSale:number;excludedTooFewBeds:number;excludedNoAddress:number;duplicates:number;excludedBedroomChoice:number};
 import {findGoogleSpatialInBrowser} from '@/lib/google-spatial-browser';
 import type {GoogleSpatialResult,PlaceZone} from '@/lib/google-spatial';
 import {rankSpatialRentals,rankSpatialBuildings,dedupeSpatialPois,type SpatialPoi} from '@/lib/spatial-accessibility';
@@ -67,9 +67,7 @@ export default function Planner(){
  const [rentalPreferences,setRentalPreferences]=useState<RankedPreference[]>([
   {key:'grocery',importance:5},{key:'food',importance:4},{key:'commute',importance:3}
  ]);
- const [bedroomChoice,setBedroomChoice]=useState<BedroomChoice>('1');
- const [rentTier,setRentTier]=useState<RentTier>('mid_market');
- const [matchRequested,setMatchRequested]=useState(false);
+  const [matchRequested,setMatchRequested]=useState(false);
  const [matchBusy,setMatchBusy]=useState(false);
  const [spatialPois,setSpatialPois]=useState<SpatialPoi[]>([]);
  const [spatialKinds,setSpatialKinds]=useState<RentalCriterion[]>([]);
@@ -83,18 +81,13 @@ export default function Planner(){
  const [matchNotice,setMatchNotice]=useState('');
  const [rentalNotice,setRentalNotice]=useState('');
  const [marketBuildings,setMarketBuildings]=useState<RealtyBuilding[]>([]);
- const [zillowMode,setZillowMode]=useState<ZillowSearchMode>('ai');
- const [rentalSource,setRentalSource]=useState<'apartments'|'zillow'>('zillow');
- const [measureCommute,setMeasureCommute]=useState(false);
- const [commuteTimes,setCommuteTimes]=useState<Record<string,{minutes:number;distanceKm:number|null}>>({});
- const [commuteEvidence,setCommuteEvidence]=useState('');
- const [zillowUnmapped,setZillowUnmapped]=useState<UnmappedZillowListing[]>([]);
- const [zillowDiagnostics,setZillowDiagnostics]=useState<ZillowDiagnostics|null>(null);
- const [zillowPrompt,setZillowPrompt]=useState('');
+ const [unmappedRentals,setUnmappedRentals]=useState<UnmappedRental[]>([]);
+ const [rentalDiagnostics,setRentalDiagnostics]=useState<RentalDiagnostics|null>(null);
  const lastMatchPlace=useRef('');
  const rentalClusterCenter=useRef<Coord|null>(null);
  const rentalsLoadedFor=useRef(''),arrivalLoadedFor=useRef(''),apartmentLoadedFor=useRef('');
  const [ready,setReady]=useState(false);
+ const bedroomChoice:BedroomChoice=suggestedBedroomChoice(bedroomsSuggested(plan?.household||household));
  const [taxPrefs,setTaxPrefs]=useState<{state:string;filing:FilingStatus;ficaExempt:boolean;monthlyDeductions:string;stateOverride:string}>({state:'',filing:'single',ficaExempt:false,monthlyDeductions:'0',stateOverride:''});
  useEffect(()=>{try{const raw=localStorage.getItem('mova-v03') ?? localStorage.getItem('movewise-v03');if(raw){const s=JSON.parse(raw);if(s.plan){const saved=s.plan as Plan;
    // Older builds auto-recommended 7 days before job start. Migrate only that default.
@@ -108,10 +101,8 @@ export default function Planner(){
     if(typeof s.movingPickupDate==='string'&&(s.movingPickupDate===''||freshDate(s.movingPickupDate)))setMovingPickupDate(s.movingPickupDate);
     if(Array.isArray(s.rentalPreferences)&&(s.rentalPreferences.length>0||s.matchPriorityInitialized===true))
      setRentalPreferences(normalizePreferences(s.rentalPreferences));
-    if(validBedroomChoice(s.bedroomChoice))setBedroomChoice(s.bedroomChoice);
-    else if(s.plan?.household)setBedroomChoice(suggestedBedroomChoice(bedroomsSuggested(s.plan.household)));
-    if(validRentTier(s.rentTier))setRentTier(s.rentTier==='above_average'?'premium':s.rentTier);}}catch{}setReady(true)},[]);
- useEffect(()=>{if(ready)try{localStorage.setItem('mova-v03',JSON.stringify({plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,rentTier,bedroomChoice,matchPriorityInitialized:true}));localStorage.removeItem('movewise-v03')}catch{}},[plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,rentTier,bedroomChoice,ready]);
+    }}catch{}setReady(true)},[]);
+ useEffect(()=>{if(ready)try{localStorage.setItem('mova-v03',JSON.stringify({plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,matchPriorityInitialized:true}));localStorage.removeItem('movewise-v03')}catch{}},[plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,ready]);
  const taxState=taxPrefs.state||(plan?(canCommute(plan)?plan.office?.regionCode:plan.city.regionCode)||plan.city.regionCode||'':'');
  const taxResult=useMemo(()=>{if(!plan)return null;try{return estimateTakehome2026({gross:plan.salary,state:taxState,filing:taxPrefs.filing,ficaExempt:taxPrefs.ficaExempt,monthlyDeductions:Number(taxPrefs.monthlyDeductions||0),stateAnnualOverride:taxPrefs.stateOverride.trim()?Number(taxPrefs.stateOverride):null})}catch{return null}},[plan?.salary,taxState,taxPrefs]);
  const estimatedNet=taxResult?.monthlyNet??taxResult?.netBeforeState;
@@ -126,12 +117,12 @@ export default function Planner(){
  const earlyKeys=financial?compareEarlyKeys({nights:financial.nights,rent,stay:financial.stay,storage:financial.storage}):null;
  const spatialOptions=useMemo(()=>plan?{
    city:plan.city,office:plan.office,remote:effectiveWorkMode(plan)==='remote',
-   rentTier,preferences:rentalPreferences,minimumBedrooms:minBedrooms(bedroomChoice),bedroomChoice,
+   rentTier:'mid_market' as const,preferences:rentalPreferences,minimumBedrooms:minBedrooms(bedroomChoice),bedroomChoice,
    housingLow:guidance.low,housingHigh:guidance.high,pois:spatialPois,
    queriedKinds:spatialKinds,poiCenter:spatialCenter||plan.city,
-   coverageRadiusKm:spatialCoverageKm,googleCoverage:googleZones,commuteTimes
- }:null,[plan,rentTier,rentalPreferences,guidance.beds,guidance.low,guidance.high,
-   spatialPois,spatialKinds,spatialCenter,spatialCoverageKm,googleZones,commuteTimes,bedroomChoice]);
+   coverageRadiusKm:spatialCoverageKm,googleCoverage:googleZones
+ }:null,[plan,rentalPreferences,guidance.beds,guidance.low,guidance.high,
+   spatialPois,spatialKinds,spatialCenter,spatialCoverageKm,googleZones,bedroomChoice]);
  const spatialRentals=useMemo(()=>plan&&matchRequested&&spatialOptions?
    rankSpatialRentals(allRentals,spatialOptions):[],[plan,matchRequested,allRentals,spatialOptions]);
  const spatialBuildings=useMemo(()=>plan&&matchRequested&&spatialOptions?
@@ -152,14 +143,14 @@ export default function Planner(){
  const showPlanning=Boolean(plan&&viewPlan&&!editing);
  const cityName=plan?.city.city||plan?.city.label.split(',')[0]||'your new city';
  const googleLocalLink=(kind:string)=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(kind+' near '+cityName)}`;
- const loadRentals=useCallback(async(o:GeocodeResult,city:string,choice:BedroomChoice,mode:ZillowSearchMode,provider:'apartments'|'zillow')=>{
+ const loadRentals=useCallback(async(o:GeocodeResult,city:string,choice:BedroomChoice)=>{
   setRentState('loading');setRentError('');setRentalNotice('');
-  setMarketBuildings([]);setZillowUnmapped([]);setZillowDiagnostics(null);
-  const q=new URLSearchParams({lat:String(o.lat),lon:String(o.lon),city,bedrooms:String(minBedrooms(choice)),bedroomChoice:choice,mode,provider});
+  setMarketBuildings([]);setUnmappedRentals([]);setRentalDiagnostics(null);
+  const q=new URLSearchParams({lat:String(o.lat),lon:String(o.lon),city,bedroomChoice:choice});
   try{
     const d=await dataJson<{status:string;source?:string;provider?:string;searchMode?:string;
-      listings:Rental[];buildings?:RealtyBuilding[];unmapped?:UnmappedZillowListing[];updatedAt?:string;
-      diagnostics?:ZillowDiagnostics;searchPrompt?:string|null;
+      listings:Rental[];buildings?:RealtyBuilding[];unmapped?:UnmappedRental[];updatedAt?:string;
+      diagnostics?:RentalDiagnostics;
       notice?:string;message?:string}>(`/api/rentals?${q}`);
     setRentals((d.listings||[]).map(x=>({...x,lastSeen:d.updatedAt||x.lastSeen})));setMarketBuildings(d.buildings||[]);
     const locations=[...(d.listings||[]),...(d.buildings||[])].filter(p=>
@@ -170,18 +161,17 @@ export default function Planner(){
       const lon=[...locations].map(p=>p.lon).sort((a,b)=>a-b)[mid];
       rentalClusterCenter.current={lat,lon};
     }else rentalClusterCenter.current=null;
-    setZillowUnmapped(d.unmapped||[]);setZillowDiagnostics(d.diagnostics||null);
-    setZillowPrompt(d.searchPrompt||'');
-    setMatchProvider(d.provider==='Zillow'?'Zillow via RealtyAPI':d.provider==='Apartments.com'?'Apartments.com via RealtyAPI':d.source||'RealtyAPI');
+    setUnmappedRentals(d.unmapped||[]);setRentalDiagnostics(d.diagnostics||null);
+    setMatchProvider('Apartments.com');
     setRentState(d.status==='not_configured'?'missing':'live');
     if(d.status==='not_configured')setRentError(d.message||'RealtyAPI Worker credential unavailable.');
     setRentalNotice(d.notice||d.message||'');
     return {hasCandidates:locations.length>0,points:locations,rentals:d.listings||[]};
   }catch(e){
-    setRentals([]);setMarketBuildings([]);setZillowUnmapped([]);setZillowDiagnostics(null);
-    rentalsLoadedFor.current='';setMatchProvider(provider==='apartments'?'Apartments.com via RealtyAPI':'Zillow via RealtyAPI');
+    setRentals([]);setMarketBuildings([]);setUnmappedRentals([]);setRentalDiagnostics(null);
+    rentalsLoadedFor.current='';setMatchProvider('Apartments.com');
     setRentState('error');setRentError(e instanceof Error?e.message:'Rental provider search failed.');
-    setRentalNotice('Rental provider search failed; try the other source.');
+    setRentalNotice('Apartments.com results could not load. Please try again.');
     return {hasCandidates:false,points:[] as Coord[],rentals:[] as Rental[]};
   }
  },[]);
@@ -192,53 +182,32 @@ export default function Planner(){
  const runMovaMatch=async()=>{
   if(!plan||matchBusy)return;
   setMatchBusy(true);setMatchRequested(false);setSelectedId('');setMatchNotice('');
-  const rentalKey=[plan.city.lat.toFixed(4),plan.city.lon.toFixed(4),plan.city.label,bedroomChoice,zillowMode,rentalSource].join('|');
+  const rentalKey=[plan.city.lat.toFixed(4),plan.city.lon.toFixed(4),plan.city.label,bedroomChoice,'apartments'].join('|');
   const selectedKinds=rentalPreferences.map(p=>p.key).filter(k=>k!=='commute') as Exclude<RentalCriterion,'commute'>[];
-  const poiKey=[rentalKey,selectedKinds.slice().sort().join(','),measureCommute?'driving':'proxy'].join(':');
+  const poiKey=[rentalKey,selectedKinds.slice().sort().join(',')].join(':');
   try{
    const matchingManual=manual.filter(r=>bedroomIsMatch(r.bedrooms,bedroomChoice));
-   let candidateRentals:Rental[]=rentals;
-    let points:Coord[]=[...rentals,...marketBuildings,...matchingManual].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
+   let points:Coord[]=[...rentals,...marketBuildings,...matchingManual].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
    let hasCandidates=points.length>0;
    if(rentalsLoadedFor.current!==rentalKey||rentState==='error'||rentState==='missing'){
     rentalsLoadedFor.current=rentalKey;
-    const loaded=await loadRentals(plan.city,plan.city.label,bedroomChoice,zillowMode,rentalSource);
-    hasCandidates=loaded.hasCandidates||matchingManual.length>0;points=[...loaded.points,...matchingManual];candidateRentals=loaded.rentals;
+    const loaded=await loadRentals(plan.city,plan.city.label,bedroomChoice);
+    hasCandidates=loaded.hasCandidates||matchingManual.length>0;points=[...loaded.points,...matchingManual];
     setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);
    }
    if(hasCandidates)setMatchRequested(true);
    if(!hasCandidates){
     setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);
     setMatchPlacesAvailable(false);lastMatchPlace.current='';rentalsLoadedFor.current='';
-    setMatchNotice(rentalSource==='zillow'?'No mapped Zillow rentals. Google Places lookup was not run.':'No mapped Apartments.com rentals. Google Places lookup was not run.');
+    setMatchNotice('No Apartments.com communities found for this destination and recommended home size.');
     return;
    }
    if(lastMatchPlace.current===poiKey)return;
    lastMatchPlace.current=poiKey;
-   setCommuteTimes({});setCommuteEvidence('');
-   const workCoords=plan.office;
-   if(measureCommute&&effectiveWorkMode(plan)!=='remote'&&workCoords&&
-       rentalPreferences.some(p=>p.key==='commute')){
-    const homes=[...candidateRentals,...matchingManual]
-     .filter(r=>bedroomIsMatch(r.bedrooms,bedroomChoice)).slice(0,12);
-    if(homes.length){
-     try{
-      const result=await dataJson<{routes:Record<string,{minutes:number;distanceKm:number|null}>;requested:number;measured:number}>('/api/spatial/commutes',{
-       method:'POST',headers:{'Content-Type':'application/json'},
-       body:JSON.stringify({office:{lat:workCoords.lat,lon:workCoords.lon},
-        rentals:homes.map(({id,lat,lon})=>({id,lat,lon}))})
-      });
-      setCommuteTimes(result.routes||{});
-      setCommuteEvidence(result.measured+' of '+result.requested+' homes have Google driving-time estimates. Other homes use straight-line distance.');
-     }catch{
-      setCommuteEvidence('Google driving-time service unavailable. Straight-line commute scores are only proxies.');
-     }
-    }
-   }
    if(!selectedKinds.length){
     setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);setSpatialCoverageKm(0);
     setSpatialCenter(plan.city);setMatchPlacesAvailable(false);
-    setMatchNotice('No place priorities selected; work distance and price are available.');
+    setMatchNotice('No nearby priorities selected. Browse apartment communities below.');
     return;
    }
    let sourceResult:GoogleSpatialResult;
@@ -321,7 +290,7 @@ export default function Planner(){
    if(workMode==='workplace'&&o&&haversine(c,o)>135){setError('Your workplace appears far from your chosen city. Please check the two locations.');return}
    const next:Plan={city:c,office:o,savedWorkplace:draft.office,workMode,origin,salary,startDate:draft.start,arrival:recommendArrival(draft.start),household};
    await new Promise(resolve=>setTimeout(resolve,850));
-   setBedroomChoice(suggestedBedroomChoice(bedroomsSuggested(next.household)));setPlan(next);setViewPlan(true);setEditing(false);setSelectedId('');setRentals([]);setMarketBuildings([]);setMatchRequested(false);setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';setRentState('idle');setRoute(null);setArrivalOverride('');setLeaseOverride('');setChatMessages([]);setChatOpen(false);setActiveSection('flights');setMovingQuote(null);rentalsLoadedFor.current='';arrivalLoadedFor.current='';setPois([]);
+   setPlan(next);setViewPlan(true);setEditing(false);setSelectedId('');setRentals([]);setMarketBuildings([]);setMatchRequested(false);setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';setRentState('idle');setRoute(null);setArrivalOverride('');setLeaseOverride('');setChatMessages([]);setChatOpen(false);setActiveSection('flights');setMovingQuote(null);rentalsLoadedFor.current='';arrivalLoadedFor.current='';setPois([]);
    setTimeout(()=>jump('overview'),80);
   }catch(e){setError(controller.signal.aborted?'Location verification timed out. Your information is saved on this page; try again.':e instanceof Error?e.message:'Location verification failed. Try again.')}
   finally{clearTimeout(timer);setCreating(false)}
