@@ -121,7 +121,7 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
   for(const p of spatialPois.slice(0,110)){
    const info=SPATIAL_CATEGORIES[p.kind];
    add(p,'•',p.name||info.label,info.color,undefined,
-     info.label+' · '+(p.source||'Mapped geographic source')+' · proximity is straight-line',
+     info.label+' · '+(p.source||'Mapped geographic source')+' · nearby point of interest',
      'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((p.name||info.label)+' '+p.lat+','+p.lon));
   }
   for(const p of places){
