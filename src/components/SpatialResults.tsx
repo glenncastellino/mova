@@ -9,11 +9,10 @@ import type {RentalCriterion} from '@/lib/rental-preferences';
 
 const colorFor=(key:RentalCriterion)=>key==='commute'?'#1f7b68':SPATIAL_CATEGORIES[key].color;
 const percent=(n:number)=>Math.round(n*100);
-const providerOf=(value?:string)=>value==='Apartments.com'?'Apartments.com':'Zillow';
+const providerOf=(value?:string)=>value==='Apartments.com'?'Apartments.com':'Your listing';
 function safeListingLink(value?:string){
  try{const u=new URL(value||'');return u.protocol==='https:'&&
-  (u.hostname==='zillow.com'||u.hostname.endsWith('.zillow.com')||
-   u.hostname==='apartments.com'||u.hostname.endsWith('.apartments.com'))?u.toString():null}
+  (u.hostname==='apartments.com'||u.hostname.endsWith('.apartments.com'))?u.toString():null}
  catch{return null}
 }
 function PhotoGallery({photos,name,provider}:{photos?:string[];name:string;provider:string}){
@@ -25,7 +24,7 @@ function PhotoGallery({photos,name,provider}:{photos?:string[];name:string;provi
   {clean.length>0&&!error?
    <img src={clean[current]} alt={'Property photograph of '+name} loading="lazy"
     onError={()=>{if(current<clean.length-1)setIndex(current+1);else setError(true)}} />:
-   <div className="mova-rental-no-photo"><ImageOff size={24}/><span>Photo not provided</span></div>}
+   <div className="mova-rental-no-photo"><ImageOff size={24}/><span>Apartment preview</span></div>}
   <span className="mova-photo-credit">{provider} listing</span>
   {clean.length>1&&!error&&<>
    <button type="button" className="mova-photo-arrow prev" onClick={()=>go(-1)}
@@ -58,9 +57,9 @@ function Scorecard({score,hasPrice}:{score:SpatialBreakdown;hasPrice:boolean}){
   </div>)}
   <div className="spatial-score-foot">
    {hasPrice?<span>Affordability fit: <strong>{score.priceScore===null?'Not available':score.priceScore+'/100'}</strong></span>:
-    <span>Unit price unavailable. Do not treat building starting rents as unit quotes.</span>}
-   <span>Scores are transparent, uncalibrated decision aids—not predictions of satisfaction or quality.</span>
-   <span>Nearby distances are straight-line; Google results can be incomplete. Measured driving routes: Powered by Google, ©2026 Google.</span>
+    <span>Scores reflect your neighborhood priorities, not the property's amenities or lease terms.</span>}
+   <span>Scores are guides based on the priorities you selected.</span>
+   <span>Google Places results are a sampled view of the neighborhood.</span>
   </div>
  </div>;
 }
@@ -98,7 +97,7 @@ export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals
        {name!==r.address&&<p className="mova-card-address"><MapPin size={12}/> {r.address}</p>}
        <strong>{currency(r.price)} <small>/month</small></strong>
        <p className="mova-rent-disclosure">
-        {r.rentDisclosure==='total'?'Provider-disclosed total monthly price':'Advertised rent · other fees may apply'}
+        {r.rentDisclosure==='total'?'Provider-disclosed total monthly price':'Advertised monthly rent'}
        </p>
        <div className="mova-unit-pills">
         <span>{bedroomLabel(r.bedrooms)}</span>
@@ -107,7 +106,7 @@ export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals
         {r.unitLabel&&<span>Unit {r.unitLabel}</span>}
        </div>
        {r.amenities&&r.amenities.length>0&&<p className="mova-card-amenities">{r.amenities.slice(0,3).join(' · ')}</p>}
-       {!remote&&score.nearestWorkKm!==null&&<small><Navigation size={12} aria-hidden="true"/> {score.nearestWorkKm} km straight-line to work</small>}
+       {!remote&&score.metrics.some(m=>m.key==='commute'&&m.score!==null)&&<small><Navigation size={12} aria-hidden="true"/> Workplace proximity included</small>}
        {r.availableDate&&<small>Listed available: {r.availableDate}</small>}
       </div>
       <ScoreBadge score={score}/>
@@ -131,40 +130,58 @@ export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals
   })}
  </div>;
 }
-export function SpatialBuildingCards({buildings}:{buildings:SpatialBuilding[]}){
+export function SpatialBuildingCards({buildings,selectedId,onSelect}:{buildings:SpatialBuilding[];selectedId?:string;onSelect?:(id:string)=>void}){
  const [expanded,setExpanded]=useState('');
  if(!buildings.length)return null;
- return <details className="spatial-building-section" open>
-  <summary><span>More rental communities <strong>{buildings.length}</strong></span>
-   <small>Rent or availability not confirmed. Explore properties.</small>
-  </summary>
-  <div className="spatial-building-list">
-   {buildings.slice(0,30).map(b=>{const open=expanded===b.id,provider=providerOf(b.providerName);
-    const listing=safeListingLink(b.url);
-    return <article className="spatial-building-card" key={b.id}>
-     <PhotoGallery photos={b.photos} name={b.name} provider={provider}/>
-     <div className="mova-building-content">
-      <div className="spatial-building-top">
-       <div><strong>{b.name}</strong><small>{b.address}</small>
-        <small>{b.bedRange} · Verify unit availability</small>
-        <strong className="mova-building-price-label">{b.rentRange}</strong>
-        <small>Price and unit availability need verification. Community ranges are not individual unit quotes.</small>
-        {b.amenities&&b.amenities.length>0&&<small>{b.amenities.slice(0,4).join(' · ')}</small>}
-       </div>
-       <ScoreBadge score={b.spatial} variant="area"/>
+ return <section className="mova-community-section" aria-label="Apartment communities ranked by neighborhood preferences">
+  <div className="mova-community-section-head">
+   <div><span className="mova-overline">THE SHORTLIST</span>
+    <h3>Your neighborhood matches</h3>
+    <p>Explore what fits your lifestyle. Open Apartments.com for floorplans and current offers.</p>
+   </div>
+   <span className="mova-result-count">{buildings.length} places</span>
+  </div>
+  <div className="mova-community-list">
+   {buildings.slice(0,30).map((b,i)=>{
+    const open=expanded===b.id,provider=providerOf(b.providerName);
+    const listing=safeListingLink(b.url),rated=b.spatial.overall!==null;
+    const range=b.rentRange&&!/not verified|not shown|unavailable|unknown/i.test(b.rentRange)?b.rentRange:null;
+    const top=b.spatial.metrics.filter(m=>m.key!=='commute'&&m.score!==null)
+      .sort((a,d)=>d.importance-a.importance).slice(0,2);
+    return <article className={'mova-community-card'+(selectedId===b.id?' is-selected':'')} key={b.id}>
+     <div className="mova-community-media">
+      <PhotoGallery photos={b.photos} name={b.name} provider={provider}/>
+      <div className="mova-community-position">#{i+1} on your list</div>
+     </div>
+     <div className="mova-community-content">
+      <div className="mova-community-heading">
+       <div><h4>{b.name}</h4><p><MapPin size={13} aria-hidden="true"/>{b.address}</p></div>
+       {rated&&<div className="mova-community-score"><strong>{b.spatial.overall}</strong><span>area fit</span></div>}
       </div>
-      <div className="mova-building-actions">
-       <button type="button" onClick={()=>setExpanded(open?'':b.id)}>
-        {open?'Hide details':'Why this area?'} {open?<ChevronUp size={15}/>:<ChevronDown size={15}/>}
+      {range&&<div className="mova-community-rent"><strong>{range}</strong><span>Advertised rent range / month</span></div>}
+      {b.bedRange&&<div className="mova-community-specs"><House size={13}/>{b.bedRange}</div>}
+      {b.amenities&&b.amenities.length>0&&<div className="mova-community-amenities">
+       {b.amenities.slice(0,3).map((amenity,j)=><span key={j}>{amenity}</span>)}
+      </div>}
+      {top.length>0&&<div className="mova-community-insights">
+       {top.map(m=><span key={m.key}><i style={{background:colorFor(m.key)}}/>{m.label}: {m.score}/100</span>)}
+      </div>}
+      <div className="mova-community-actions">
+       {listing&&<a href={listing} target="_blank" rel="noopener noreferrer"
+        className="mova-community-primary">View on Apartments.com <ExternalLink size={15}/></a>}
+       {onSelect&&<button type="button" onClick={()=>onSelect(b.id)}
+        className="mova-community-map-btn"><MapPin size={15}/> Show on map</button>}
+       <button type="button" onClick={()=>setExpanded(open?'':b.id)}
+        aria-expanded={open} className="mova-community-why">
+        {open?'Hide match details':'Why this area?'} {open?<ChevronUp size={14}/>:<ChevronDown size={14}/>}
        </button>
-       {listing&&<a className="mova-building-zillow" href={listing} target="_blank"
-        rel="noopener noreferrer">{provider==='Zillow'?'View Zillow details':'View Apartments.com details'} <ExternalLink size={12}/></a>}
       </div>
       {open&&<Scorecard score={b.spatial} hasPrice={false}/>}
      </div>
-    </article>})}
+    </article>
+   })}
   </div>
- </details>;
+ </section>;
 }
 export const SpatialMetricLegend=({kinds=[]}:{kinds?:RentalCriterion[]})=>{
  const choices=Object.entries(SPATIAL_CATEGORIES).filter(([kind])=>kinds.includes(kind as RentalCriterion));
