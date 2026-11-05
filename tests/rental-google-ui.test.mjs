@@ -48,21 +48,24 @@ test('price style is a separate selection with NO rank, while lifestyle has five
  assert.match(ui,/Premium/);
  assert.match(ui,/onRentTierChange\(p.key\)/);
  assert.match(ui,/LIFESTYLE &amp; LOCATION/);
- assert.match(ui,/RENTAL_CRITERIA.map/);
+ assert.match(ui,/RENTAL_CRITERIA.filter/);
  assert.match(ui,/rental-chip-rank/);
  assert.match(ui,/const MAX=5/);
  assert.doesNotMatch(ui,/rank\('rent'\)/);
  assert.doesNotMatch(ui,/priceSelect\(p.key\)/);
- assert.match(ui,/disabled=\{!selected&&preferences.length>=MAX\}/);
+ assert.match(ui,/disabled=\{disabled\|\|\(!selected&&preferences.length>=MAX\)\}/);
  assert.doesNotMatch(planner,/Add a listing/);
  assert.doesNotMatch(planner,/Filter properties/);
 });
-test('price style influences transparent list ordering regardless of ranked priorities',()=>{
- assert.match(planner,/rentTier==='budget'\?a.price-b.price/);
- assert.match(planner,/rentTier==='premium'/);
- assert.doesNotMatch(planner,/pricePriority&&rentTier/);
- assert.match(planner,/rentalRank\(a.price/);
- assert.match(ui,/your first choice has the highest priority/i);
+test('one spatial engine ranks every displayed rental; prices are scored separately',()=>{
+ const engine=readFileSync('src/lib/spatial-accessibility.ts','utf8');
+ assert.match(planner,/const displayRentals=matchRequested\?spatialRentals:\[\]/);
+ assert.match(planner,/rankSpatialRentals\(allRentals/);
+ assert.doesNotMatch(planner,/rankMovaHomes\(allRentals/);
+ assert.match(engine,/function getPriceScore/);
+ assert.match(ui,/More nearby options/);
+ assert.match(ui,/QUICK_CHOICES/);
+ assert.match(ui,/aria-expanded=\{showAll\}/);
 });
 test('all displayed location chips map to canonical Google Places kinds or Routes',()=>{
  const {GOOGLE_PLACE_TYPES}=load('src/lib/places-taxonomy.ts');
