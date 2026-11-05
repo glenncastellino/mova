@@ -127,3 +127,54 @@ jobs:
           }
           NODE
           fi
+
+
+          # v0.14.2: bounded real Zillow -> Google Places -> location evidence verification.
+          # At most one Zillow search and eight Google Nearby queries; sanitized counts only.
+          if [ "$version" = "0.14.2" ]; then
+            echo "Verifying exact 2-bed Zillow matches and real Google places near these rentals."
+            code=$(curl -sS --max-time 40 -o /tmp/mova-142-zillow.json -w "%{http_code}" \
+              "https://mova.glenncastellino54.workers.dev/api/rentals?lat=34.0522&lon=-118.2437&city=Los%20Angeles%2C%20CA&bedroomChoice=2&bedrooms=2&mode=ai" || true)
+            echo "Live Zillow rental search HTTP: $code"
+            if [ "$code" != "200" ]; then exit 1; fi
+            node - <<'NODE'
+          const fs=require('fs'),d=JSON.parse(fs.readFileSync('/tmp/mova-142-zillow.json','utf8'));
+          const all=[...(d.listings||[]),...(d.buildings||[])];
+          const wrong=all.filter(x=>x.bedrooms!=null&&x.bedrooms!==2);
+          const mapped=all.filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
+          console.log('LIVE Zillow size-filter evidence:',JSON.stringify({
+            status:d.status,priced:d.listings?.length||0,leads:d.buildings?.length||0,
+            invalidBedroomCount:wrong.length,mapped:mapped.length}));
+          if(d.status!=='live'||!mapped.length||wrong.length)process.exit(1);
+          fs.writeFileSync('/tmp/mova-142-request.json',JSON.stringify({
+            rentals:mapped.slice(0,8).map(p=>({lat:p.lat,lon:p.lon})),
+            kinds:['grocery','food']}));
+          NODE
+            code=$(curl -sS --max-time 120 -o /tmp/mova-142-places.json -w "%{http_code}" \
+              -X POST "https://mova.glenncastellino54.workers.dev/api/spatial/places" \
+              -H 'Content-Type: application/json' -H 'Origin: https://mova.glenncastellino54.workers.dev' \
+              --data-binary @/tmp/mova-142-request.json || true)
+            echo "Live Zillow-matched Google Places HTTP: $code"
+            if [ "$code" != "200" ]; then exit 1; fi
+            node - <<'NODE'
+          const fs=require('fs');
+          const q=JSON.parse(fs.readFileSync('/tmp/mova-142-request.json','utf8'));
+          const d=JSON.parse(fs.readFileSync('/tmp/mova-142-places.json','utf8'));
+          function km(a,b){
+            const rad=Math.PI/180,dl=(b.lat-a.lat)*rad,dn=(b.lon-a.lon)*rad;
+            const h=Math.sin(dl/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dn/2)**2;
+            return 12742*Math.asin(Math.min(1,Math.sqrt(h)));
+          }
+          const evidence=q.rentals.filter(r=>(d.pois||[]).some(p=>
+            km(r,p)<=(p.kind==='grocery'?2.8:3.5))).length;
+          console.log('LIVE Zillow + Google geographic join:',JSON.stringify({
+            status:d.status,requested:d.requested,succeeded:d.succeeded,failed:d.failed,
+            returnedPlaces:d.pois?.length||0,zones:d.coverage?.length||0,
+            testedRentals:q.rentals.length,rentalsWithNearbyEvidence:evidence}));
+          if(!d.succeeded||!d.pois?.length||!d.coverage?.length||evidence===0){
+            console.error('::error::No real Google amenity evidence near the returned Zillow properties.');
+            console.log('Google upstream errors:',JSON.stringify(d.errors||[]));
+            process.exit(1);
+          }
+          NODE
+          fi
