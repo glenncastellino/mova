@@ -21,7 +21,7 @@ import {rankSpatialRentals,rankSpatialBuildings,dedupeSpatialPois,type SpatialPo
 import {SpatialRentalCards,SpatialBuildingCards} from './SpatialResults';
 import type {RentalCriterion} from '@/lib/rental-preferences';
 import type {RealtyBuilding} from '@/lib/realtyapi';
-import {SHORTLIST_KEY,fromBuilding,fromRental,normalizeShortlist,toggleShortlist,type ShortlistedApartment} from '@/lib/rental-shortlist';
+import {SHORTLIST_KEY,fromBuilding,fromRental,normalizeShortlist,toggleShortlist,providerHandoff,type ShortlistedApartment} from '@/lib/rental-shortlist';
 import DestinationHero from './DestinationHero';
 import ResultsNavigation,{type ResultsSection} from './ResultsNavigation';
 import AskMovaChat,{type Advice,type ChatEntry} from './AskMovaChat';
@@ -521,8 +521,8 @@ export default function Planner(){
      {nearbyApartment&&nearbyCenter?<div className="local-card card mova-nearby-chosen">
       <div className="mova-nearby-selected-banner"><div><span className="mova-overline">EXPLORING AROUND</span>
        <h3>{nearbyApartment.name}</h3><p>{nearbyApartment.address}</p></div>
-       {nearbyApartment.url&&<a href={nearbyApartment.url} target="_blank" rel="noopener noreferrer">
-        View apartment listing <ExternalLink size={15}/></a>}
+       <a href={providerHandoff(nearbyApartment.name,nearbyApartment.address,nearbyApartment.url).url} target="_blank" rel="noopener noreferrer">
+        {nearbyApartment.url?'View apartment listing':'Find apartment listing'} <ExternalLink size={15}/></a>
       </div>
       <div className="category-strip" aria-label="Choose nearby place category">
        {CATEGORIES.map(x=>{const Icon=x.icon;return <button type="button" key={x.id}
