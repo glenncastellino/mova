@@ -23,7 +23,7 @@ export default function RentalPreferences({preferences,rentTier,onChange,onRentT
    <div>
     <span className="rental-priority-eyebrow"><SlidersHorizontal size={14}/> STEP 2 · MAKE IT YOURS</span>
     <h3>What should be nearby?</h3>
-    <p>Choose what matters. Add more options only if needed.</p>
+    <p>Choose up to five. Your first choice has the highest priority.</p>
    </div>
    <span className="rental-priority-progress" aria-live="polite">{preferences.length} of {MAX} selected</span>
   </div>
