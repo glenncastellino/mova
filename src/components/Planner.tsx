@@ -433,7 +433,7 @@ export default function Planner(){
       <div className="rental-google-toolbar"><span className="rental-provider-kicker"><MapPin size={14}/> GOOGLE MAPS</span><span>{GOOGLE?'Google Maps · RealtyAPI rental listings':'Map API key needed to display locations here'}</span><a href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore area on Google Maps <ArrowUpRight size={14}/></a></div>
       <div className="spatial-map-controls">
  <label className="check-box"><input type="checkbox" checked={showSpatialLayers} onChange={e=>setShowSpatialLayers(e.target.checked)}/> Show nearby place categories on map</label>
- {matchRequested&&<small>{spatialPois.length.toLocaleString()} mapped places · {spatialKinds.length} categories · up to {spatialCoverageKm} km coverage</small>}
+ {matchRequested&&<small>Google Places (New): {spatialPois.length.toLocaleString()} locations · {spatialKinds.length} categories · {googleRequests.succeeded}/{googleRequests.requested} requests succeeded · {googleRequests.centers} rental neighborhoods</small>}
  {matchRequested&&spatialPois.length>0&&<SpatialMetricLegend/>}
  </div>
  <div className="housing-layout"><div className="map-container">{GOOGLE?<GoogleMap apiKey={GOOGLE} center={center} office={planOffice} rentals={displayRentals} buildings={matchRequested?(matchMethod==='weighted'?spatialBuildings:buildingDiscoveries).slice(0,35):[]}
