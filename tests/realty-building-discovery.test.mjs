@@ -83,7 +83,7 @@ test('MOVA Rentals consistently renders spatial building leads and map pins',()=
  assert.match(cards,/mova-community-rent/);
  assert.match(cards,/View listing/);
  assert.match(google,/for\(const \[i,b\] of buildings\.entries\(\)\)/);
- assert.match(google,/rent range/);
+ assert.match(google,/b\.rentRange\+' · '\+b\.bedRange/);
 });
 test('MOVA Match uses Google Places New server endpoint and browser fallback only',()=>{
  const helper=readFileSync('src/lib/google-spatial-browser.ts','utf8');
