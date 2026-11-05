@@ -184,7 +184,7 @@ export function SpatialBuildingCards({buildings,selectedId,onSelect,shortlistedI
        {onSelect&&<button type="button" onClick={()=>onSelect(b.id)}
         className="mova-community-map-btn"><MapPin size={15}/> Show on map</button>}
        {saved&&onExploreNearby&&<button type="button" className="mova-community-nearby"
-        onClick={()=>onExploreNearby(b.id)}>Explore nearby <ArrowUpRight size={15}/></button>
+        onClick={()=>onExploreNearby(b.id)}>Explore nearby <ArrowUpRight size={15}/></button>}
        <button type="button" onClick={()=>setExpanded(open?'':b.id)}
         aria-expanded={open} className="mova-community-why">
         {open?'Hide match details':'Why this area?'} {open?<ChevronUp size={14}/>:<ChevronDown size={14}/>}
