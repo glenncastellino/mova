@@ -44,3 +44,12 @@ export function toggleShortlist(existing:ShortlistedApartment[],item:Shortlisted
  const same=(x:ShortlistedApartment)=>x.id===item.id&&x.cityKey===item.cityKey;
  return existing.some(same)?existing.filter(x=>!same(x)):[item,...existing].slice(0,40);
 }
+
+/** Use the genuine provider URL when present; otherwise offer a clearly labeled
+ * Apartments.com-scoped search rather than inventing a property URL. */
+export function providerHandoff(name:string,address:string,url?:string):{url:string;exact:boolean}{
+ const exact=apartmentUrl(url);
+ return exact?{url:exact,exact:true}:{
+  url:'https://www.google.com/search?q='+encodeURIComponent('site:apartments.com '+name+' '+address),exact:false
+ };
+}
