@@ -21,7 +21,7 @@ const FILTERS:Record<Kind,string[]>={
  pet_services:['["amenity"="veterinary"]','["shop"="pet"]']
 };
 const ENDPOINTS=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter'];
-export function kindFor(tags:Record<string,string>):Kind[]{
+function kindFor(tags:Record<string,string>):Kind[]{
  const all:Kind[]=[];
  if(/^(mall|department_store|general)$/.test(tags.shop||''))all.push('shopping');
  if(/^(supermarket|grocery|convenience|greengrocer)$/.test(tags.shop||''))all.push('grocery');
@@ -37,12 +37,12 @@ export function kindFor(tags:Record<string,string>):Kind[]{
  return all;
 }
 /** One bounded OSM query for the *selected* categories, not one paid query per apartment. */
-export function spatialQuery(lat:number,lon:number,radius:number,kinds:Kind[]):string{
+function spatialQuery(lat:number,lon:number,radius:number,kinds:Kind[]):string{
  const around='(around:'+radius+','+lat.toFixed(5)+','+lon.toFixed(5)+')';
  const filters=new Set(kinds.flatMap(k=>FILTERS[k]));
  return '[out:json][timeout:20];'+[...filters].map(f=>'nwr'+around+f+';out center 260;').join('');
 }
-export function parseSpatialElements(elements:Element[],kinds:Kind[]):SpatialPoi[]{
+function parseSpatialElements(elements:Element[],kinds:Kind[]):SpatialPoi[]{
  const allowed=new Set(kinds),unique=new Set<string>(),out:SpatialPoi[]=[];
  for(const el of elements){
   const latitude=el.lat??el.center?.lat,longitude=el.lon??el.center?.lon;
