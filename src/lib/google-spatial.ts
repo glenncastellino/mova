@@ -26,7 +26,7 @@ const centerOf=(pts:Coord[]):Coord=>{
 const valid=(x:Coord)=>Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&Math.abs(x.lat)<=90&&Math.abs(x.lon)<=180;
 const rounded=(n:number)=>Math.round(n*100000)/100000;
 export function planGoogleSpatialQueries(rawPoints:Coord[],rawKinds:RentalCriterion[]):NearbyJob[]{
- const points=rawPoints.filter(valid).slice(0,60);
+ const points=rawPoints.filter(valid);
  const kinds=[...new Set(rawKinds.filter((k):k is AmenityKind=>k!=='commute'&&Boolean(getGooglePlaceTypes(k))))].slice(0,5);
  if(!points.length||!kinds.length)return [];
  const centers:Coord[]=[centerOf(points)];
