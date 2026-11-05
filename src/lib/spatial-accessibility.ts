@@ -26,6 +26,7 @@ export type SpatialOptions={
   coverageRadiusKm:number;
 };
 export const SPATIAL_CATEGORIES={
+  shopping:{label:'Shopping & malls',color:'#e5a43b',radius:6,tau:2.5},
   grocery:{label:'Groceries',color:'#308cdf',radius:2.8,tau:1.35},
   food:{label:'Restaurants & cafés',color:'#f0a139',radius:3.5,tau:1.4},
   healthcare:{label:'Healthcare',color:'#d86176',radius:5,tau:2},
@@ -41,7 +42,7 @@ const valid=(p:Coord)=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(
 const clamp=(n:number)=>Math.max(0,Math.min(100,n));
 const round=(n:number)=>Math.round(n*10)/10;
 const names:Record<RentalCriterion,string>={commute:'Work commute',
-  grocery:'Groceries',food:'Restaurants & cafés',healthcare:'Healthcare',transit:'Public transport',
+  shopping:'Shopping & malls',grocery:'Groceries',food:'Restaurants & cafés',healthcare:'Healthcare',transit:'Public transport',
   nightlife:'Nightlife',parks:'Parks & outdoors',schools:'Schools & childcare',
   fitness:'Gyms & fitness',community:'Community',pet_services:'Pet services'};
 type Candidate=Coord&{id:string;price?:number|null;bedrooms?:number|null};
@@ -106,9 +107,9 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
   const coverage=prefs.length?known/prefs.length:1;
   const categoryScore=weightSum?scoreSum/weightSum:null;
   const overall=categoryScore!==null
-    ?priceScore!==null?.8*categoryScore+.2*priceScore:categoryScore
+    ?priceScore!==null?0.8*categoryScore+0.2*priceScore:categoryScore
     :priceScore!==null?priceScore:null;
-  const confidence=prefs.length?coverage*(options.pois.some(p=>p.source==='OpenStreetMap')?.85:1):1;
+  const confidence=prefs.length?coverage*(options.pois.some(p=>p.source==='OpenStreetMap')?0.85:1):1;
   const status=categoryScore===null?'price_only':coverage>=.8?'supported':'partial';
   return {overall:overall===null?null:Math.round(clamp(overall)),confidence:round(confidence),
     status,priceScore:priceScore===null?null:Math.round(priceScore),metrics,
