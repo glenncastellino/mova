@@ -216,6 +216,7 @@ export default function Planner(){
     rentalsLoadedFor.current=rentalKey;
     hasCandidates=await loadRentals(plan.city,plan.city.label,guidance.beds,zillowMode);
    }
+   if(hasCandidates)setMatchRequested(true); // Show Zillow homes immediately while location analysis loads.
    if(!hasCandidates){
     // No billable Google Places calls when RealtyAPI cannot provide a candidate.
     setMatchPois([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';
