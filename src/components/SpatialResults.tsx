@@ -5,6 +5,7 @@ import type {SpatialRental,SpatialBuilding,SpatialBreakdown} from '@/lib/spatial
 import {SPATIAL_CATEGORIES} from '@/lib/spatial-accessibility';
 import {currency} from '@/lib/planning';
 import {bedroomLabel} from '@/lib/bedrooms';
+import {providerHandoff} from '@/lib/rental-shortlist';
 import type {RentalCriterion} from '@/lib/rental-preferences';
 
 const colorFor=(key:RentalCriterion)=>key==='commute'?'#1f7b68':SPATIAL_CATEGORIES[key].color;
@@ -76,7 +77,7 @@ export function SpatialRentalCards({rentals,selectedId,onSelect,remote,shortlist
  if(!rentals.length)return null;
  return <div className="spatial-rental-grid" aria-label="Rentals ranked by user-defined affordability and nearby location priorities">
   {rentals.map((r,i)=>{
-   const open=expanded===r.id,score=r.spatial,listing=safeListingLink(r.url);
+   const open=expanded===r.id,score=r.spatial,listing=providerHandoff(r.propertyName||r.address,r.address,r.url);
    const saved=shortlistedIds.includes(r.id);
    const provider=providerOf(r.providerName),name=r.propertyName||r.address;
    const topMetrics=score.metrics.filter(m=>m.score!==null&&m.key!=='commute')
@@ -126,8 +127,8 @@ export function SpatialRentalCards({rentals,selectedId,onSelect,remote,shortlist
       aria-controls={'spatial-explain-'+r.id.replace(/[^A-Za-z0-9_-]/g,'-')}>
       {open?'Hide details':'Why this home?'} {open?<ChevronUp size={15}/>:<ChevronDown size={15}/>}
      </button>
-     <a href={listing||'https://www.apartments.com/'} target="_blank" rel="noopener noreferrer">
-      {listing?'View listing':'Browse Apartments.com'} <ExternalLink size={13}/></a>
+     <a href={listing.url} target="_blank" rel="noopener noreferrer">
+      {listing.exact?'View listing':'Find listing'} <ExternalLink size={13}/></a>
      {saved&&onExploreNearby&&<button type="button" onClick={()=>onExploreNearby(r.id)}>
       Explore nearby <ArrowUpRight size={14}/></button>}
     </div>
@@ -153,7 +154,7 @@ export function SpatialBuildingCards({buildings,selectedId,onSelect,shortlistedI
   <div className="mova-community-list">
    {buildings.slice(0,30).map((b,i)=>{
     const open=expanded===b.id,provider=providerOf(b.providerName),saved=shortlistedIds.includes(b.id);
-    const listing=safeListingLink(b.url),rated=b.spatial.overall!==null;
+    const listing=providerHandoff(b.name,b.address,b.url),rated=b.spatial.overall!==null;
     const range=b.rentRange&&!/not verified|not shown|unavailable|unknown/i.test(b.rentRange)?b.rentRange:null;
     const top=b.spatial.metrics.filter(m=>m.key!=='commute'&&m.score!==null)
       .sort((a,d)=>d.importance-a.importance).slice(0,2);
@@ -179,8 +180,8 @@ export function SpatialBuildingCards({buildings,selectedId,onSelect,shortlistedI
        {top.map(m=><span key={m.key}><i style={{background:colorFor(m.key)}}/>{m.label}: {m.score}/100</span>)}
       </div>}
       <div className="mova-community-actions">
-       <a href={listing||'https://www.apartments.com/'} target="_blank" rel="noopener noreferrer"
-        className="mova-community-primary">{listing?'View listing':'Browse Apartments.com'} <ExternalLink size={15}/></a>
+       <a href={listing.url} target="_blank" rel="noopener noreferrer"
+        className="mova-community-primary">{listing.exact?'View listing':'Find listing'} <ExternalLink size={15}/></a>
        {onSelect&&<button type="button" onClick={()=>onSelect(b.id)}
         className="mova-community-map-btn"><MapPin size={15}/> Show on map</button>}
        {saved&&onExploreNearby&&<button type="button" className="mova-community-nearby"
