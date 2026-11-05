@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {ArrowRight,ArrowUpRight,Banknote,BriefcaseBusiness,Heart,CalendarClock,CalendarDays,CarFront,Check,ChevronDown,ChevronRight,Clock3,Coffee,Compass,ExternalLink,House,Hotel,Info,LoaderCircle,MapPin,Menu,Minus,Navigation,Plus,RefreshCw,Search,ShieldAlert,ShoppingBasket,Sparkles,Store,TrainFront,Truck,Users,Wallet,X} from 'lucide-react';
+import {ArrowRight,ArrowUpRight,Banknote,BriefcaseBusiness,Heart,CalendarClock,CalendarDays,CarFront,Check,ChevronDown,ChevronRight,Clock3,Coffee,Compass,ExternalLink,House,Hotel,Info,LoaderCircle,MapPin,Menu,Minus,Maximize2,Minimize2,Navigation,Plus,RefreshCw,Search,ShieldAlert,ShoppingBasket,Sparkles,Store,TrainFront,Truck,Users,Wallet,X} from 'lucide-react';
 import type {Coord,GeocodeResult,Place,Rental,TravelMode} from '@/lib/types';
 import {addDays,currency,haversine,shortDate} from '@/lib/planning';
 import {housingGuidance,leaseModel,relocationCosts,recommendArrival,compareEarlyKeys,bedroomsSuggested,type Household,groupSize} from '@/lib/relocation';
@@ -85,6 +85,7 @@ export default function Planner(){
  const [savedApartments,setSavedApartments]=useState<ShortlistedApartment[]>([]);
  const [shortlistReady,setShortlistReady]=useState(false);
  const [nearbyApartmentId,setNearbyApartmentId]=useState('');
+ const [mapExpanded,setMapExpanded]=useState(false);
  const [unmappedRentals,setUnmappedRentals]=useState<UnmappedRental[]>([]);
  const [rentalDiagnostics,setRentalDiagnostics]=useState<RentalDiagnostics|null>(null);
  const lastMatchPlace=useRef('');
@@ -164,6 +165,7 @@ export default function Planner(){
   requestAnimationFrame(()=>document.getElementById('results-start')?.scrollIntoView({behavior:'smooth',block:'start'}));
  };
  const poiCounts=useMemo(()=>({[poiKind]:pois.length,hotel:stayPlaces.length,storage:storagePlaces.length}),[poiKind,pois,stayPlaces,storagePlaces]);
+ const NearbyIcon=CATEGORIES.find(c=>c.id===poiKind)?.icon||MapPin;
  const showPlanning=Boolean(plan&&viewPlan&&!editing);
  const cityName=plan?.city.city||plan?.city.label.split(',')[0]||'your new city';
  const googleLocalLink=(kind:string)=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(kind+' near '+cityName)}`;
@@ -435,7 +437,9 @@ export default function Planner(){
         </div>
         <div className="mova-map-toolbar-legend"><span><i className="mova-legend-dot work"/> Workplace</span><span><i className="mova-legend-dot home"/> Apartments</span><span><i className="mova-legend-dot saved"/> Saved</span></div>
        </div>
-       <div className="housing-layout mova-curated-map-layout"><div className="map-container mova-curated-map-container">
+       <div className="housing-layout mova-curated-map-layout"><div className={"map-container mova-curated-map-container"+(mapExpanded?" is-expanded":"")}>
+        <button type="button" className="mova-map-expand" aria-expanded={mapExpanded} aria-label={mapExpanded?"Shrink apartment map":"Expand apartment map"} onClick={()=>setMapExpanded(v=>!v)}>
+         {mapExpanded?<Minimize2 size={15}/>:<Maximize2 size={15}/>} {mapExpanded?"Compact map":"Expand map"}</button>
         {GOOGLE?<GoogleMap key={cityKey+'-housing'} apiKey={GOOGLE} center={center} office={planOffice}
          rentalMode rentals={displayRentals} buildings={matchRequested?spatialBuildings.slice(0,30):[]}
          places={RENTAL_MAP_PLACES} spatialPois={RENTAL_MAP_POIS} shortlistedIds={shortlistIds}
@@ -496,27 +500,21 @@ export default function Planner(){
       action={<span className="small-pill"><Heart size={14} fill={shortlist.length?'currentColor':'none'}/> {shortlist.length} saved</span>}/>
      <div className="mova-nearby-shortlist card">
       <div className="mova-nearby-shortlist-head">
-       <div><span className="mova-overline">YOUR APARTMENT SHORTLIST</span><h3>Where could you see yourself living?</h3>
-        <p>Choose an apartment to explore its neighborhood. Switch between saved options anytime.</p></div>
+       <div><span className="mova-overline">YOUR SHORTLIST</span><h3>Pick a home base</h3>
+        <p>Tap a saved apartment to see what is around it. No extra rankings or filters.</p></div>
        <span className="mova-saved-counter">{shortlist.length} saved</span>
       </div>
-      {shortlist.length?<div className="mova-nearby-shortlist-list">
-       {shortlist.map((apt,i)=><article className={'mova-nearby-choice'+(nearbyApartmentId===apt.id?' is-active':'')} key={apt.cityKey+'-'+apt.id}>
-        <span className="mova-nearby-choice-index">{String(i+1).padStart(2,'0')}</span>
-        <div className="mova-nearby-choice-copy"><strong>{apt.name}</strong><span>{apt.address}</span>
-         <small>{apt.priceLabel} · {apt.bedLabel}</small></div>
-        <div className="mova-nearby-choice-actions">
-         <button type="button" className="mova-explore-choice" aria-pressed={nearbyApartmentId===apt.id}
-          onClick={()=>{setNearbyApartmentId(apt.id);setPois([]);setLocalError('');}}>
-          {nearbyApartmentId===apt.id?<><Check size={16}/> Exploring</>:<><MapPin size={16}/> Explore area</>}</button>
-         <button type="button" className="mova-remove-choice" title={'Remove '+apt.name} aria-label={'Remove '+apt.name+' from shortlist'}
-          onClick={()=>{setSavedApartments(v=>v.filter(x=>!(x.id===apt.id&&x.cityKey===apt.cityKey)));
-           if(nearbyApartmentId===apt.id){setNearbyApartmentId('');setPois([])}}}><X size={17}/></button>
-        </div>
-       </article>)}
+      {shortlist.length?<div className="mova-nearby-shortlist-list" role="group" aria-label="Your shortlisted apartments">
+       {shortlist.map(apt=><button type="button" className={"mova-nearby-apartment-chip"+(nearbyApartmentId===apt.id?" is-active":"")}
+        key={apt.cityKey+'-'+apt.id} aria-pressed={nearbyApartmentId===apt.id}
+        onClick={()=>{setNearbyApartmentId(apt.id);setPois([]);setLocalError('');}}>
+        <span className="mova-nearby-apartment-icon"><House size={18}/></span>
+        <span className="mova-nearby-apartment-label"><strong>{apt.name}</strong><small>{apt.bedLabel} · {apt.priceLabel}</small></span>
+        {nearbyApartmentId===apt.id&&<Check size={17} className="mova-chip-check" aria-hidden="true"/>}
+       </button>)}
       </div>:<div className="mova-nearby-empty">
        <Heart size={28}/><strong>No apartments shortlisted yet</strong>
-       <p>Browse recommended apartments and tap the heart on the ones you like. Your choices stay saved in this browser.</p>
+       <p>Browse recommended apartments and tap the heart on ones you like. Your choices stay saved in this browser.</p>
        <button type="button" className="primary-btn" onClick={()=>changeSection('housing')}>
         Browse rentals <ArrowRight size={16}/></button>
       </div>}
@@ -541,12 +539,16 @@ export default function Planner(){
         rentals={[]} places={pois} selected={nearbyApartmentId} onSelect={()=>{}}/></div>}
       {poiBusy?<div className="loading-content"><LoaderCircle className="spin"/> Finding places around this apartment…</div>:
        localError?<div className="soft-note" role="alert">{localError}</div>:
-       pois.length?<div className="local-grid">{pois.slice(0,9).map(x=><div className="local-place" key={x.id}>
-        <div className="local-avatar"><MapPin size={16}/></div><div><strong>{x.name}</strong>
-         <span>{haversine(x,nearbyCenter).toFixed(1)} km nearby · {x.address||'Map entry'}</span></div>
-        <a href={safeUrl(x.website)||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.name+' '+cityName)}
-         target="_blank" rel="noopener noreferrer" aria-label={'Open '+x.name}><ArrowUpRight size={18}/></a>
-       </div>)}</div>:
+       pois.length?<div className="local-grid mova-nearby-places-grid">{pois.slice(0,9).map(x=><article className="local-place mova-nearby-place-card" key={x.id}>
+        <div className="mova-nearby-brand-mark" aria-hidden="true"><span>{x.name.trim().slice(0,1).toUpperCase()}</span><NearbyIcon size={13}/></div>
+        <div className="mova-nearby-place-info">
+         <span className="mova-nearby-place-category">{CATEGORIES.find(c=>c.id===poiKind)?.name||'Nearby place'}</span>
+         <strong>{x.name}</strong>
+         <span>{haversine(x,nearbyCenter).toFixed(1)} km away · {x.address||'Address shown on Google Maps'}</span>
+        </div>
+        <a className="mova-nearby-maps-link" href={safeUrl(x.website)||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.name+' '+cityName)}
+         target="_blank" rel="noopener noreferrer" aria-label={'View '+x.name+' on Google Maps'}>Google Maps <ExternalLink size={14}/></a>
+       </article>)}</div>:
        <p className="soft-note">No places returned for this category around the selected apartment. Try another category.</p>}
       <div className="local-footer"><Info size={15}/> Results around {nearbyApartment.name} come from {poiSource||'the location provider'}; verify opening hours and details.</div>
      </div>:shortlist.length?<div className="mova-nearby-prompt"><MapPin size={22}/>
