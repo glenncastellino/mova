@@ -6,7 +6,7 @@ import type {MatchPoi} from './mova-match';
 import type {PlaceZone} from './google-spatial';
 
 /** Spatial Match v1. Actual map coordinates + observed places, NOT trained ML. */
-export type SpatialPoi=MatchPoi&{name?:string;source?:'Google Places'|'OpenStreetMap'};
+export type SpatialPoi=MatchPoi&{name?:string;source?:'Google Places'};
 export type SpatialMetric={
   key:RentalCriterion;label:string;importance:number;
   score:number|null;nearestKm:number|null;count:number|null;
@@ -26,16 +26,14 @@ export type SpatialOptions={
   pois:SpatialPoi[];queriedKinds:RentalCriterion[];poiCenter:Coord;
   coverageRadiusKm:number;googleCoverage?:PlaceZone[];
 };
-/** Merge Google and OSM observations by category and approximate 45m cell.
- * Prevent duplicate POIs from inflating gravity accessibility when two sources overlap.
- */
+/** Deduplicate repeated Google Place IDs returned from overlapping rental neighborhoods. */
 export function dedupeSpatialPois(points:SpatialPoi[]):SpatialPoi[]{
  const seen=new Map<string,SpatialPoi>();
  for(const p of points){
   if(!valid(p)||!p.kind)continue;
   const key=p.kind+':'+p.id;
   const old=seen.get(key);
-  if(!old||p.source==='Google Places'&&old.source!=='Google Places')seen.set(key,p);
+  if(!old)seen.set(key,p);
  }
  return [...seen.values()].slice(0,3500);
 }
