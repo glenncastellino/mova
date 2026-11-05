@@ -140,7 +140,11 @@ jobs:
             node - <<'NODE'
           const fs=require('fs'),d=JSON.parse(fs.readFileSync('/tmp/mova-142-zillow.json','utf8'));
           const all=[...(d.listings||[]),...(d.buildings||[])];
-          const wrong=all.filter(x=>x.bedrooms!=null&&x.bedrooms!==2);
+          const wrong=all.filter(x=>{
+            if(typeof x.price==='number')return x.bedrooms!==2;
+            const m=/^(\d{1,2})\s+bedrooms?$/i.exec(String(x.bedRange||'').trim());
+            return !m||Number(m[1])!==2;
+          });
           const mapped=all.filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
           console.log('LIVE Zillow size-filter evidence:',JSON.stringify({
             status:d.status,priced:d.listings?.length||0,leads:d.buildings?.length||0,
