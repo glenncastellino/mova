@@ -145,7 +145,8 @@ export function rankSpatialRentals(rentals:Rental[],options:SpatialOptions):Spat
         .sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,2).map(x=>x.label+': '+x.score+'/100'),
       spatial};
   }).sort((a,b)=>(b.spatial.overall??-1)-(a.spatial.overall??-1)||
-    b.spatial.confidence-a.spatial.confidence||a.price-b.price).slice(0,60);
+    b.spatial.confidence-a.spatial.confidence||
+    (b.spatial.priceScore??-1)-(a.spatial.priceScore??-1)||a.price-b.price).slice(0,60);
 }
 export function rankSpatialBuildings(buildings:RealtyBuilding[],options:SpatialOptions):SpatialBuilding[]{
   const prices:number[]=[];
