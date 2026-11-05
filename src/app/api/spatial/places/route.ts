@@ -15,7 +15,7 @@ type JobOutcome={ok:boolean;kind:AmenityKind;pois:GoogleSpatialResult['pois'];
 const number=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)?x:NaN;
 function safePoints(raw:unknown):Coord[]{
  if(!Array.isArray(raw))return [];
- return raw.slice(0,60).map(r=>{
+ return raw.slice(0,160).map(r=>{
   const p=(r&&typeof r==='object'?r:{}) as {lat?:unknown;lon?:unknown};
   return {lat:number(p.lat),lon:number(p.lon)};
  }).filter(p=>isCoordinate(p.lat,p.lon));
