@@ -166,7 +166,8 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
     status,priceScore:priceScore===null?null:Math.round(priceScore),metrics,
     sources:[...sourceSet],nearestWorkKm:workDistance===null?null:round(workDistance),
     description:categoryScore===null
-      ?'Google has not supplied enough nearby-place evidence for a lifestyle score'
+      ?(prefs.length===0?'Rent comparison only. Choose nearby priorities for a lifestyle match.':
+        'Google has not supplied enough nearby-place evidence for a lifestyle score')
       :status==='partial'?'Early estimate using available Google places; some priorities remain unverified'
       :'Calculated from Google places and distance to work; not travel time'};
 }
