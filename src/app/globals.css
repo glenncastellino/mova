@@ -869,3 +869,10 @@
  .mova-housing-clean .spatial-rental-copy>strong{font-size:1.32rem}
  .mova-housing-clean .spatial-rental-primary{padding:12px}
 }
+
+.mova-commute-measure{display:flex;align-items:flex-start;gap:11px;border:1px solid #dae8e0;background:#f4faf6;padding:13px;border-radius:13px;margin:10px 0}
+.mova-commute-measure input{margin:3px 0 0;accent-color:#197554;flex:none}
+.mova-commute-measure span{display:flex;flex-direction:column;gap:4px}
+.mova-commute-measure strong{font-size:.79rem;color:#204d3e}
+.mova-commute-measure small{font-size:.69rem;color:#627c6d;line-height:1.5}
+.mova-commute-evidence{font-size:.72rem;line-height:1.5;color:#2c7559;background:#eff8f1;border-radius:8px;padding:9px 12px;margin-top:9px}
