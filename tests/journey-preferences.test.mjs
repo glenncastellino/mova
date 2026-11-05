@@ -51,7 +51,7 @@ test('rental selection exposes real listed availability or explicitly missing da
  const plan=readFileSync('src/components/Planner.tsx','utf8');
  assert.match(plan,/leaseModel\(arrival,selected\?\.availableDate/);
  assert.match(plan,/Listed available from/);
- assert.match(plan,/Move-in date not provided/);
+ assert.match(plan,/Move-in availability not published/);
  assert.match(plan,/selected\.availableDate>arrival/);
  assert.match(plan,/changeSection\('landing'\)/);
  assert.match(plan,/The selected rental has no published move-in date/);
