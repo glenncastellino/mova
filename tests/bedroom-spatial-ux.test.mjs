@@ -26,6 +26,15 @@ const options=(overrides={})=>({
  minimumBedrooms:1,bedroomChoice:'2',housingLow:1500,housingHigh:2500,
  pois:[],queriedKinds:[],poiCenter:{lat:42.36,lon:-71.06},coverageRadiusKm:0,googleCoverage:[],...overrides
 });
+test('Zillow studio strings and bedroom labels parse into exact room counts',()=>{
+ const {parseBedrooms}=load('src/lib/zillow-realtyapi.ts');
+ assert.equal(parseBedrooms('Studio'),0);
+ assert.equal(parseBedrooms('0 bd'),0);
+ assert.equal(parseBedrooms('2 beds'),2);
+ assert.equal(parseBedrooms('4 bedrooms'),4);
+ assert.equal(parseBedrooms(3),3);
+ assert.equal(parseBedrooms('No bedrooms reported'),null);
+});
 test('bedroom selector has studio, 1, 2, 3, and clearly labeled 4+ option',()=>{
  assert.deepEqual(BEDROOM_CHOICES.map(x=>x.key),['studio','1','2','3','4plus']);
  assert.equal(minBedrooms('studio'),0);
