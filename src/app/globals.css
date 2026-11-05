@@ -876,3 +876,161 @@
 .mova-commute-measure strong{font-size:.79rem;color:#204d3e}
 .mova-commute-measure small{font-size:.69rem;color:#627c6d;line-height:1.5}
 .mova-commute-evidence{font-size:.72rem;line-height:1.5;color:#2c7559;background:#eff8f1;border-radius:8px;padding:9px 12px;margin-top:9px}
+
+
+/* MOVA 0.14.5 — Apartments-first rentals experience. */
+.mova-housing-clean{--rent-forest:#133d30;--rent-green:#1c765b;--rent-mint:#e8f3eb;--rent-cream:#f8f6ef}
+.mova-housing-clean>.section-title{margin-bottom:22px}
+.mova-housing-clean>.section-title .eyebrow{color:#b37a46;font-weight:900;letter-spacing:2px}
+.mova-housing-clean>.section-title h2{font-size:clamp(2rem,3.8vw,3.3rem);letter-spacing:-.058em;line-height:1.09;color:#18392c;max-width:650px}
+.mova-housing-clean>.section-title p{max-width:670px;color:#60786b;font-size:.86rem}
+.mova-overline{font-size:.65rem;letter-spacing:1.65px;font-weight:900;text-transform:uppercase}
+.mova-recommended-space{position:relative;display:flex;justify-content:space-between;align-items:center;gap:20px;overflow:hidden;
+ border-radius:23px;background:linear-gradient(118deg,#123e32 0%,#1a5947 66%,#27745b 100%);
+ color:white;padding:27px 32px;margin-bottom:16px;box-shadow:0 16px 32px #163b2b1c}
+.mova-recommended-space::after{content:"";position:absolute;right:-48px;top:-86px;width:340px;height:340px;
+ border:1px solid #ffffff1d;border-radius:50%;box-shadow:0 0 0 54px #ffffff08,0 0 0 110px #ffffff06;pointer-events:none}
+.mova-recommended-space-copy{position:relative;z-index:1;max-width:640px}
+.mova-recommended-space .mova-overline{display:inline-flex;align-items:center;gap:8px;color:#e2c99b}
+.mova-recommended-space h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:clamp(1.55rem,3vw,2.35rem);
+ margin:9px 0;letter-spacing:-.06em;line-height:1.25}
+.mova-recommended-space h3 span{font-weight:450;color:#c8e3d3}
+.mova-recommended-space p{font-size:.8rem;line-height:1.8;color:#d4e9dd;margin:0}
+.mova-recommended-mark{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
+ flex:none;width:132px;height:120px;border-radius:24px;background:#ffffff14;border:1px solid #ffffff2a;color:#e5eddf}
+.mova-recommended-mark span{font-size:.52rem;letter-spacing:.7px;font-weight:850;text-align:center;color:#cee1cc}
+.mova-housing-clean .mova-preference-clean.card{border-radius:21px;border:1px solid #e2e9df;background:#fff;padding:22px 26px;
+ box-shadow:0 8px 30px #183d2e0b;margin-bottom:16px}
+.mova-housing-clean .rental-priority-header h3{font-size:1.18rem;font-weight:850;letter-spacing:-.03em;color:#1a4333}
+.mova-housing-clean .rental-priority-header p{font-size:.77rem;color:#72877b}
+.mova-housing-clean .rental-priority-eyebrow{color:#b47948}
+.mova-housing-clean .rental-priority-chip{border-radius:999px;min-height:39px;padding:9px 14px;
+ border:1px solid #dfe8de;background:#f8faf7;color:#456253;font-weight:750;transition:background .15s,transform .15s}
+.mova-housing-clean .rental-priority-chip.is-selected{border-color:#277b60;background:#e8f4eb;color:#165f47}
+.mova-housing-clean .rental-priority-chip:hover:not(:disabled){transform:translateY(-1px)}
+.mova-housing-clean .mova-match-redesign.card{border-radius:21px;border:1px solid #d6e5db;background:linear-gradient(110deg,#f4f9f3,#ecf6ef);
+ box-shadow:0 6px 25px #194c2e0c;padding:22px 26px;margin:16px 0 19px}
+.mova-match-redesign .mova-match-title{display:flex;align-items:center;gap:14px}
+.mova-match-redesign .mova-match-title>svg{display:none}
+.mova-match-icon{flex:none;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;background:#165c45;color:#e2f1e7;box-shadow:0 8px 20px #0f513a24}
+.mova-match-redesign .mova-match-title strong{font-size:1.17rem;letter-spacing:-.035em;color:#164a36}
+.mova-match-redesign .mova-match-title p{font-size:.79rem;color:#547365;line-height:1.6;margin-top:4px}
+.mova-match-redesign .mova-match-actions{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-top:16px}
+.mova-housing-clean .mova-match-redesign .mova-match-button{flex:initial;max-width:none;min-height:48px;padding:14px 22px;
+ background:#165b45;box-shadow:0 7px 18px #145a4028;border-radius:13px;font-size:.83rem}
+.mova-match-redesign .mova-match-button:hover:not(:disabled){background:#0e4836}
+.mova-match-redesign .mova-search-provider{font-size:.72rem;color:#668272}
+.mova-match-redesign .mova-search-summary{border-top-color:#d9eadc;color:#2c644b;padding-top:14px;margin-top:14px}
+.mova-match-redesign .mova-search-summary strong{color:#155a40}
+.mova-housing-clean .rental-google-toolbar{display:flex;align-items:center;gap:12px;justify-content:space-between;
+ padding:7px 2px 12px;margin:0;color:#476a57}
+.mova-housing-clean .rental-google-toolbar a{font-weight:750;color:#1a785a}
+.mova-housing-clean .spatial-map-controls{padding-bottom:13px}
+.mova-housing-clean .housing-layout{border:1px solid #dde9e1;background:#fafcf9;border-radius:24px;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.07fr);min-height:720px;align-items:stretch;
+ box-shadow:0 15px 45px #163d2e12}
+.mova-housing-clean .housing-layout .map-container,
+.mova-housing-clean .housing-layout .google-map-shell,
+.mova-housing-clean .housing-layout .live-map-shell,
+.mova-housing-clean .housing-layout .live-map{min-height:700px}
+.mova-housing-clean .rental-drawer{max-height:750px;overflow-y:auto;background:#f9fbf8;scrollbar-width:thin}
+.mova-housing-clean .drawer-title{padding:20px 22px 17px;background:#ffffffed;backdrop-filter:blur(10px);border-bottom:1px solid #e4ece6}
+.mova-housing-clean .drawer-title strong{font-size:.95rem;letter-spacing:-.02em;color:#1a4936}
+.mova-housing-clean .drawer-title .caption{font-size:.7rem;color:#708979}
+.mova-housing-clean .map-bubble{border:1px solid #e3ede3;font-weight:750;color:#245b45}
+.mova-community-section{padding:16px}
+.mova-community-section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:7px 5px 17px}
+.mova-community-section-head .mova-overline{color:#a77345}
+.mova-community-section-head h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.35rem;line-height:1.23;
+ letter-spacing:-.045em;margin:5px 0;color:#193f30}
+.mova-community-section-head p{font-size:.73rem;line-height:1.6;color:#708477;max-width:310px;margin:0}
+.mova-result-count{background:#e8f1e8;color:#1b6b4d;border:1px solid #d4e8d8;border-radius:100px;padding:7px 10px;
+ font-size:.67rem;font-weight:850;white-space:nowrap}
+.mova-community-list{display:flex;flex-direction:column;gap:18px}
+.mova-community-card{background:#fff;border:1px solid #e0e8df;border-radius:19px;overflow:hidden;
+ box-shadow:0 4px 20px #173a2e0c;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.mova-community-card:hover{transform:translateY(-2px);box-shadow:0 14px 35px #173a2e1c;border-color:#b0d4be}
+.mova-community-card.is-selected{border:2px solid #277f60}
+.mova-community-media{position:relative;overflow:hidden}
+.mova-community-media .mova-rental-gallery{aspect-ratio:16/7.5}
+.mova-community-media .mova-photo-credit{background:#fffffff0;color:#1e624c}
+.mova-community-media .mova-photo-arrow{width:38px;height:38px}
+.mova-community-position{position:absolute;top:11px;right:12px;background:#164631e8;color:#f8fff9;
+ padding:7px 11px;border-radius:100px;font-size:.66rem;font-weight:850;z-index:2;box-shadow:0 4px 10px #0003}
+.mova-community-media .mova-rental-no-photo{background:radial-gradient(circle at 80% 24%,#d8ecda 0%,transparent 31%),linear-gradient(130deg,#e7f1e7,#f3eee1)}
+.mova-community-media .mova-rental-no-photo svg{width:42px;height:42px;color:#8cae99}
+.mova-community-media .mova-rental-no-photo span{letter-spacing:.055em;color:#56745f;text-transform:uppercase;font-size:.68rem}
+.mova-community-content{padding:20px 22px 19px}
+.mova-community-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.mova-community-heading h4{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.17rem;letter-spacing:-.045em;
+ margin:0 0 7px;line-height:1.34;color:#173f30;overflow-wrap:anywhere}
+.mova-community-heading p{display:flex;align-items:flex-start;gap:6px;font-size:.73rem;color:#718578;margin:0;line-height:1.5}
+.mova-community-heading p svg{flex:none;margin-top:1px}
+.mova-community-score{display:flex;align-items:center;flex-direction:column;justify-content:center;flex:none;
+ border-radius:15px;background:#eaf5ed;color:#17684b;min-width:72px;min-height:69px;padding:8px 10px}
+.mova-community-score strong{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.6rem;letter-spacing:-.08em;line-height:1.1}
+.mova-community-score span{font-size:.65rem;font-weight:800;white-space:nowrap}
+.mova-community-rent{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin:18px 0 12px}
+.mova-community-rent strong{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.5rem;letter-spacing:-.055em;color:#193b2d;line-height:1.25}
+.mova-community-rent span{font-size:.67rem;color:#78857b}
+.mova-community-specs{display:inline-flex;gap:6px;align-items:center;background:#f0f3ee;border-radius:8px;padding:7px 10px;
+ font-weight:750;font-size:.72rem;color:#385f49}
+.mova-community-specs svg{color:#419374}
+.mova-community-amenities{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.mova-community-amenities span{display:inline-block;border-radius:100px;padding:7px 10px;border:1px solid #e5ebe2;
+ background:#fafbf8;color:#456350;font-size:.69rem;font-weight:650}
+.mova-community-insights{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.mova-community-insights span{display:flex;align-items:center;gap:6px;background:#edf6ef;padding:7px 9px;
+ border-radius:8px;color:#2c684a;font-size:.67rem;font-weight:750}
+.mova-community-insights i{width:7px;height:7px;flex:none;border-radius:50%}
+.mova-community-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:17px;padding-top:15px;border-top:1px solid #edf1eb}
+.mova-community-actions a,.mova-community-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:39px;
+ padding:10px 13px;border-radius:10px;font-size:.72rem;font-weight:800;line-height:1.2;transition:background .15s}
+.mova-community-primary{background:#185c45;color:#fff!important;border:1px solid #185c45;flex:1}
+.mova-community-primary:hover{background:#0d4835}
+.mova-community-map-btn{color:#1d7253;border:1px solid #d8e9de;background:#fff}
+.mova-community-map-btn:hover{background:#edf6ef}
+.mova-community-why{border:0;background:transparent;color:#527b60;padding-left:0!important}
+.mova-community-card .spatial-breakdown{margin:15px -22px -19px;padding:18px 22px;background:#f6faf6}
+.mova-housing-clean .spatial-rental-grid{padding:14px 16px}
+.mova-housing-clean .spatial-rental-card{box-shadow:0 5px 18px #1c4d3515}
+.mova-housing-clean .spatial-rental-card .mova-rental-gallery{aspect-ratio:16/8}
+.mova-housing-clean .rental-drawer .soft-note{font-size:.75rem}
+@media(max-width:980px){
+ .mova-housing-clean .housing-layout{grid-template-columns:minmax(0,1fr);min-height:0}
+ .mova-housing-clean .housing-layout .map-container,
+ .mova-housing-clean .housing-layout .google-map-shell,
+ .mova-housing-clean .housing-layout .live-map-shell,
+ .mova-housing-clean .housing-layout .live-map{min-height:370px}
+ .mova-housing-clean .rental-drawer{max-height:none;border-left:none;border-top:1px solid #e7efe7}
+ .mova-community-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+}
+@media(max-width:650px){
+ .mova-recommended-space{padding:23px 19px;border-radius:18px;gap:8px}
+ .mova-recommended-space h3{font-size:1.5rem}
+ .mova-recommended-space p{font-size:.72rem}
+ .mova-recommended-mark{width:60px;height:64px;border-radius:17px}
+ .mova-recommended-mark svg{width:25px}.mova-recommended-mark span{display:none}
+ .mova-housing-clean .mova-preference-clean.card{padding:19px 15px;border-radius:17px}
+ .mova-housing-clean .mova-match-redesign.card{padding:19px 15px;border-radius:17px}
+ .mova-match-icon{height:42px;width:42px;border-radius:12px}
+ .mova-match-redesign .mova-match-title strong{font-size:1rem}
+ .mova-match-redesign .mova-match-title p{font-size:.7rem}
+ .mova-match-redesign .mova-match-actions{align-items:stretch}
+ .mova-housing-clean .mova-match-redesign .mova-match-button{width:100%;max-width:none}
+ .mova-housing-clean .housing-layout{border-radius:17px}
+ .mova-housing-clean .housing-layout .map-container,
+ .mova-housing-clean .housing-layout .google-map-shell,
+ .mova-housing-clean .housing-layout .live-map-shell,
+ .mova-housing-clean .housing-layout .live-map{min-height:310px}
+ .mova-housing-clean .drawer-title{padding:15px 17px}
+ .mova-community-section{padding:12px}
+ .mova-community-section-head{padding:9px 3px 15px}
+ .mova-community-list{grid-template-columns:minmax(0,1fr);gap:15px}
+ .mova-community-heading h4{font-size:1.08rem}
+ .mova-community-content{padding:17px}
+ .mova-community-card .spatial-breakdown{margin:15px -17px -17px}
+ .mova-community-primary{flex:1 1 100%}
+ .mova-community-actions button{flex:1}
+ .mova-housing-clean .spatial-rental-grid{display:grid;grid-template-columns:1fr;padding:12px}
+}
