@@ -218,7 +218,7 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
   if(office)add(office,'WORK','Workplace','#183e35',undefined,'Your saved workplace',undefined,undefined,{kind:'work'});
   for(const [i,r] of rentals.entries()){
    const saved=shortlistedIds.includes(r.id),focused=r.id===selected;
-   const label='
+   const label='$'+Math.round(r.price).toLocaleString('en-US');
    add(r,label,r.propertyName||r.address,focused?'#173f37':saved?'#dd8e39':'#267c5b',
     ()=>onSelect(r.id),currency(r.price)+'/month · '+r.address,providerHandoff(r.propertyName||r.address,r.address,r.url).url,
     rentalMode&&onShortlist?{saved,onClick:()=>onShortlist(r.id)}:undefined,
@@ -245,6 +245,11 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
   }
   return()=>{markers.current.forEach(m=>m.setMap(null));markers.current=[];markerBadges.current.clear();
    infos.current.forEach(i=>i.close());infos.current=[]};
+ // A marker click updates selectedId. Rebuilding markers for that state update would
+ // immediately close the just-opened InfoWindow, making listing/shortlist buttons unusable.
+ // Selection still pans the existing map in its own effect; marker colors refresh with data/shortlist.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[ready,mapKey,rentals,buildings,places,spatialPois,onSelect,rentalMode,shortlistedIds,onShortlist,office]);
  // Update selection styling in place. Never rebuild an open InfoWindow when a pin is clicked.
  useEffect(()=>{
   if(!ready||!window.google?.maps?.Size)return;
@@ -256,51 +261,6 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
    marker.setZIndex?.(id===selected?900:look.saved?500:100);
   }
  },[ready,selected]);
- // A marker click updates selectedId. Rebuilding markers for that state update would
- // immediately close the just-opened InfoWindow, making listing/shortlist buttons unusable.
- // Selection still pans the existing map in its own effect; marker colors refresh with data/shortlist.
- // eslint-disable-next-line react-hooks/exhaustive-deps
- },[ready,mapKey,rentals,buildings,places,spatialPois,onSelect,rentalMode,shortlistedIds,onShortlist,office]);
- return <div className={'live-map-shell google-map-shell'+(rentalMode?' mova-rentals-map-shell':'')}>
-  <div ref={node} className="live-map" role="region"
-   aria-label={rentalMode?'Interactive map of recommended apartments and workplace':'Interactive Google Maps view of nearby places'}/>
-  {error&&<div className="map-error" role="alert"><p>{error}</p>
-   <button type="button" className="mova-map-retry" onClick={()=>{setError('');setAttempt(v=>v+1)}}>Retry map</button>
-  </div>}
-  {!ready&&!error&&<div className="map-loading">Loading your map…</div>}
-  <div className="map-credit">{rentalMode?'Workplace and apartment suggestions · Drag to move, scroll or pinch to zoom':'Google Maps · Nearby places'}</div>
- </div>;
-}
-+Math.round(r.price).toLocaleString('en-US');
-   add(r,saved?'♥':label,r.propertyName||r.address,focused?'#173f37':saved?'#dd8e39':'#267c5b',
-    ()=>onSelect(r.id),currency(r.price)+'/month · '+r.address,providerHandoff(r.propertyName||r.address,r.address,r.url).url,
-    rentalMode&&onShortlist?{saved,onClick:()=>onShortlist(r.id)}:undefined);
-  }
-  for(const [i,b] of buildings.entries()){
-   const saved=shortlistedIds.includes(b.id),focused=b.id===selected;
-   const link=providerHandoff(b.name,b.address,b.url).url;
-   add(b,rentalMode?(saved?'♥':String(i+1+rentals.length)):'B',b.name,
-    focused?'#173f37':saved?'#dd8e39':'#28795c',
-    ()=>onSelect(b.id),
-    'Apartment community · '+b.rentRange+' · '+b.bedRange,link,
-    rentalMode&&onShortlist?{saved,onClick:()=>onShortlist(b.id)}:undefined);
-  }
-  if(!rentalMode){
-   // All cafés, groceries and other POI markers are intentionally limited to Nearby.
-   for(const p of spatialPois.slice(0,110)){
-    const info=SPATIAL_CATEGORIES[p.kind];
-    add(p,'•',p.name||info.label,info.color,undefined,info.label+' · nearby point of interest',
-     'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((p.name||info.label)+' '+p.lat+','+p.lon));
-   }
-   for(const p of places)add(p,'•',p.name,'#229b86',undefined,p.address||'Google Maps nearby place',placeLink(p));
-  }
-  return()=>{markers.current.forEach(m=>m.setMap(null));markers.current=[];
-   infos.current.forEach(i=>i.close());infos.current=[]};
- // A marker click updates selectedId. Rebuilding markers for that state update would
- // immediately close the just-opened InfoWindow, making listing/shortlist buttons unusable.
- // Selection still pans the existing map in its own effect; marker colors refresh with data/shortlist.
- // eslint-disable-next-line react-hooks/exhaustive-deps
- },[ready,mapKey,rentals,buildings,places,spatialPois,onSelect,rentalMode,shortlistedIds,onShortlist,office]);
  return <div className={'live-map-shell google-map-shell'+(rentalMode?' mova-rentals-map-shell':'')}>
   <div ref={node} className="live-map" role="region"
    aria-label={rentalMode?'Interactive map of recommended apartments and workplace':'Interactive Google Maps view of nearby places'}/>
