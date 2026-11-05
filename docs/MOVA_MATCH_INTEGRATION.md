@@ -1,45 +1,39 @@
-# MOVA Match — Zillow rentals via RealtyAPI
+# MOVA Spatial Match — Google Places (New) + Zillow RealtyAPI
 
-**Source:** Zillow search results accessed through the existing RealtyAPI account and the existing Cloudflare `REALTYAPI_KEY` secret. Google Maps remains the map, Google Places (New) remains area signals, Google Routes remains commute.
+## Actual production pipeline (v0.14.1)
 
-## Actual click-to-results flow
+1. **Find My Mova** reads the user's saved city, workplace, household bedroom needs and up to five ranked preferences.
+2. **Zillow via RealtyAPI** supplies rental addresses, actual search-result coordinates, bedroom and available listing price information (not guaranteed complete).
+3. MOVA sends the returned **rental coordinates** and selected amenity categories via one first-party POST to `/api/spatial/places`.
+4. The backend uses **Google Places API (New)** `POST https://places.googleapis.com/v1/places:searchNearby`, with the existing `GOOGLE_MAPS_SERVER_API_KEY` (or a separate `GOOGLE_PLACES_API_KEY` if explicitly configured). A server key is never included in the browser bundle.
+5. Search neighborhoods are **adapted to the actual Zillow rental positions** by an efficient farthest-point selection; the app no longer searches one arbitrary 8/16km circle around workplace/city. At most 4 search areas × 5 selected categories = **20 Google Nearby Search requests per deliberate click**. The API's required circle radius covers the Zillow candidates assigned to each neighborhood plus the area in which amenities may be useful (and is capped only at Google's documented 50km per-request limit).
+6. Each result returns Google Place ID, location, optional display name, category, successful search coverage and whether the 20-result cap was hit. Places are deduplicated by Google Place ID and category; results stay transient.
+7. A server that has **zero** successful Google searches triggers a **browser fallback** using the already deployed Maps JavaScript browser key and `google.maps.importLibrary('places')`. It uses the same adaptive search plan with `Place.searchNearby({includedTypes: ...})`. Never make a duplicate billable browser search after a successful server response.
+8. For **each rental and each selected category**, the spatial engine evaluates distance-decay accessibility using the observed Google coordinates. It does **not discard** rentals outside a fixed distance from the city or office, and it does not discard faraway places in the distance-decay calculation. Priority weights, separate price style, optional workplace straight-line proxy and evidence coverage produce an explainable score.
+9. A per-rental category stays **Unknown** if Google search coverage is missing or failed. A sample that hit the 20-place Google cap cannot be used to assert there are no nearby amenities. Successful unsaturated searches with no places can yield a zero value. These distinctions are displayed, not invented.
+10. The Google Map shows Zillow rental pins and color-coded Google places; expandable cards show overall score, per-category scores, nearest observed distances, counts, priority weights and confidence. Selecting a rental can request **Google Routes** for measured commute; routing is not silently substituted for straight-line distance.
 
-1. MOVA retains the user's existing destination/workplace, adult/child counts, salary-based price guidance and selected lifestyle priorities.
-2. On **Find My Mova**, the backend calls **one Zillow RealtyAPI search**, not Apartments.com:
-   - Default: `GET https://zillow.realtyapi.io/search/byaiprompt` with `ai_search_prompt="N or more bedroom ... FOR RENT in CITY up to $MAX monthly"` and `page=1`.
-   - Optional mode: set Worker text variable `ZILLOW_SEARCH_MODE=coordinates` to call `GET /search/bycoordinates` using workplace/destination coordinates, `listingStatus=For_Rent`, bedroom and price filters. It is a **mode choice**, never an automatic second paid query.
-3. Normalize Zillow `searchResults[].property` to MOVA's `Rental`: property `zpid`, address, coordinates, `price.value`, beds, baths, living area, and original Zillow listing URL if supplied. Listed-for-sale properties are excluded. Missing-priced rental leads remain in a separate discovery group.
-4. The existing Google Maps UI shows real rental pins and list cards; the user can select an apartment, see the displayed monthly asking price and open the original listing when a URL is returned.
-5. Google Places (New) is called **only** after RealtyAPI returns listings, at most five category requests on a user click. MOVA ranks the listings with weighted or experimental nearest-neighbor similarity based on the selected criteria. Existing Google Routes measures a selected address commute.
-6. Zillow rental search can cover up to 22 km from a saved workplace/destination, even though Google Places' narrower circle only supports amenity scores nearby. A missing map signal never implies a rental does not exist.
+## Credentials and billing
 
-## Credential / operations
+- **Existing Zillow key:** `REALTYAPI_KEY` (Cloudflare Worker runtime Secret).
+- **Existing Google server key:** `GOOGLE_MAPS_SERVER_API_KEY` (or optional distinct `GOOGLE_PLACES_API_KEY`). It must have **Places API (New)** enabled in its Google Cloud project, suitable server-key API restrictions, billing/quota and permission.
+- **Existing browser key:** `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, restricted to MOVA's public origin and allowed to call Maps JavaScript/Places API (New). Maps display alone does NOT confirm Places New access.
+- **Zero-credit diagnostic:** `GET /api/spatial/places?status=1` returns `configured`, `enabled`, `maxCallsPerSearch` but never a secret or Google data.
+- **Emergency kill switch:** optional server-side `GOOGLE_SPATIAL_DISABLED=true` disables new paid server calls.
+- This initial code limits requests **per click**, NOT per account/day. Before wide public beta, add a durable per-user/IP request budget (e.g. Cloudflare rate limiting/DO) and Google Cloud budget alerts. Public Google Places calls are billable.
+- Google Places Nearby returns at most 20 places per search; multi-neighborhood sampled point clouds are **not** a complete inventory of all places in a city. Do not imply statistical completeness or a supervised ML prediction.
+- Respect Google Maps Platform Terms, visual attribution, session-only place details and restrictions on storing/reusing Google Places content.
 
-- **NO new key:** the current Cloudflare **runtime Secret** `REALTYAPI_KEY` authenticates both RealtyAPI Zillow and its other provider products using header `x-realtyapi-key`.
-- No key is committed to GitHub. Since a key was shared in conversation during testing, **rotate it** in the RealtyAPI dashboard and replace the Cloudflare Worker `REALTYAPI_KEY` Secret before inviting users.
-- `/api/rentals?status=1` is a safe zero-provider-credit diagnostic: it exposes only configured state, provider Zillow, and search mode. It never reveals the key.
-- One search per user click/cache miss; in-memory 15-minute caching is not a durable quota or rate limiter. Details calls are not enabled.
-- `ZILLOW_SEARCH_MODE=ai` is the default and uses the specific Zillow AI endpoint supplied by the founder. `coordinates` is a runtime option for testing predictable map filters, not an extra fallback call.
-- User-visible Zillow portal data may carry display/caching limits and API usage charges. Confirm usage rights and add durable request budgets before open beta.
+## Troubleshooting exact failures
 
-## Evidence and release gates
+- `/api/spatial/places?status=1`: confirms **presence** of a server credential, **not** whether Google permits the endpoint.
+- After Find My Mova the page explicitly displays `Google Places (New): N places · K/M requests succeeded · C rental neighborhoods` and counts per selected category. Server HTTP 403 typically indicates API restriction/enablement, 429 quota, 400 bad type/request. When zero server queries succeed, browser fallback is attempted and its errors appear.
+- Per-apartment scores rely on geographic **coverage zones returned by successful Google searches**. An unsuccessful query does not become a zero score; unexamined rentals are not discarded.
+- Cloudflare release verification should check exact version, Google status without paid calls and one explicitly bounded paid Google query to confirm live permission/correct response. No raw keys, rental addresses or Google Place names need to enter logs.
+- UAT still needs to validate actual rental/POI maps, relevance of search coverage, cost, and category-level ranking against real user preferences.
 
-- All parser tests use *fixture* Zillow JSON, including RealtyAPI's documented nested `property` shape and synthetic for-rent records. The founder's complete AI endpoint response was not available for direct schema verification in this conversation.
-- Run `npm test`, `npm run lint`, `npm run build`, OpenNext Worker packaging and isolated smoke test.
-- Validate a single authorized real Zillow AI response and the rendering in MOVA on a controlled release. Check the exact provider response and candidate count. No fabricated record counts.
-- User PM conducts UAT and decides acceptance. Production deployment is distinct from real-data validation.
-
-**References:** RealtyAPI's Zillow endpoints index https://www.realtyapi.io/llms.txt and https://www.realtyapi.io/blog/best-real-estate-listing-api.
-
-
-## v0.13.4 troubleshooting — Zillow returns zero / rental map off-center
-
-The city-first AI search now uses the **exact minimal prompt** `N bedroom homes for rent in CITY`. It has no calculated monthly rent hard cap. Affordability is a separate on-device ranking preference. The provider search is centered on the **destination city**, while office and commute remain separate ranking inputs.
-
-The response returns `diagnostics` and `searchPrompt` alongside property listings. Provider results that lack coordinates remain visible in the address-only list. A property with coordinates is eligible within the destination search region (60km), not limited by the 5km Google Places coverage. Google Maps automatically fits returned pins plus the workplace; without listings, the view fits the destination and workplace.
-
-Two search methods are available: **AI search by city** (default) and **Nearby map search** (`For_Rent` coordinates query). Switching method and clicking Refresh is an intentional, potentially credit-consuming search, never a silent paid fallback.
-
-For failures, inspect: raw provider record count, sale exclusions, bedroom exclusions, address omissions, missing coordinates and outside-destination count. The response shape is never silently treated as a successful empty list when unrecognized. No Zillow API key is included in diagnostics.
-
-Production smoke may run **one controlled Los Angeles query on v0.13.4** to confirm a real response; this uses a RealtyAPI credit and logs only counts, not raw listing addresses or keys. Repeat broader live experiments only with explicit bounded cost governance. The PM still owns final rental recommendations UAT.
+Official Google documentation:
+- https://developers.google.com/maps/documentation/places/web-service/nearby-search
+- https://developers.google.com/maps/documentation/javascript/nearby-search
+- https://developers.google.com/maps/documentation/places/web-service/place-types
+- https://developers.google.com/maps/documentation/places/web-service/policies

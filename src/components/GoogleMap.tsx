@@ -133,6 +133,6 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
   <div ref={node} className="live-map" role="region" aria-label="Interactive Google Maps view of rental and nearby locations"/>
   {error&&<div className="map-error" role="alert">{error}</div>}
   {!ready&&!error&&<div className="map-loading">Loading Google Maps…</div>}
-  <div className="map-credit">Google Maps · dark pins are priced homes; blue B pins are rental leads; colored dots are mapped amenities · © OpenStreetMap contributors where applicable</div>
+  <div className="map-credit">Google Maps · dark pins are priced homes; blue B pins are rental leads; colored dots are mapped amenities · Google Places (New)</div>
  </div>;
 }

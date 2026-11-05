@@ -94,5 +94,5 @@ export const SpatialMetricLegend=()=>{
  const colors=Object.entries(SPATIAL_CATEGORIES);
  return <div className="spatial-map-legend"><strong>Location layers</strong>
  {colors.map(([kind,v])=><span key={kind}><i style={{background:v.color}}/>{v.label}</span>)}
- <small>Rental pins use Zillow · circles use mapped places</small></div>;
+ <small>Rental pins use Zillow · colored points use Google Places (New)</small></div>;
 };

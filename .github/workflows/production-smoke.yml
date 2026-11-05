@@ -94,3 +94,36 @@ jobs:
           }
           NODE
           fi
+
+
+          # v0.14.1 Google Places-only spatial migration: one controlled live
+          # Phoenix grocery query, intentionally one potentially billable Google request.
+          # No secrets, individual place names or addresses are printed.
+          if [ "$version" = "0.14.1" ]; then
+            google_status=$(curl -fsS --max-time 12 \
+              "https://mova.glenncastellino54.workers.dev/api/spatial/places?status=1")
+            echo "Google Places server status (zero-credit): $google_status"
+            google_code=$(curl -sS --max-time 45 -o /tmp/mova-google-spatial.json -w "%{http_code}" \
+              -X POST "https://mova.glenncastellino54.workers.dev/api/spatial/places" \
+              -H 'Content-Type: application/json' \
+              -H 'Origin: https://mova.glenncastellino54.workers.dev' \
+              --data '{"rentals":[{"lat":33.45,"lon":-112.08}],"kinds":["grocery"]}' || true)
+            echo "Google Nearby Search live response HTTP: $google_code"
+            if [ "$google_code" != "200" ]; then
+              echo "::error::Google spatial endpoint rejected the controlled test."
+              exit 1
+            fi
+            node - <<'NODE'
+          const fs=require('fs');
+          const d=JSON.parse(fs.readFileSync('/tmp/mova-google-spatial.json','utf8'));
+          const counts={status:d.status,source:d.source,requested:d.requested,succeeded:d.succeeded,
+            failed:d.failed,centers:d.centers,places:Array.isArray(d.pois)?d.pois.length:0,
+            zones:Array.isArray(d.coverage)?d.coverage.length:0};
+          console.log('LIVE Google Places counts (no names, keys or addresses):',JSON.stringify(counts));
+          if(!d.succeeded||!Array.isArray(d.coverage)||!d.coverage.length||!Array.isArray(d.pois)||!d.pois.length){
+            console.error('::error::Google Places returned no verified amenity evidence; verify Places API (New) permission, quotas and billing.');
+            console.log('Upstream errors:',JSON.stringify(d.errors||[]));
+            process.exit(1);
+          }
+          NODE
+          fi

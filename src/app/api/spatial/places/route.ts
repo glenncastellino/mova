@@ -1,96 +1,93 @@
 import {NextRequest,NextResponse} from 'next/server';
-import {cached,fail,isCoordinate,safeNumber} from '@/lib/net';
-import type {SpatialPoi} from '@/lib/spatial-accessibility';
-import {SPATIAL_CATEGORIES} from '@/lib/spatial-accessibility';
+import {fail,isCoordinate} from '@/lib/net';
+import {dedupeGooglePoints,normalizeNearbyGooglePlaces,planGoogleSpatialQueries,
+ type NearbyJob,type GoogleSpatialResult,type AmenityKind} from '@/lib/google-spatial';
+import type {Coord} from '@/lib/types';
 
 export const runtime='nodejs';
-type Kind=keyof typeof SPATIAL_CATEGORIES;
-type Element={type:'node'|'way'|'relation';id:number;lat?:number;lon?:number;
-  center?:{lat:number;lon:number};tags?:Record<string,string>};
-const FILTERS:Record<Kind,string[]>={
- shopping:['["shop"~"^(mall|department_store|supermarket|general)$"]'],
- grocery:['["shop"~"^(supermarket|grocery|convenience|greengrocer)$"]'],
- food:['["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]'],
- healthcare:['["amenity"~"^(hospital|clinic|doctors|pharmacy|dentist)$"]'],
- transit:['["public_transport"~"^(station|platform|stop_position)$"]','["railway"~"^(station|tram_stop|subway_entrance)$"]','["highway"="bus_stop"]'],
- nightlife:['["amenity"~"^(bar|nightclub|cinema|pub)$"]'],
- parks:['["leisure"~"^(park|dog_park|nature_reserve)$"]'],
- schools:['["amenity"~"^(school|kindergarten|college)$"]'],
- fitness:['["leisure"~"^(fitness_centre|sports_centre)$"]','["sport"="fitness"]'],
- community:['["amenity"~"^(community_centre|library|arts_centre)$"]'],
- pet_services:['["amenity"="veterinary"]','["shop"="pet"]']
-};
-const ENDPOINTS=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter'];
-function kindFor(tags:Record<string,string>):Kind[]{
- const all:Kind[]=[];
- if(/^(mall|department_store|general)$/.test(tags.shop||''))all.push('shopping');
- if(/^(supermarket|grocery|convenience|greengrocer)$/.test(tags.shop||''))all.push('grocery');
- if(/^(restaurant|cafe|fast_food|food_court)$/.test(tags.amenity||''))all.push('food');
- if(/^(hospital|clinic|doctors|pharmacy|dentist)$/.test(tags.amenity||''))all.push('healthcare');
- if(tags.public_transport||/^(station|tram_stop|subway_entrance)$/.test(tags.railway||'')||tags.highway==='bus_stop')all.push('transit');
- if(/^(bar|nightclub|cinema|pub)$/.test(tags.amenity||''))all.push('nightlife');
- if(/^(park|dog_park|nature_reserve)$/.test(tags.leisure||''))all.push('parks');
- if(/^(school|kindergarten|college)$/.test(tags.amenity||''))all.push('schools');
- if(/^(fitness_centre|sports_centre)$/.test(tags.leisure||'')||tags.sport==='fitness')all.push('fitness');
- if(/^(community_centre|library|arts_centre)$/.test(tags.amenity||''))all.push('community');
- if(tags.amenity==='veterinary'||tags.shop==='pet')all.push('pet_services');
- return all;
+const resolveKey=()=>process.env.GOOGLE_PLACES_API_KEY||process.env.GOOGLE_MAPS_SERVER_API_KEY||
+ process.env.GOOGLE_ROUTES_API_KEY||'';
+const response=(payload:Record<string,unknown>,status=200)=>NextResponse.json(payload,{
+ status,headers:{'Cache-Control':'no-store'}});
+type Body={rentals?:unknown;kinds?:unknown};
+type JobOutcome={ok:boolean;kind:AmenityKind;pois:GoogleSpatialResult['pois'];
+ coverage:GoogleSpatialResult['coverage'];error?:string};
+const number=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)?x:NaN;
+function safePoints(raw:unknown):Coord[]{
+ if(!Array.isArray(raw))return [];
+ return raw.slice(0,60).map(r=>{
+  const p=(r&&typeof r==='object'?r:{}) as {lat?:unknown;lon?:unknown};
+  return {lat:number(p.lat),lon:number(p.lon)};
+ }).filter(p=>isCoordinate(p.lat,p.lon));
 }
-/** One bounded OSM query for the *selected* categories, not one paid query per apartment. */
-function spatialQuery(lat:number,lon:number,radius:number,kinds:Kind[]):string{
- const around='(around:'+radius+','+lat.toFixed(5)+','+lon.toFixed(5)+')';
- const filters=new Set(kinds.flatMap(k=>FILTERS[k]));
- return '[out:json][timeout:20];'+[...filters].map(f=>'nwr'+around+f+';out center 260;').join('');
-}
-function parseSpatialElements(elements:Element[],kinds:Kind[]):SpatialPoi[]{
- const allowed=new Set(kinds),unique=new Set<string>(),out:SpatialPoi[]=[];
- for(const el of elements){
-  const latitude=el.lat??el.center?.lat,longitude=el.lon??el.center?.lon;
-  if(latitude===undefined||longitude===undefined||!isCoordinate(latitude,longitude))continue;
-  for(const kind of kindFor(el.tags||{})){
-   if(!allowed.has(kind))continue;
-   const key=kind+':'+el.type+':'+el.id;if(unique.has(key))continue;unique.add(key);
-   out.push({id:'osm:'+el.type+'/'+el.id,kind,lat:latitude,lon:longitude,
-     name:(el.tags?.name||'').slice(0,160)||undefined,source:'OpenStreetMap'});
-  }
- }
- return out;
+async function queryGoogle(job:NearbyJob,key:string):Promise<JobOutcome>{
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10500);
+ try{
+  const res=await fetch('https://places.googleapis.com/v1/places:searchNearby',{
+   method:'POST',signal:ctrl.signal,cache:'no-store',
+   headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,
+    'X-Goog-FieldMask':'places.id,places.location,places.displayName'},
+   body:JSON.stringify({includedTypes:job.types,rankPreference:'DISTANCE',maxResultCount:20,
+    locationRestriction:{circle:{center:{
+     latitude:job.center.lat,longitude:job.center.lon},radius:job.radiusMeters}}})
+  });
+  if(!res.ok)return {ok:false,kind:job.kind,pois:[],coverage:[],error:'Google Places HTTP '+res.status};
+  const data=await res.json() as unknown;
+  const parsed=normalizeNearbyGooglePlaces(data,job);
+  return {ok:true,kind:job.kind,pois:parsed.pois,coverage:[parsed.zone]};
+ }catch(e){
+  return {ok:false,kind:job.kind,pois:[],coverage:[],
+   error:e instanceof Error&&e.name==='AbortError'?'Google Places timed out':'Google Places network error'};
+ }finally{clearTimeout(timer)}
 }
 export async function GET(req:NextRequest){
- const p=req.nextUrl.searchParams,lat=Number(p.get('lat')),lon=Number(p.get('lon'));
- if(!p.has('lat')||!p.has('lon')||!isCoordinate(lat,lon))return fail('Valid POI search coordinates required.');
- const kinds=[...new Set((p.get('kinds')||'').split(',').filter(k=>k in FILTERS))].slice(0,5) as Kind[];
- if(!kinds.length)return NextResponse.json({status:'not_needed',source:'OpenStreetMap',
-   pois:[],queriedKinds:[],radiusKm:0,notice:'No POI preferences selected.'});
- const radius=Math.round(safeNumber(p.get('radius'),3000,18000,14000));
- const query=spatialQuery(lat,lon,radius,kinds);
- try{
-  const response=await cached('spatial:osm:v1:'+lat.toFixed(2)+':'+lon.toFixed(2)+':'+radius+':'+kinds.join(','),
-   30*60*1000,async()=>{
-    let failure:unknown;
-    for(const endpoint of ENDPOINTS){
-     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);
-     try{
-      const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',
-        'User-Agent':'MovaSpatialMatch/1.0 (OSM attribution in UI)'},body:new URLSearchParams({data:query}),
-        signal:ctrl.signal,cache:'no-store'});
-      if(!r.ok)throw new Error('Open geographic data service '+r.status);
-      const payload=await r.json() as {elements?:Element[]};
-      if(!Array.isArray(payload.elements))throw new Error('Invalid POI data');
-      return payload;
-     }catch(e){failure=e}
-     finally{clearTimeout(timer)}
-    }
-    throw failure||new Error('POI service unavailable');
-   }) as {elements:Element[]};
-  const pois=parseSpatialElements(response.elements,kinds);
-  return NextResponse.json({status:'live',source:'OpenStreetMap',
-   pois,queriedKinds:kinds,radiusKm:radius/1000,
-   notice:'Mapped OpenStreetMap places; coverage and completeness vary by neighborhood.'},
-   {headers:{'Cache-Control':'public,max-age=900'}});
- }catch{
-  return NextResponse.json({status:'unavailable',source:'OpenStreetMap',pois:[],queriedKinds:[],
-   radiusKm:radius/1000,notice:'Open spatial data is temporarily unavailable; property search still works.'},
-   {headers:{'Cache-Control':'no-store'}});
+ if(req.nextUrl.searchParams.get('status')!=='1')return fail('Use POST with rental coordinates and selected priorities.');
+ return response({source:'Google Places (New)',configured:Boolean(resolveKey()),
+  enabled:process.env.GOOGLE_SPATIAL_DISABLED!=='true',maxCallsPerSearch:20,
+  provider:'Google',noProviderCalls:true});
+}
+/** Only deliberate Find My Mova searches invoke the paid Google Places API.
+ * Actual Zillow rentals form adaptive query neighborhoods. There is no office-radius cutoff.
+ */
+export async function POST(req:NextRequest){
+ const origin=req.headers.get('origin');
+ if(origin){
+  try{if(new URL(origin).host!==req.nextUrl.host)return fail('Cross-origin places request not allowed.',403)}
+  catch{return fail('Invalid origin.',403)}
  }
+ if(process.env.GOOGLE_SPATIAL_DISABLED==='true')return response({
+  status:'unavailable',source:'Google Places (New)',pois:[],coverage:[],
+  requested:0,succeeded:0,failed:0,centers:0,categories:[],
+  notice:'Google Places searches are temporarily disabled.'});
+ const key=resolveKey();
+ if(!key)return response({status:'not_configured',source:'Google Places (New)',pois:[],
+  coverage:[],requested:0,succeeded:0,failed:0,centers:0,categories:[],
+  notice:'No server-side Google Places key configured; trying existing Google Maps browser key.'});
+ let body:Body;
+ try{body=await req.json() as Body}catch{return fail('Valid JSON required')}
+ const points=safePoints(body.rentals);
+ const kinds=Array.isArray(body.kinds)?body.kinds.filter(k=>typeof k==='string').slice(0,5):[];
+ if(!points.length)return fail('Rental locations required');
+ const jobs=planGoogleSpatialQueries(points,kinds as AmenityKind[]);
+ if(!jobs.length)return response({status:'not_needed',source:'Google Places (New)',pois:[],
+  coverage:[],requested:0,succeeded:0,failed:0,centers:0,categories:[],
+  notice:'No Google place categories requested.'});
+ const done:JobOutcome[]=[];
+ // Small concurrency protects Workers runtime and avoids uncontrolled bursts.
+ for(let i=0;i<jobs.length;i+=5){
+  const group=await Promise.all(jobs.slice(i,i+5).map(j=>queryGoogle(j,key)));
+  done.push(...group);
+ }
+ const successes=done.filter(x=>x.ok),failure=done.filter(x=>!x.ok);
+ const pois=dedupeGooglePoints(successes.flatMap(x=>x.pois));
+ const coverage=successes.flatMap(x=>x.coverage);
+ const status=successes.length===jobs.length?'live':successes.length?'partial':'unavailable';
+ const errors=[...new Set(failure.map(x=>x.error||'Unknown Google Places error'))].slice(0,4);
+ return response({status,source:'Google Places (New)',pois,coverage,
+  requested:jobs.length,succeeded:successes.length,failed:failure.length,
+  centers:new Set(jobs.map(j=>j.center.lat+','+j.center.lon)).size,
+  categories:[...new Set(jobs.map(j=>j.kind))],errors,
+  notice:successes.length?
+   'Google Places returned '+pois.length+' distinct mapped places. Max 20 per search area/category; results are sampled, not a complete census.':
+   'Google Places returned no successful responses. '+errors.join(' · ')});
 }
