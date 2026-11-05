@@ -213,12 +213,12 @@ export default function Planner(){
   const selectedKinds=rentalPreferences.map(p=>p.key).filter(k=>k!=='commute') as RentalCriterion[];
   const poiKey=[rentalKey,selectedKinds.slice().sort().join(',')].join(':');
   try{
-   let points:Coord[]=[...rentals,...marketBuildings].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
+   let points:Coord[]=[...rentals,...marketBuildings,...manual].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
    let hasCandidates=points.length>0;
    if(rentalsLoadedFor.current!==rentalKey||rentState==='error'||rentState==='missing'){
     rentalsLoadedFor.current=rentalKey;
     const loaded=await loadRentals(plan.city,plan.city.label,guidance.beds,zillowMode);
-    hasCandidates=loaded.hasCandidates;points=loaded.points;
+    hasCandidates=loaded.hasCandidates||manual.length>0;points=[...loaded.points,...manual];
     setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);
    }
    if(hasCandidates)setMatchRequested(true);
@@ -317,7 +317,7 @@ export default function Planner(){
    if(workMode==='workplace'&&o&&haversine(c,o)>135){setError('Your workplace appears far from your chosen city. Please check the two locations.');return}
    const next:Plan={city:c,office:o,savedWorkplace:draft.office,workMode,origin,salary,startDate:draft.start,arrival:recommendArrival(draft.start),household};
    await new Promise(resolve=>setTimeout(resolve,850));
-   setPlan(next);setViewPlan(true);setEditing(false);setSelectedId('');setRentals([]);setMarketBuildings([]);setMatchRequested(false);setMatchPois([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';setRentState('idle');setRoute(null);setArrivalOverride('');setLeaseOverride('');setChatMessages([]);setChatOpen(false);setActiveSection('flights');setMovingQuote(null);rentalsLoadedFor.current='';arrivalLoadedFor.current='';setPois([]);
+   setPlan(next);setViewPlan(true);setEditing(false);setSelectedId('');setRentals([]);setMarketBuildings([]);setMatchRequested(false);setMatchPois([]);setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';setRentState('idle');setRoute(null);setArrivalOverride('');setLeaseOverride('');setChatMessages([]);setChatOpen(false);setActiveSection('flights');setMovingQuote(null);rentalsLoadedFor.current='';arrivalLoadedFor.current='';setPois([]);
    setTimeout(()=>jump('overview'),80);
   }catch(e){setError(controller.signal.aborted?'Location verification timed out. Your information is saved on this page; try again.':e instanceof Error?e.message:'Location verification failed. Try again.')}
   finally{clearTimeout(timer);setCreating(false)}
