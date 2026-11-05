@@ -59,10 +59,10 @@ export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals
     <button type="button" className="spatial-rental-primary" onClick={()=>onSelect(r.id)}
      aria-label={'View '+r.address+' on Google Maps'}>
      <div className="spatial-rental-top">
-      <span className="spatial-rank">{i===0&&score.overall!==null?'Top match':'Home '+(i+1)}</span>
+      <span className="spatial-rank">{i===0&&score.overall!==null?(score.status==='supported'?'Top scored':'Provisional leader'):'Home '+(i+1)}</span>
       <span className="spatial-rental-reliability">
-       {score.overall===null?'Waiting for Google places':
-        score.confidence<.8?'Partial evidence':'Google Places checked'}
+       {score.overall===null?'Not enough place data':
+        score.status==='price_only'?'Rent comparison only':score.confidence<.8?'Partial location data':'Places checked'}
       </span>
      </div>
      <div className="spatial-rental-main">
