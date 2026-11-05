@@ -25,6 +25,19 @@ export type SpatialOptions={
   pois:SpatialPoi[];queriedKinds:RentalCriterion[];poiCenter:Coord;
   coverageRadiusKm:number;
 };
+/** Merge Google and OSM observations by category and approximate 45m cell.
+ * Prevent duplicate POIs from inflating gravity accessibility when two sources overlap.
+ */
+export function dedupeSpatialPois(points:SpatialPoi[]):SpatialPoi[]{
+ const seen=new Map<string,SpatialPoi>();
+ for(const p of points){
+  if(!valid(p)||!p.kind)continue;
+  const key=p.kind+':'+Math.round(p.lat*2000)+':'+Math.round(p.lon*2000);
+  const old=seen.get(key);
+  if(!old||p.source==='Google Places'&&old.source!=='Google Places')seen.set(key,p);
+ }
+ return [...seen.values()].slice(0,3500);
+}
 export const SPATIAL_CATEGORIES={
   shopping:{label:'Shopping & malls',color:'#e5a43b',radius:6,tau:2.5},
   grocery:{label:'Groceries',color:'#308cdf',radius:2.8,tau:1.35},
