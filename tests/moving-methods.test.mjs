@@ -33,7 +33,7 @@ test('shipment-size choice appears before methods, includes bags and is persiste
  assert.match(helper,/2–3 checked bags/);
  assert.match(helper,/Several boxes/);
  assert.match(planner,/'bags','boxes','studio','one_bed','two_bed','three_plus'/);
- assert.match(planner,/movingLoad,movingPickupDate,rentalPreferences,rentTier/);
+ assert.match(planner,/movingLoad,movingPickupDate,rentalPreferences,matchPriorityInitialized/);
  assert.match(planner,/setMovingLoad\(s.movingLoad\)/);
 });
 test('recommendations cover bags, boxes, apartments and entire homes without forcing selection',()=>{
