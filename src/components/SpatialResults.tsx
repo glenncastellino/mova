@@ -57,7 +57,7 @@ export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals
    const topMetrics=score.metrics.filter(m=>m.score!==null&&m.key!=='commute').slice(0,2);
    return <article className={'spatial-rental-card'+(selectedId===r.id?' is-selected':'')} key={r.id}>
     <button type="button" className="spatial-rental-primary" onClick={()=>onSelect(r.id)}
-     aria-label={'View '+r.address+' on Google Maps'}>
+     aria-label={'Select '+r.address+' to view on the map'}>
      <div className="spatial-rental-top">
       <span className="spatial-rank">{i===0&&score.overall!==null?(score.status==='supported'?'Top scored':'Provisional leader'):'Home '+(i+1)}</span>
       <span className="spatial-rental-reliability">
