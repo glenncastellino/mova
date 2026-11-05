@@ -184,7 +184,9 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
   if(!ready||!selected)return;
   const home=rentals.find(r=>r.id===selected)||buildings.find(b=>b.id===selected);
   if(home)map.current?.panTo(pin(home));
- },[ready,selected,mapKey,rentals,buildings]);
+ // Location changes are captured by mapKey, so unrelated rerenders do not recenter a user-panned map.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[ready,selected,mapKey]);
  useEffect(()=>{
   if(!ready||!map.current||!window.google?.maps?.Marker)return;
   markers.current.forEach(m=>m.setMap(null));markers.current=[];
