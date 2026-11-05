@@ -13,12 +13,12 @@ export type GoogleSpatialResult={
  categories:AmenityKind[];notice:string;
 };
 export type NearbyJob={kind:AmenityKind;center:Coord;radiusMeters:number;types:string[]};
-/** Cost safety: never more than four adaptive neighborhoods and five categories (20 billable queries).
+/** Cost safety: adapt the number of rental-centered neighborhoods to category count (20 requests maximum).
  * Search areas follow the actual rental point cloud, not an arbitrary office/city exclusion.
- * Every candidate is assigned to its nearest neighborhood for geographic search coverage.
+ * Every candidate is assigned to its nearest search neighborhood; the budget limits requests, not apartment eligibility.
  */
 export const MAX_GOOGLE_SEARCHES=20;
-const MAX_NEIGHBORHOODS=4;
+const MAX_NEIGHBORHOODS=MAX_GOOGLE_SEARCHES;
 const centerOf=(pts:Coord[]):Coord=>{
  const lat=[...pts].map(p=>p.lat).sort((a,b)=>a-b),lon=[...pts].map(p=>p.lon).sort((a,b)=>a-b);
  return {lat:lat[Math.floor(lat.length/2)],lon:lon[Math.floor(lon.length/2)]};
@@ -26,7 +26,7 @@ const centerOf=(pts:Coord[]):Coord=>{
 const valid=(x:Coord)=>Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&Math.abs(x.lat)<=90&&Math.abs(x.lon)<=180;
 const rounded=(n:number)=>Math.round(n*100000)/100000;
 export function planGoogleSpatialQueries(rawPoints:Coord[],rawKinds:RentalCriterion[]):NearbyJob[]{
- const points=rawPoints.filter(valid).slice(0,60);
+ const points=rawPoints.filter(valid);
  const kinds=[...new Set(rawKinds.filter((k):k is AmenityKind=>k!=='commute'&&Boolean(getGooglePlaceTypes(k))))].slice(0,5);
  if(!points.length||!kinds.length)return [];
  const centers:Coord[]=[centerOf(points)];
@@ -36,7 +36,10 @@ export function planGoogleSpatialQueries(rawPoints:Coord[],rawKinds:RentalCriter
  while(centers.length<maxCenters){
   const distances=points.map(p=>Math.min(...centers.map(c=>haversine(p,c))));
   const far=Math.max(...distances);
-  if(far<=3.5)break;
+  // Dense cities can exhaust Google's 20-result cap within a few blocks.
+  // Create distinct rental-centered search neighborhoods ~1 km apart so
+  // places are sampled near homes, not just near one broad city centroid.
+  if(far<=1.0)break;
   const point=points[distances.indexOf(far)];
   if(centers.some(c=>haversine(c,point)<.05))break;
   centers.push(point);

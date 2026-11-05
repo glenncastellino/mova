@@ -1,5 +1,21 @@
 # MOVA Spatial Match — Google Places (New) + Zillow RealtyAPI
 
+## v0.14.2: Bedroom-first, evidence-aware rental recommendations
+
+**User flow:** choose Studio / 1 bed / 2 beds / 3 beds / Other (4+), select up to five lifestyle priorities and a separate rent preference, then Find matching homes. All UI controls and ranked results use the same bedroom choice: Studio and 1–3 use exact reported bedrooms; Other is 4+. A listing without bedroom metadata cannot be claimed to fit an exact size. The selection is saved with the user's MOVA plan, and older empty preference saves get editable grocery, food and work defaults.
+
+**Inventory flow:** Zillow via RealtyAPI uses a studio-specific or N-bedroom city query, then MOVA applies the explicit bedroom choice to priced rentals, unpriced leads and address-only records. No additional city/workplace cutoff removes Zillow results. Listings without price appear in a collapsed separate section and are never assigned an invented monthly rent.
+
+**Amenity flow:** Google Places (New) search jobs cover the selected category types in neighborhoods derived from actual Zillow rental coordinates. At most 20 Google Nearby calls per click, allocated among the distinct selected categories. Nearby returns up to 20 places per request, so the returned POI cloud is sampled, not complete; dense rentals are assigned smaller neighborhood clusters to improve local observations. Duplicated Google Place IDs are deduplicated per category. Selected map layers show observed places in distinct colors.
+
+**Scoring:** the accessibility score for a category blends 65% distance-to-nearest observed place and 35% saturating distance-decay contribution from all observed choices. These are transparent **engineering defaults**, not a fitted prediction. A place observed close to a rental supplies positive evidence even when the nearest Google query circle doesn't cover the rental; missing/failed/capped searches cannot prove a negative. A genuinely uncapped successful search returning no places can score zero. Preference importance weights determine the average; missing criteria are conservatively shrunk toward neutral for provisional ranking, and confidence reflects *importance-weighted* coverage plus sampling quality. If grocery/food/etc. are selected but none has usable data, a commute-only value is **not** presented as a lifestyle match.
+
+**Interface:** home-size selection first, concise preference controls, primary action, ranked rental cards, mini nearby scores, individual expanded evidence, dynamic map legend; advanced raw Zillow/Google diagnostics are collapsed. Unpriced leads are named *Neighborhood fit* only when a score exists, not the misleading *Location only* label.
+
+**Verification:** unit tests exercise user size choices and geographic scoring; release smoke must join actual provider-returned Zillow coordinates to actual nearby Google POIs, with sanitized counts. Individual front-end visual/interaction UAT and consumer preference validation are tracked separately; a score is not a measured commute time or a supervised recommendation.
+
+
+
 ## Actual production pipeline (v0.14.1)
 
 1. **Find My Mova** reads the user's saved city, workplace, household bedroom needs and up to five ranked preferences.

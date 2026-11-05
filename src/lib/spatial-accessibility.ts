@@ -4,6 +4,7 @@ import type {RealtyBuilding} from './realtyapi';
 import type {RankedPreference,RentalCriterion,RentTier} from './rental-preferences';
 import type {MatchPoi} from './mova-match';
 import type {PlaceZone} from './google-spatial';
+import {bedroomIsMatch,type BedroomChoice} from './bedrooms';
 
 /** Spatial Match v1. Actual map coordinates + observed places, NOT trained ML. */
 export type SpatialPoi=MatchPoi&{name?:string;source?:'Google Places'};
@@ -22,7 +23,7 @@ export type SpatialRental=Rental&{dist:number;matchScore:number|null;featureCove
 export type SpatialBuilding=RealtyBuilding&{dist:number;spatial:SpatialBreakdown};
 export type SpatialOptions={
   city:Coord;office?:Coord;remote:boolean;rentTier:RentTier;
-  preferences:RankedPreference[];minimumBedrooms:number;housingLow:number;housingHigh:number;
+  preferences:RankedPreference[];minimumBedrooms:number;bedroomChoice?:BedroomChoice;housingLow:number;housingHigh:number;
   pois:SpatialPoi[];queriedKinds:RentalCriterion[];poiCenter:Coord;
   coverageRadiusKm:number;googleCoverage?:PlaceZone[];
 };
@@ -71,11 +72,16 @@ function getPriceScore(price:number|null,options:SpatialOptions,allPrices:number
 }
 /** A neighborhood with 3 choices nearby beats a single nearby option, but gains saturate. */
 export function decayAccessibility(distancesKm:number[],tauKm:number,_legacyRadiusKm:number):number{
-  // No hard distance exclusion: distant places contribute progressively less.
-  // Google Places query result limits are reflected in the evidence confidence.
-  const potential=distancesKm.filter(d=>Number.isFinite(d)&&d>=0)
-    .reduce((sum,d)=>sum+Math.exp(-d/tauKm),0);
-  return Math.round(clamp(100*(1-Math.exp(-potential/0.95))));
+  // Two complementary signals: how close the nearest relevant place is, and
+  // how many additional nearby options exist (diminishing returns).
+  // These are uncalibrated product baselines, not fitted user preferences.
+  const distances=distancesKm.filter(d=>Number.isFinite(d)&&d>=0);
+  if(!distances.length)return 0;
+  const closest=Math.min(...distances);
+  const potential=distances.reduce((sum,d)=>sum+Math.exp(-d/tauKm),0);
+  const convenience=Math.exp(-closest/tauKm);
+  const choice=1-Math.exp(-potential/2.5);
+  return Math.round(clamp(100*(0.65*convenience+0.35*choice)));
 }
 function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):SpatialBreakdown{
   const sourceSet=new Set<string>(),queried=new Set(options.queriedKinds);
@@ -83,7 +89,8 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
     ?haversine(candidate,options.office):null;
   const metrics:SpatialMetric[]=[];
   const prefs=options.preferences.slice(0,5).filter(p=>!(options.remote&&p.key==='commute'));
-  let scoreSum=0,weightSum=0,known=0;
+  let scoreSum=0,weightSum=0,known=0,verifiedPlaceKinds=0;
+  const totalWeight=prefs.reduce((sum,p)=>sum+p.importance,0);
   // When provided, Google Places per-neighborhood coverage supersedes the old
   // single-circle scoring gate. No apartments are removed for office distance.
   const hasGoogleZones=Array.isArray(options.googleCoverage);
@@ -102,26 +109,32 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
         z.kind===pref.key&&haversine(candidate,z.center)<=z.radiusKm+.05):[];
       const legacyCoverage=!hasGoogleZones&&valid(options.poiCenter)&&
         options.coverageRadiusKm>0&&haversine(candidate,options.poiCenter)<=options.coverageRadiusKm;
-      const covered=hasGoogleZones?zones.length>0:legacyCoverage&&queried.has(pref.key);
+      const spec=SPATIAL_CATEGORIES[pref.key];
+      const near=options.pois.filter(p=>p.kind===pref.key&&valid(p));
+      const distances=near.map(p=>haversine(candidate,p));
+      // A genuine Google Place close to a home remains valid positive evidence
+      // even if that rental was outside the original search circle.
+      const observedNearby=distances.some(d=>d<=spec.radius);
+      const covered=hasGoogleZones?zones.length>0||observedNearby:legacyCoverage&&queried.has(pref.key);
       if(covered){
-        const spec=SPATIAL_CATEGORIES[pref.key];
-        const near=options.pois.filter(p=>p.kind===pref.key&&valid(p));
-        const distances=near.map(p=>haversine(candidate,p));
         const closest=distances.length?Math.min(...distances):null;
         nearestKm=closest===null?null:round(closest);
         count=distances.filter(d=>d<=spec.radius).length;
         const limited=zones.some(z=>z.limited);
+        const directObserved=observedNearby&&zones.length===0;
         source=hasGoogleZones?'Google Places (New)':'Mapped geographic source';
-        if(hasGoogleZones&&zones.every(z=>z.limited)&&!count){
+        if(hasGoogleZones&&zones.length>0&&zones.every(z=>z.limited)&&!count){
           // Search hit the 20-place API cap. Absence of nearby places CANNOT
           // be inferred from an incomplete sample of the city's POIs.
           reason='Google returned 20 places per search area but not enough nearby evidence; cannot score absence';
         }else{
           score=decayAccessibility(distances,spec.tau,spec.radius*1.7);
           reason=count+' Google mapped '+names[pref.key].toLowerCase()+
-            ' locations within '+spec.radius+' km'+(limited?' (20-result sample)':'');
+            ' locations within '+spec.radius+' km'+
+            (limited?' (sampled results)':directObserved?' (observed places; incomplete area coverage)':'');
           sourceSet.add(source);
-          if(limited)limitedKnown++;
+          verifiedPlaceKinds++;
+          if(limited||directObserved)limitedKnown++;
         }
       }else if(hasGoogleZones){
         reason='No successful Google Places query covers this rental for '+names[pref.key].toLowerCase();
@@ -134,25 +147,35 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
   const price=typeof candidate.price==='number'?candidate.price:null;
   const priceScore=getPriceScore(price,options,prices);
   if(priceScore!==null)sourceSet.add('Zillow via RealtyAPI');
-  const coverage=prefs.length?known/prefs.length:1;
-  const categoryScore=weightSum?scoreSum/weightSum:null;
-  const overall=categoryScore!==null
-    ?priceScore!==null?0.8*categoryScore+0.2*priceScore:categoryScore
+  // Do not present commute-only as a lifestyle match when selected amenity
+  // categories still have zero confirmed Google evidence.
+  const requestedPlaces=prefs.some(p=>p.key!=='commute');
+  const placeReady=!requestedPlaces||verifiedPlaceKinds>0;
+  const coverage=totalWeight>0?weightSum/totalWeight:1;
+  const categoryScore=placeReady&&weightSum?scoreSum/weightSum:null;
+  // Conservative neutral-shrinkage for missing criteria, avoiding a falsely
+  // dominant recommendation from one high-scoring sampled category.
+  const cautiousCategoryScore=categoryScore===null?null:
+    totalWeight>0?(scoreSum+(totalWeight-weightSum)*50)/totalWeight:categoryScore;
+  const overall=cautiousCategoryScore!==null
+    ?priceScore!==null?0.8*cautiousCategoryScore+0.2*priceScore:cautiousCategoryScore
     :prefs.length?null:priceScore;
   const confidence=prefs.length?coverage*(1-(limitedKnown/Math.max(known,1))*0.12):1;
-  const status=categoryScore===null?'price_only':coverage>=.8?'supported':'partial';
+  const status=categoryScore===null?'price_only':confidence>=.8?'supported':'partial';
   return {overall:overall===null?null:Math.round(clamp(overall)),confidence:round(confidence),
     status,priceScore:priceScore===null?null:Math.round(priceScore),metrics,
     sources:[...sourceSet],nearestWorkKm:workDistance===null?null:round(workDistance),
     description:categoryScore===null
-      ?'Only pricing or location is available; lifestyle suitability is not established'
-      :status==='partial'?'Provisional: some preferences have missing geographic coverage'
-      :'Based on mapped places and straight-line distances; not measured travel time'};
+      ?(prefs.length===0?'Rent comparison only. Choose nearby priorities for a lifestyle match.':
+        'Google has not supplied enough nearby-place evidence for a lifestyle score')
+      :status==='partial'?'Early estimate using available Google places; some priorities remain unverified'
+      :'Calculated from Google places and distance to work; not travel time'};
 }
 export function rankSpatialRentals(rentals:Rental[],options:SpatialOptions):SpatialRental[]{
   if(!valid(options.city))return [];
   const eligible=rentals.filter(r=>valid(r)&&Number.isFinite(r.price)&&r.price>0&&
-    (r.bedrooms===null||r.bedrooms>=options.minimumBedrooms));
+    (options.bedroomChoice?bedroomIsMatch(r.bedrooms,options.bedroomChoice):
+      (r.bedrooms===null||r.bedrooms>=options.minimumBedrooms)));
   const prices=eligible.map(r=>r.price);
   return eligible.map(r=>{
     const spatial=evaluate(r,options,prices);

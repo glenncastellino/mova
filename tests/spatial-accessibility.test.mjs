@@ -11,6 +11,7 @@ function load(path){
  const module={exports:{}};cache.set(path,module.exports);
  new Function('module','exports','require',js)(module,module.exports,id=>{
   if(id==='./planning')return load('src/lib/planning.ts');
+  if(id==='./bedrooms')return load('src/lib/bedrooms.ts');
   return require(id);
  });return module.exports;
 }
@@ -110,6 +111,6 @@ test('production Rentals integrates spatial ranking, a mapped POI API and visual
  assert.match(planner,/\/api\/spatial\/places/);
  assert.match(planner,/dedupeSpatialPois/);
  assert.match(map,/spatialPois\.slice/);
- assert.match(cards,/See.*category scores/);
+ assert.match(cards,/Why this home\?/);
  assert.match(cards,/score\.metrics\.map/);
 });

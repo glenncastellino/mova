@@ -59,13 +59,14 @@ test('rental selection exposes real listed availability or explicitly missing da
 test('preferences do not masquerade as trained ML scores',()=>{
  const ui=readFileSync('src/components/RentalPreferences.tsx','utf8');
  const plan=readFileSync('src/components/Planner.tsx','utf8');
- assert.match(ui,/No trained preference model is active/);
+ assert.match(ui,/RENTAL_CRITERIA\.map/);
+ assert.match(readFileSync('src/components/SpatialResults.tsx','utf8'),/Google Places/);
  assert.match(ui,/const MAX=5/);
- assert.match(ui,/First tap = #1 priority/);
+ assert.match(ui,/Your first choice has the highest priority/i);
  assert.match(ui,/rental-chip-rank/);
- assert.match(ui,/Clear ranks/);
+ assert.match(ui,/Reset/);
  assert.match(ui,/onRentTierChange\(p.key\)/);
- assert.match(ui,/Not ranked/);
+ assert.match(ui,/Separate from lifestyle/);
  assert.doesNotMatch(ui,/Importance of/);
  assert.match(plan,/<RentalPreferences/);
  assert.match(plan,/setRentalPreferences\(normalizePreferences/);

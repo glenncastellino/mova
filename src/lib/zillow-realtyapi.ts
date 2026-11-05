@@ -14,6 +14,16 @@ const number=(x:unknown):number|null=>{
   if(!m)return null;
   const n=Number(m[1]);return Number.isFinite(n)?n:null;
 };
+/** Zillow sometimes reports studio bedrooms as text rather than numeric 0. */
+export function parseBedrooms(value:unknown):number|null{
+ if(typeof value==='number')return Number.isInteger(value)&&value>=0&&value<=20?value:null;
+ if(typeof value!=='string')return null;
+ const text=value.trim().toLowerCase();
+ if(text==='studio'||text==='efficiency'||text==='0 bd'||text==='0 bed'||text==='0 beds'||text==='0 bedrooms')return 0;
+ const m=text.match(/^(\d{1,2})(?:\s*(?:bed(?:room)?s?|bd|br))?$/);
+ if(!m)return null;
+ const beds=Number(m[1]);return beds<=20?beds:null;
+}
 const address=(raw:Obj):string=>{
   const a=object(raw.address);
   const text=first(raw.formattedAddress,raw.addressString,raw.displayAddress,raw.fullAddress,
@@ -63,7 +73,7 @@ export type UnmappedZillowListing={id:string;address:string;price:number|null;be
 export type ZillowDiagnostics={
   providerCount:number;matched:number;unmapped:number;excludedForSale:number;
   excludedTooFewBeds:number;excludedNoAddress:number;duplicates:number;
-  excludedOutsideArea?:number;rawTotalMatching?:number;
+  excludedOutsideArea?:number;excludedBedroomChoice?:number;rawTotalMatching?:number;
 };
 export type ZillowResults={
   listings:Rental[];buildings:RealtyBuilding[];unmapped:UnmappedZillowListing[];
@@ -93,7 +103,7 @@ export function normalizeZillowSearch(payload:unknown,minimumBedrooms:number):Zi
     if(status(r)==='sale'||status(outer)==='sale'){diagnostics.excludedForSale++;continue}
     const name=address(r)||address(outer);
     if(!name){diagnostics.excludedNoAddress++;continue}
-    const bed=number(first(r.bedrooms,r.beds,outer.bedrooms,outer.beds));
+    const bed=parseBedrooms(first(r.bedrooms,r.beds,outer.bedrooms,outer.beds));
     if(bed!==null&&bed<minimumBedrooms){diagnostics.excludedTooFewBeds++;continue}
     const zpid=string(first(r.zpid,r.id,r.propertyId,outer.zpid,outer.id))||name;
     if(seen.has(zpid)){diagnostics.duplicates++;continue}seen.add(zpid);
@@ -125,7 +135,9 @@ export function makeZillowAiPrompt(input:{location:string;minimumBedrooms:number
   const city=input.location.trim().replace(/[\n\r]/g,' ').slice(0,120);
   if(!city)throw new Error('City is required');
   const beds=Math.min(9,Math.max(0,Math.floor(input.minimumBedrooms)));
-  return beds+' bedroom homes for rent in '+city;
+  return beds===0?'studio apartments for rent in '+city:
+    beds>=4?'4 or more bedroom homes for rent in '+city:
+    beds+' bedroom homes for rent in '+city;
 }
 export async function fetchZillowRealtyListings(input:{
   location:string;lat:number;lon:number;minimumBedrooms:number;maxRent:number|null;mode?:ZillowSearchMode;
