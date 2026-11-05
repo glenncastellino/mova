@@ -119,29 +119,21 @@ test('unpriced Zillow buildings do not claim a verified match from office-only d
  const ranked=rankSpatialBuildings([b],options());
  assert.equal(ranked[0].spatial.overall,null);
 });
-test('Zillow AI prompt handles studio and 4+ bedrooms without inventing a price ceiling',()=>{
- const s=readFileSync('src/lib/zillow-realtyapi.ts','utf8');
- assert.match(s,/studio apartments for rent in/);
- assert.match(s,/4 or more bedroom homes for rent in/);
+test('Apartments.com search receives the recommended exact bedroom choice',()=>{
  const route=readFileSync('src/app/api/rentals/route.ts','utf8');
- assert.match(route,/bedroomIsMatch/);
- assert.match(route,/excludedBedroomChoice/);
- assert.match(route,/reportedBuildingBedrooms\(b.bedRange\)/);
- assert.match(route,/matchesBuildings\.length/);
- assert.doesNotMatch(route,/haversine\(/);
+ assert.match(route,/fetchApartmentsRealtyListings\(city,choice\)/);
+ assert.match(route,/validBedroomChoice/);
+ assert.doesNotMatch(route,/fetchZillowRealtyListings|haversine\(/);
 });
-test('rental page starts with bedrooms, keeps advanced diagnostics hidden and removes Location only badge',()=>{
+test('rental page recommends space from household and does not expose redundant filters',()=>{
  const planner=readFileSync('src/components/Planner.tsx','utf8');
- const bedroom=readFileSync('src/components/BedroomPicker.tsx','utf8');
  const cards=readFileSync('src/components/SpatialResults.tsx','utf8');
- assert.ok(planner.indexOf('<BedroomPicker')<planner.indexOf('<RentalPreferences'));
- assert.match(planner,/bedroomChoice:choice/);
- assert.match(planner,/mova-search-technical/);
- assert.doesNotMatch(planner,/Ranking method <select/);
- assert.match(bedroom,/aria-pressed=\{value===item.key\}/);
- assert.doesNotMatch(cards,/Location only/);
- assert.match(cards,/Mova Match/);
- assert.match(cards,/Why this home\?/);
- assert.match(cards,/View Zillow details/);
- assert.match(cards,/Price and unit availability need verification/);
+ assert.match(planner,/suggestedBedroomChoice\(bedroomsSuggested\(plan\?\.household\|\|household\)\)/);
+ assert.match(planner,/mova-recommended-space/);
+ assert.doesNotMatch(planner,/<BedroomPicker|setBedroomChoice|rentalSource|zillowMode/);
+ assert.match(planner,/<RentalPreferences/);
+ assert.doesNotMatch(planner,/Search another way|measureCommute/);
+ assert.match(cards,/mova-community-card/);
+ assert.match(cards,/View on Apartments.com/);
+ assert.doesNotMatch(cards,/View Zillow details/);
 });
