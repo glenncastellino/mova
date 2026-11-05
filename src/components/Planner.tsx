@@ -156,11 +156,11 @@ export default function Planner(){
    rentalPreferences.length?matchedRentals:shownRentals)):[];
  const mapSpatialPois=useMemo(()=>{
   if(!showSpatialLayers||!plan)return [];
-  const mid=selected||plan.city;
+  const mid=selected||spatialRentals[0]||spatialBuildings[0]||plan.city;
   return [...new Set(spatialPois.map(p=>p.kind))].flatMap(kind=>
    spatialPois.filter(p=>p.kind===kind)
     .sort((a,b)=>haversine(a,mid)-haversine(b,mid)).slice(0,14)).slice(0,110);
- },[spatialPois,showSpatialLayers,plan,selected]);
+ },[spatialPois,showSpatialLayers,plan,selected,spatialRentals,spatialBuildings]);
  const buildingDiscoveries=useMemo(()=>plan&&matchRequested?rankBuildingDiscovery(marketBuildings,{
    center:workLocation(plan),office:plan.office,remote:effectiveWorkMode(plan)==='remote',
    preferences:rentalPreferences,pois:matchPois,placeDataAvailable:matchPlacesAvailable,
@@ -374,7 +374,7 @@ export default function Planner(){
       office={plan!.office?.label||plan!.savedWorkplace||''} remote={effectiveWorkMode(plan)==='remote'}
       salary={plan!.salary} adults={plan!.household.adults} children={plan!.household.children}
       startDate={plan!.startDate}/>
-    <div className="metrics-row"><div className="metric"><span>Rent to explore</span><strong>{fmt(guidance.low)}–{fmt(guidance.high)}</strong><small>Based on estimated single-income pay</small></div><div className="metric"><span>Suggested bedrooms</span><strong>{guidance.beds}+ bed</strong><small>{groupSize(plan!.household)} people · adjustable in search</small></div><div className="metric"><span>Bridge check</span><strong>{!selected?'Choose rental':!selected.availableDate?'Date unknown':(landing?.nights||0)+' '+(landing?.nights===1?'night':'nights')}</strong><small>{selected?.availableDate?'Based on listing-reported availability · confirm with landlord':'A reported move-in date is needed'}</small></div><div className="metric"><span>Estimated net income</span><strong>{fmt(guidance.net)}<em>/mo</em></strong><small>{taxResult?.knownState?'2026 tax planning estimate':'2026 federal-only upper bound; state tax unmodeled'}</small></div></div>
+    <div className="metrics-row"><div className="metric"><span>Rent to explore</span><strong>{fmt(guidance.low)}–{fmt(guidance.high)}</strong><small>Based on estimated single-income pay</small></div><div className="metric"><span>Home size</span><strong>{bedroomChoice==='4plus'?'4+ beds':bedroomChoice==='studio'?'Studio':bedroomChoice+' bed'}</strong><small>Your rental filter · editable below</small></div><div className="metric"><span>Bridge check</span><strong>{!selected?'Choose rental':!selected.availableDate?'Date unknown':(landing?.nights||0)+' '+(landing?.nights===1?'night':'nights')}</strong><small>{selected?.availableDate?'Based on listing-reported availability · confirm with landlord':'A reported move-in date is needed'}</small></div><div className="metric"><span>Estimated net income</span><strong>{fmt(guidance.net)}<em>/mo</em></strong><small>{taxResult?.knownState?'2026 tax planning estimate':'2026 federal-only upper bound; state tax unmodeled'}</small></div></div>
     <div className="results-layout" id="results-start"><ResultsNavigation active={activeSection} onChange={changeSection}/><div className="results-content" role="region" aria-label="Selected relocation plan section">
      {activeSection==='flights'&&<FlightPlanner origin={plan!.origin} destination={plan!.city} arrival={arrival} adults={plan!.household.adults} children={plan!.household.children}/>}
      {activeSection==='moving'&&<MovingPlanner origin={plan!.origin} destination={plan!.city}
@@ -463,18 +463,18 @@ export default function Planner(){
  places={matchRequested?apartmentPlaces:[]} spatialPois={matchRequested?mapSpatialPois:[]} selected={selectedId} onSelect={setSelectedId}/>:<div className="google-map-unconfigured"><MapPin size={35}/><h3>Google Maps integration is ready</h3><p>Add your restricted Google Maps browser key in Cloudflare to show interactive rental pins and places.</p><a href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore the area in Google Maps <ArrowUpRight size={15}/></a></div>}<div className="map-bubble"><MapPin size={14}/> Homes and nearby places</div></div><div className="rental-drawer"><div className="drawer-title"><strong>Nearby rentals <span>{displayRentals.length+spatialBuildings.length+zillowUnmapped.length}</span></strong><Caption>{!matchRequested?'Choose a home size and find matches':rentState==='live'?`Listings from ${matchProvider||'provider'}`:rentState==='loading'?'Loading rentals…':rentState==='missing'?'RealtyAPI key missing':'Rental listings unavailable'}</Caption></div>
       {(rentState==='error'||rentState==='missing')&&rentError&&<p className="soft-note" role="alert">{rentError}</p>}
       {!matchRequested&&!matchBusy&&<div className="rentals-empty"><Sparkles size={28}/><h3>Your next home starts here</h3><p>Pick the space you need, choose what matters nearby, then find homes.</p></div>}
-      {matchRequested&&!displayRentals.length&&!buildingDiscoveries.length&&!zillowUnmapped.length&&<div className="rentals-empty"><House size={28}/><h3>{rentState==='missing'?'RealtyAPI not connected':'No mappable Zillow rentals returned'}</h3><p>{rentState==='missing'?'The RealtyAPI key must be a Cloudflare Worker runtime Secret named REALTYAPI_KEY. The Google Maps key only supplies the map and places.':'See the Zillow result counts above, or try Nearby map search.'}</p><a className="outline-btn" href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore apartments on Google Maps <ArrowUpRight size={15}/></a></div>}
-      {matchRequested&&!displayRentals.length&&buildingDiscoveries.length>0&&<p className="soft-note">Zillow returned rental properties without a displayed asking price. Open their pages for current details.</p>}
-      {matchRequested&&zillowUnmapped.length>0&&<div className="mova-discovery-list">
-       <div className="mova-discovery-head"><strong>Zillow results without map coordinates <span>{zillowUnmapped.length}</span></strong></div>
+      {matchRequested&&!displayRentals.length&&!spatialBuildings.length&&!zillowUnmapped.length&&<div className="rentals-empty"><House size={28}/><h3>{rentState==='missing'?'RealtyAPI not connected':'No mappable Zillow rentals returned'}</h3><p>{rentState==='missing'?'The RealtyAPI key must be a Cloudflare Worker runtime Secret named REALTYAPI_KEY. The Google Maps key only supplies the map and places.':'See the Zillow result counts above, or try Nearby map search.'}</p><a className="outline-btn" href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore apartments on Google Maps <ArrowUpRight size={15}/></a></div>}
+      {matchRequested&&!displayRentals.length&&spatialBuildings.length>0&&<p className="soft-note">Zillow returned rental properties without a displayed asking price. Open their pages for current details.</p>}
+      {matchRequested&&zillowUnmapped.length>0&&<details className="mova-discovery-list mova-missing-geo">
+       <summary>Zillow homes without map locations <strong>{zillowUnmapped.length}</strong></summary>
        {zillowUnmapped.map(u=><article className="mova-building-card mova-unmapped-card" key={u.id}>
         <div className="mova-building-info"><strong>{u.address}</strong>
-         <small>{u.bedrooms==null?'Bedrooms not reported':u.bedrooms+' bedrooms'}</small>
+         <small>{bedroomLabel(u.bedrooms)}</small>
          <a href={u.url||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(u.address)}`} target="_blank" rel="noreferrer">{u.url?'View Zillow listing':'Locate address'} <ArrowUpRight size={12}/></a>
         </div>
         <div className="mova-building-price"><strong>{u.price==null?'Price not shown':fmt(u.price)+'/mo'}</strong></div>
        </article>)}
-      </div>}
+      </details>}
       {matchRequested&&!displayRentals.length&&apartmentPlaces.length>0&&<div className="apartment-explore"><strong>Explore apartment communities</strong><p>Real map locations, not active rental listings. Ask each property about current rents and availability.</p>{apartmentPlaces.slice(0,6).map(p=><a className="apartment-place-row" href={safeUrl(p.website)||googleLocalLink(p.name)} target="_blank" rel="noreferrer" key={p.id}><MapPin size={15}/><span>{p.name}</span><ArrowUpRight size={14}/></a>)}</div>}
       {matchRequested&&matchMethod==='weighted'?
         <SpatialRentalCards rentals={spatialRentals} selectedId={selectedId}
