@@ -8,6 +8,7 @@ type Kind=keyof typeof SPATIAL_CATEGORIES;
 type Element={type:'node'|'way'|'relation';id:number;lat?:number;lon?:number;
   center?:{lat:number;lon:number};tags?:Record<string,string>};
 const FILTERS:Record<Kind,string[]>={
+ shopping:['["shop"~"^(mall|department_store|supermarket|general)$"]'],
  grocery:['["shop"~"^(supermarket|grocery|convenience|greengrocer)$"]'],
  food:['["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]'],
  healthcare:['["amenity"~"^(hospital|clinic|doctors|pharmacy|dentist)$"]'],
@@ -22,6 +23,7 @@ const FILTERS:Record<Kind,string[]>={
 const ENDPOINTS=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter'];
 export function kindFor(tags:Record<string,string>):Kind[]{
  const all:Kind[]=[];
+ if(/^(mall|department_store|general)$/.test(tags.shop||''))all.push('shopping');
  if(/^(supermarket|grocery|convenience|greengrocer)$/.test(tags.shop||''))all.push('grocery');
  if(/^(restaurant|cafe|fast_food|food_court)$/.test(tags.amenity||''))all.push('food');
  if(/^(hospital|clinic|doctors|pharmacy|dentist)$/.test(tags.amenity||''))all.push('healthcare');
