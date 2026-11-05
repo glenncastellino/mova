@@ -1,3 +1,13 @@
+## v0.14.5 — Apartments.com neighborhood matches and simplified rental discovery
+
+- Apartments.com via RealtyAPI is now MOVA's sole rental discovery source; removed Zillow and alternative search controls from the experience.
+- Households receive a recommended bedroom size based on existing mover counts, without another input.
+- Removed the rent-style selector and opt-in paid driving-time comparison. Retained Google Places spatial ranking and user-selected lifestyle priorities.
+- Apartment communities, advertised rent ranges, neighborhood match evidence, map actions, and provider links now appear as prominent first-class results.
+- Redesigned housing UI with responsive property cards, refined typography, clearer hierarchy and approachable empty photo placeholders. Actual apartment image integration remains next iteration.
+- Reduced repetitive price uncertainty language without presenting community ranges as unit-specific guaranteed rents.
+- Released through main to Cloudflare production, subject to CI, live-provider smoke and founder UAT.
+
 ## v0.14.4 — Rich RealtyAPI rental cards and evidence-based recommendations
 
 - Production-ready source-backed property cards with genuine photos when present, amenity details, transparent prices and original provider links.
