@@ -5,6 +5,7 @@
  * This is a mapping only: selecting a priority does not trigger paid requests.
  */
 export const GOOGLE_PLACE_TYPES={
+  shopping:['shopping_mall','department_store'],
   grocery:['supermarket','grocery_store','farmers_market'],
   transit:['transit_station','bus_station','train_station','subway_station'],
   healthcare:['hospital','pharmacy','medical_clinic'],
