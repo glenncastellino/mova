@@ -68,6 +68,6 @@ test('Nearby waits for an explicit shortlist choice before requesting location d
  assert.match(p,/setNearbyApartmentId\(apt.id\)/);
  assert.match(p,/setSavedApartments\(v=>v.filter/);
  assert.match(p,/rentalMode rentals=\{displayRentals\}/);
- assert.match(p,/places=\{\[\]\} spatialPois=\{\[\]\}/);
+ assert.match(p,/places=\{RENTAL_MAP_PLACES\} spatialPois=\{RENTAL_MAP_POIS\}/);
  assert.doesNotMatch(p,/Show nearby place categories on map|mapSpatialPois/);
 });

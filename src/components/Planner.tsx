@@ -30,6 +30,9 @@ import {estimateTakehome2026,STATES,type FilingStatus} from '@/lib/tax2026';
 type Plan={city:GeocodeResult;office?:GeocodeResult;savedWorkplace?:string;workMode?:WorkMode;origin?:GeocodeResult;salary:number;startDate:string;arrival:string;household:Household};
 const TODAY=new Date().toISOString().slice(0,10);
 const GOOGLE=process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY||'';
+// Stable empty collections: changing selection must not rebuild map markers or close the popup.
+const RENTAL_MAP_PLACES:Place[]=[];
+const RENTAL_MAP_POIS:SpatialPoi[]=[];
 const CATEGORIES=[{id:'grocery',name:'Groceries',icon:ShoppingBasket},{id:'cafe',name:'Coffee & food',icon:Coffee},{id:'gym',name:'Fitness',icon:Compass},{id:'parks',name:'Parks',icon:Store},{id:'social',name:'Community',icon:Users},{id:'pharmacy',name:'Pharmacies',icon:House},{id:'childcare',name:'Childcare',icon:Users},{id:'school',name:'Schools',icon:House},{id:'playground',name:'Playgrounds',icon:Compass}];
 function fmt(n:number){return currency(n)}
 function urlDirections(a:{lat:number;lon:number},b:{lat:number;lon:number},mode:TravelMode){return `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lon}&destination=${b.lat},${b.lon}&travelmode=${({DRIVE:'driving',TRANSIT:'transit',WALK:'walking',BICYCLE:'bicycling'} as Record<TravelMode,string>)[mode]}`}
@@ -435,7 +438,7 @@ export default function Planner(){
        <div className="housing-layout mova-curated-map-layout"><div className="map-container mova-curated-map-container">
         {GOOGLE?<GoogleMap key={cityKey+'-housing'} apiKey={GOOGLE} center={center} office={planOffice}
          rentalMode rentals={displayRentals} buildings={matchRequested?spatialBuildings.slice(0,30):[]}
-         places={[]} spatialPois={[]} shortlistedIds={shortlistIds}
+         places={RENTAL_MAP_PLACES} spatialPois={RENTAL_MAP_POIS} shortlistedIds={shortlistIds}
          selected={selectedId} onSelect={setSelectedId} onShortlist={toggleApartment}/>:
          <div className="google-map-unconfigured"><MapPin size={35}/><h3>Map is unavailable</h3>
           <p>Google Maps needs an enabled browser key. Your apartment list is still available.</p></div>}
@@ -563,7 +566,7 @@ export default function Planner(){
      <div className="money-grid"><div className="card monthly-card"><Eyebrow>MONTHLY CASH FLOW</Eyebrow><div className={`money-hero ${(financial?.left||0)<0?'negative':''}`}>{fmt(financial?.left||0)} <span>left / month</span></div><div className="pay-track"><div style={{width:`${Math.min(100,Math.max(0,(financial?.expenses||0)/Math.max(1,financial?.net||1)*100))}%`}}/></div><div className="pay-hint">{fmt(financial?.expenses||0)} modeled expenses from {fmt(financial?.net||0)} estimated monthly pay (see tax assumptions above)</div><MoneyRow name="Rent" value={rent} sub={selected?'Listing asking rent':'Salary-derived illustration'}/><MoneyRow name="Groceries" value={financial?.groceries||0} sub={`${groupSize(plan!.household)} household members · estimate`}/><MoneyRow name="Utilities" value={financial?.utilities||0} sub="Planning assumption"/><MoneyRow name="Local transport" value={financial?.localTravel||0} sub="Planning assumption"/><MoneyRow name="Other essentials" value={financial?.other||0} sub="Planning assumption"/></div><div className="card upfront-card"><Eyebrow>ROUGH CASH REQUIRED TO MOVE</Eyebrow><div className="upfront-number">{fmt(financial?.upfront||0)}</div><p>Illustrative amount before flights; compare actual fares separately. No hidden provider quotes.</p><MoneyRow name="First month's rent" value={rent}/><MoneyRow name="Security deposit" value={rent} sub="Assumed 1× rent; local rules may differ"/><MoneyRow name="Temporary stay" value={financial?.stay||0} sub={`${financial?.nights} nights · ${financial?.rooms} modeled rooms`}/><MoneyRow name="Storage" value={financial?.storage||0} sub="Only when selected"/><MoneyRow name="Moving & setup" value={financial?.moving||0} sub={movingQuote!==null?'Your manually entered estimate; not provider-verified':suggestedMovingAllowance!==null?'MOVA 2026 cross-country category midpoint; not a quote':'MOVA planning allowance; not a quote'}/><div className="upfront-tip"><Info size={17}/> Actual state/local taxes, insurance, parking, rental fees, debts and other charges can differ from this model. Compare real quotes before spending.</div></div></div>
     </section>}
     </div></div>
-     <footer><div className="footer-brand">mova<span>.</span></div><p>Real places where available. Every estimate labeled. Built for the messy part between accepting the job and feeling at home.</p><span className="app-version">MOVA v0.14.6 · Apartment shortlist + Google Maps</span><button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>Back to top ↑</button></footer>
+     <footer><div className="footer-brand">mova<span>.</span></div><p>Real places where available. Every estimate labeled. Built for the messy part between accepting the job and feeling at home.</p><span className="app-version">MOVA v0.14.7 · Apartment shortlist + Google Maps</span><button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>Back to top ↑</button></footer>
    </>}
   </main>
   {showPlanning&&<AskMovaChat open={chatOpen} onToggle={()=>setChatOpen(v=>!v)} history={chatMessages} busy={aiBusy} question={question} onQuestion={setQuestion} onAsk={ask}/>}
