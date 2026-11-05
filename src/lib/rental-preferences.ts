@@ -7,6 +7,7 @@ import type {PlaceSearchKind} from './places-taxonomy';
 export const RENTAL_CRITERIA=[
  {key:'commute',label:'Work commute',detail:'Travel time to your workplace (Google Routes)',source:'google_routes',placeKind:null},
  {key:'transit',label:'Public transport',detail:'Nearby bus, train and transit stations',source:'google_places',placeKind:'transit'},
+ {key:'shopping',label:'Shopping & malls',detail:'Shopping malls and retail centers',source:'google_places',placeKind:'shopping'},
  {key:'grocery',label:'Groceries',detail:'Supermarkets and grocery stores',source:'google_places',placeKind:'grocery'},
  {key:'healthcare',label:'Healthcare',detail:'Hospitals, clinics and pharmacies',source:'google_places',placeKind:'healthcare'},
  {key:'food',label:'Restaurants & cafés',detail:'Restaurants and coffee shops',source:'google_places',placeKind:'food'},

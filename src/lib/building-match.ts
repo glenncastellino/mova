@@ -12,7 +12,7 @@ type Options={center:Coord;office?:Coord;remote:boolean;preferences:RankedPrefer
   pois:MatchPoi[];placeDataAvailable:boolean;coverageRadiusKm:number;
   method:MatchMethod;rentTier:RentTier;housingLow:number;housingHigh:number};
 const criteria:Record<Exclude<RentalCriterion,'commute'>,[number,number]>={
-  transit:[2.5,4],grocery:[2.8,3],healthcare:[5,4],food:[3.5,7],
+  shopping:[6,3],transit:[2.5,4],grocery:[2.8,3],healthcare:[5,4],food:[3.5,7],
   nightlife:[4,5],parks:[3.5,3],schools:[4,3],
   fitness:[3,4],community:[4,3],pet_services:[5,3]
 };
