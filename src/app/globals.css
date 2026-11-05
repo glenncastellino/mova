@@ -796,3 +796,19 @@
  .mova-housing-clean .spatial-building-section>summary{display:block}
  .mova-housing-clean .spatial-building-section>summary small{display:block;text-align:left;margin-top:4px}
 }
+
+/* Focused Rentals polish: progressive preferences, compact genuine cards, clear lead links */
+.mova-more-priorities{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:6px 0;border:0;background:transparent;color:#147257;font-size:.75rem;font-weight:750}
+.mova-more-priorities:hover{text-decoration:underline}
+.mova-more-priorities:focus-visible,.mova-building-zillow:focus-visible{outline:3px solid #68c5a1;outline-offset:3px;border-radius:5px}
+.mova-housing-clean .spatial-rental-photo{display:none}
+.mova-building-zillow{display:inline-flex;align-items:center;gap:5px;margin-top:2px;color:#167658!important;font-size:.72rem!important;font-weight:750;text-decoration:underline;text-underline-offset:2px}
+.mova-housing-clean .spatial-rental-copy{min-width:0}
+.mova-housing-clean .spatial-rental-copy h3{overflow-wrap:anywhere}
+.mova-housing-clean .spatial-building-top>div:first-child{gap:5px}
+@media(max-width:620px){
+ .mova-housing-clean .spatial-rental-main{gap:10px}
+ .mova-housing-clean .spatial-rental-top{gap:8px;flex-wrap:wrap}
+ .mova-housing-clean .spatial-rental-grade{flex-basis:62px}
+ .mova-search-summary{gap:4px 7px}
+}
