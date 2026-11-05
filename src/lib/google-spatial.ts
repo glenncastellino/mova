@@ -13,12 +13,12 @@ export type GoogleSpatialResult={
  categories:AmenityKind[];notice:string;
 };
 export type NearbyJob={kind:AmenityKind;center:Coord;radiusMeters:number;types:string[]};
-/** Cost safety: never more than four adaptive neighborhoods and five categories (20 billable queries).
+/** Cost safety: adapt the number of rental-centered neighborhoods to category count (20 requests maximum).
  * Search areas follow the actual rental point cloud, not an arbitrary office/city exclusion.
- * Every candidate is assigned to its nearest neighborhood for geographic search coverage.
+ * Every candidate is assigned to its nearest search neighborhood; the budget limits requests, not apartment eligibility.
  */
 export const MAX_GOOGLE_SEARCHES=20;
-const MAX_NEIGHBORHOODS=4;
+const MAX_NEIGHBORHOODS=MAX_GOOGLE_SEARCHES;
 const centerOf=(pts:Coord[]):Coord=>{
  const lat=[...pts].map(p=>p.lat).sort((a,b)=>a-b),lon=[...pts].map(p=>p.lon).sort((a,b)=>a-b);
  return {lat:lat[Math.floor(lat.length/2)],lon:lon[Math.floor(lon.length/2)]};
