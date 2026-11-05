@@ -4,6 +4,7 @@ import type {Coord,Rental,Place} from '@/lib/types';
 import type {RealtyBuilding} from '@/lib/realtyapi';
 import {currency} from '@/lib/planning';
 import {providerHandoff} from '@/lib/rental-shortlist';
+import {markerArt,type MovaPinLook} from '@/lib/map-pin-art';
 import type {SpatialPoi} from '@/lib/spatial-accessibility';
 import {SPATIAL_CATEGORIES} from '@/lib/spatial-accessibility';
 
@@ -12,12 +13,14 @@ type GMap={
  setCenter:(p:LatLng)=>void;panTo:(p:LatLng)=>void;setZoom:(z:number)=>void;
  fitBounds:(b:{north:number;south:number;east:number;west:number},padding?:number)=>void;
 };
-type GMarker={setMap:(map:null)=>void;addListener:(type:string,handler:()=>void)=>void};
+type GMarker={setMap:(map:null)=>void;addListener:(type:string,handler:()=>void)=>void;setIcon:(icon:Record<string,unknown>)=>void;setZIndex?:(z:number)=>void};
 type GInfoWindow={open:(map:GMap,marker:GMarker)=>void;close:()=>void};
 type GGlobal={maps:{
  Map:new(node:HTMLElement,opts:Record<string,unknown>)=>GMap;
  Marker:new(opts:Record<string,unknown>)=>GMarker;
  InfoWindow:new(opts:{content:HTMLElement;maxWidth?:number})=>GInfoWindow;
+ Size:new(width:number,height:number)=>unknown;
+ Point:new(x:number,y:number)=>unknown;
  event?:{trigger:(target:GMap,event:string)=>void};
  importLibrary?:(name:string)=>Promise<unknown>;
 }};
@@ -100,6 +103,7 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
 }){
  const node=useRef<HTMLDivElement>(null),map=useRef<GMap|null>(null);
  const markers=useRef<GMarker[]>([]),infos=useRef<GInfoWindow[]>([]);
+ const markerBadges=useRef(new Map<string,{marker:GMarker;look:MovaPinLook}>());
  const [error,setError]=useState(''),[ready,setReady]=useState(false),[attempt,setAttempt]=useState(0);
  const mapKey=useMemo(()=>[
   center.lat.toFixed(4),center.lon.toFixed(4),office?.lat.toFixed(4),office?.lon.toFixed(4),
@@ -136,7 +140,7 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
     setError('');setReady(true);
    }catch{setReady(false);setError('Could not initialize Google Maps. Tap retry to load it again.')}
   }).catch(()=>{if(mounted){setReady(false);setError('Map did not load. Try again, or return to this tab.')}});
-  return()=>{mounted=false;markers.current.forEach(m=>m.setMap(null));markers.current=[];
+  return()=>{mounted=false;markers.current.forEach(m=>m.setMap(null));markers.current=[];markerBadges.current.clear();
    infos.current.forEach(i=>i.close());infos.current=[];map.current=null};
  // Recreate only for a retry or a changed browser key, not for changing map data.
  // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -185,17 +189,23 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
  },[ready,selected,mapKey]);
  useEffect(()=>{
   if(!ready||!map.current||!window.google?.maps?.Marker)return;
-  markers.current.forEach(m=>m.setMap(null));markers.current=[];
+  markers.current.forEach(m=>m.setMap(null));markers.current=[];markerBadges.current.clear();
   infos.current.forEach(i=>i.close());infos.current=[];
   const gm=window.google.maps,root=map.current;
-  const add=(point:Coord,label:string,title:string,color:string,onClick?:()=>void,detail?:string,link?:string,save?:{saved:boolean;onClick:()=>void})=>{
+  const iconFor=(look:MovaPinLook)=>{const art=markerArt(look);
+   return {url:art.url,scaledSize:new gm.Size(art.width,art.height),
+    anchor:new gm.Point(art.width/2,art.height-1)};
+  };
+  const add=(point:Coord,label:string,title:string,color:string,onClick?:()=>void,detail?:string,link?:string,
+   save?:{saved:boolean;onClick:()=>void},visual?:{kind:'work'|'home'|'place';id?:string;saved?:boolean})=>{
+   const look:MovaPinLook={kind:visual?.kind||'place',label,saved:visual?.saved||false,
+    selected:visual?.id===selected,color};
    const marker=new gm.Marker({
     position:pin(point),map:root,title,
-    label:{text:label,color:'#fff',fontSize:label.length>2?'11px':'14px',fontWeight:'800'},
-    optimized:true,zIndex:label==='W'?999:undefined,
-    icon:{path:'M 0 -22 C -13 -22 -20 -10 -20 0 C -20 16 0 28 0 28 C 0 28 20 16 20 0 C 20 -10 13 -22 0 -22 Z',
-     fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:3,scale:1.05,labelOrigin:{x:0,y:-1}}
+    optimized:true,zIndex:visual?.kind==='work'?1000:visual?.id===selected?900:undefined,
+    icon:iconFor(look)
    });
+   if(visual?.id)markerBadges.current.set(visual.id,{marker,look});
    if(onClick||detail){
     const info=new gm.InfoWindow({content:makeInfo(title,detail||'',link,save),maxWidth:310});
     infos.current.push(info);
@@ -205,10 +215,63 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
    }
    markers.current.push(marker);
   };
-  if(office)add(office,'W','Workplace','#183e35',undefined,'Your saved workplace');
+  if(office)add(office,'WORK','Workplace','#183e35',undefined,'Your saved workplace',undefined,undefined,{kind:'work'});
   for(const [i,r] of rentals.entries()){
    const saved=shortlistedIds.includes(r.id),focused=r.id===selected;
-   const label=rentalMode?String(i+1):r.price>=1000?'$'+(r.price/1000).toFixed(1)+'k':'$'+Math.round(r.price);
+   const label='
+   add(r,label,r.propertyName||r.address,focused?'#173f37':saved?'#dd8e39':'#267c5b',
+    ()=>onSelect(r.id),currency(r.price)+'/month · '+r.address,providerHandoff(r.propertyName||r.address,r.address,r.url).url,
+    rentalMode&&onShortlist?{saved,onClick:()=>onShortlist(r.id)}:undefined,
+    {kind:'home',id:r.id,saved});
+  }
+  for(const [i,b] of buildings.entries()){
+   const saved=shortlistedIds.includes(b.id),focused=b.id===selected;
+   const link=providerHandoff(b.name,b.address,b.url).url;
+   add(b,rentalMode?String(i+1+rentals.length).padStart(2,'0'):'APT',b.name,
+    focused?'#173f37':saved?'#dd8e39':'#28795c',
+    ()=>onSelect(b.id),
+    'Apartment community · '+b.rentRange+' · '+b.bedRange,link,
+    rentalMode&&onShortlist?{saved,onClick:()=>onShortlist(b.id)}:undefined,
+    {kind:'home',id:b.id,saved});
+  }
+  if(!rentalMode){
+   // All cafés, groceries and other POI markers are intentionally limited to Nearby.
+   for(const p of spatialPois.slice(0,110)){
+    const info=SPATIAL_CATEGORIES[p.kind];
+    add(p,(p.name||info.label).slice(0,1).toUpperCase(),p.name||info.label,info.color,undefined,info.label+' · nearby point of interest',
+     'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((p.name||info.label)+' '+p.lat+','+p.lon));
+   }
+   for(const p of places)add(p,p.name.slice(0,1).toUpperCase(),p.name,'#229b86',undefined,p.address||'Google Maps nearby place',placeLink(p));
+  }
+  return()=>{markers.current.forEach(m=>m.setMap(null));markers.current=[];markerBadges.current.clear();
+   infos.current.forEach(i=>i.close());infos.current=[]};
+ // Update selection styling in place. Never rebuild an open InfoWindow when a pin is clicked.
+ useEffect(()=>{
+  if(!ready||!window.google?.maps?.Size)return;
+  const gm=window.google.maps;
+  for(const [id,{marker,look}] of markerBadges.current){
+   const art=markerArt({...look,selected:id===selected});
+   marker.setIcon({url:art.url,scaledSize:new gm.Size(art.width,art.height),
+    anchor:new gm.Point(art.width/2,art.height-1)});
+   marker.setZIndex?.(id===selected?900:look.saved?500:100);
+  }
+ },[ready,selected]);
+ // A marker click updates selectedId. Rebuilding markers for that state update would
+ // immediately close the just-opened InfoWindow, making listing/shortlist buttons unusable.
+ // Selection still pans the existing map in its own effect; marker colors refresh with data/shortlist.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[ready,mapKey,rentals,buildings,places,spatialPois,onSelect,rentalMode,shortlistedIds,onShortlist,office]);
+ return <div className={'live-map-shell google-map-shell'+(rentalMode?' mova-rentals-map-shell':'')}>
+  <div ref={node} className="live-map" role="region"
+   aria-label={rentalMode?'Interactive map of recommended apartments and workplace':'Interactive Google Maps view of nearby places'}/>
+  {error&&<div className="map-error" role="alert"><p>{error}</p>
+   <button type="button" className="mova-map-retry" onClick={()=>{setError('');setAttempt(v=>v+1)}}>Retry map</button>
+  </div>}
+  {!ready&&!error&&<div className="map-loading">Loading your map…</div>}
+  <div className="map-credit">{rentalMode?'Workplace and apartment suggestions · Drag to move, scroll or pinch to zoom':'Google Maps · Nearby places'}</div>
+ </div>;
+}
++Math.round(r.price).toLocaleString('en-US');
    add(r,saved?'♥':label,r.propertyName||r.address,focused?'#173f37':saved?'#dd8e39':'#267c5b',
     ()=>onSelect(r.id),currency(r.price)+'/month · '+r.address,providerHandoff(r.propertyName||r.address,r.address,r.url).url,
     rentalMode&&onShortlist?{saved,onClick:()=>onShortlist(r.id)}:undefined);
