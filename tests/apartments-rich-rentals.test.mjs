@@ -87,45 +87,30 @@ test('Premium rent option must not push unaffordable homes above genuinely affor
  assert.equal(ranked[0].id,'within-budget');
  assert.ok(ranked[0].spatial.priceScore>ranked[1].spatial.priceScore);
 });
-test('Rich cards allow source-backed photo galleries, original links, and explainability',()=>{
+test('Apartments.com community cards display source-backed ranges and explain neighborhood ranking',()=>{
  const ui=readFileSync('src/components/SpatialResults.tsx','utf8');
  const planner=readFileSync('src/components/Planner.tsx','utf8');
  const route=readFileSync('src/app/api/rentals/route.ts','utf8');
  assert.match(ui,/function PhotoGallery/);
- assert.match(ui,/Photo not provided/);
- assert.match(ui,/Advertised rent · other fees may apply/);
- assert.match(ui,/Why this home\?/);
- assert.match(ui,/apartments\.com/);
- assert.match(planner,/rentalSource==='apartments'/);
- assert.match(planner,/rentalSource==='zillow'/);
+ assert.match(ui,/Apartment preview/);
+ assert.match(ui,/mova-community-card/);
+ assert.match(ui,/View on Apartments.com/);
+ assert.match(ui,/Why this area\?/);
+ assert.match(planner,/mova-recommended-space/);
+ assert.doesNotMatch(planner,/setBedroomChoice|rentalSource|measureCommute|Search another way/);
  assert.match(route,/fetchApartmentsRealtyListings/);
+ assert.doesNotMatch(route,/fetchZillowRealtyListings/);
 });
-
-test('Opt-in Google driving times change ranking only with actual measured route evidence',()=>{
- const p=load('src/lib/planning.ts',{});
- const engine=load('src/lib/spatial-accessibility.ts',{'./planning':p,'./bedrooms':bedroom});
- const a={id:'A',address:'Home A',lat:33.45,lon:-112.08,price:1500,bedrooms:2,bathrooms:2,sqft:900,source:'RealtyAPI',status:'listed'};
- const b={...a,id:'B',address:'Home B',lat:33.46,lon:-112.08};
- const opts={city:{lat:33.45,lon:-112.08},office:{lat:33.4501,lon:-112.0801},remote:false,
-  rentTier:'mid_market',preferences:[{key:'commute',importance:5}],
-  minimumBedrooms:2,bedroomChoice:'2',housingLow:1300,housingHigh:1700,
-  pois:[],queriedKinds:[],poiCenter:{lat:33.45,lon:-112.08},coverageRadiusKm:0};
- const proxy=engine.rankSpatialRentals([a,b],opts);
- assert.equal(proxy[0].id,'A');
- assert.equal(proxy[0].spatial.metrics[0].source,'Straight-line proxy');
- const measured=engine.rankSpatialRentals([a,b],{...opts,commuteTimes:{
-  A:{minutes:46,distanceKm:29},B:{minutes:8,distanceKm:7}}});
- assert.equal(measured[0].id,'B','actual route should outrank nearby as-crow-flies home');
- assert.equal(measured[0].spatial.metrics[0].source,'Google Routes');
- assert.equal(measured[0].spatial.metrics[0].minutes,8);
-});
-test('Commute matrix is opt-in, bounded to 12 rentals and does not expose credentials',()=>{
- const route=readFileSync('src/app/api/spatial/commutes/route.ts','utf8');
+test('Recommended space depends on household, and remains a starting point',()=>{
+ const households=load('src/lib/relocation.ts',{'./planning':load('src/lib/planning.ts',{})});
+ const sizes=[{adults:1,children:0,expected:1},{adults:2,children:0,expected:1},
+  {adults:2,children:2,expected:2},{adults:4,children:4,expected:4}];
+ for(const h of sizes)assert.equal(households.bedroomsSuggested({adults:h.adults,children:h.children}),h.expected);
  const planner=readFileSync('src/components/Planner.tsx','utf8');
- assert.match(route,/raw.length>12/);
- assert.match(route,/X-Goog-FieldMask/);
- assert.match(planner,/measureCommute&&effectiveWorkMode\(plan\)!=='remote'/);
- assert.match(planner,/Each route can incur an API charge/);
- assert.match(planner,/slice\(0,12\)/);
- assert.doesNotMatch(planner,/GOOGLE_ROUTES_API_KEY/);
+ assert.match(planner,/suggestedBedroomChoice\(bedroomsSuggested\(plan\?\.household\|\|household\)\)/);
+});
+test('User preference change never triggers the old paid matrix route',()=>{
+ const planner=readFileSync('src/components/Planner.tsx','utf8');
+ assert.doesNotMatch(planner,/api\/spatial\/commutes|measureCommute|Use driving time/);
+ assert.match(planner,/dataJson<GoogleSpatialResult>\('\/api\/spatial\/places'/);
 });
