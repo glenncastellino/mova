@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import {MapPin,ChevronDown,ChevronUp,ExternalLink,Navigation2,ShieldCheck,ShieldAlert} from 'lucide-react';
+import {MapPin,ChevronDown,ChevronUp,ExternalLink,ShieldCheck,ShieldAlert} from 'lucide-react';
 import type {SpatialRental,SpatialBuilding,SpatialBreakdown} from '@/lib/spatial-accessibility';
 import {SPATIAL_CATEGORIES} from '@/lib/spatial-accessibility';
 import {currency} from '@/lib/planning';
