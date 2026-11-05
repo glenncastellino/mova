@@ -148,7 +148,7 @@ export function SpatialBuildingCards({buildings}:{buildings:SpatialBuilding[]}){
        <div><strong>{b.name}</strong><small>{b.address}</small>
         <small>{b.bedRange} · Verify unit availability</small>
         <strong className="mova-building-price-label">{b.rentRange}</strong>
-        <small>Community price information, not an individual unit quote</small>
+        <small>Price and unit availability need verification. Community ranges are not individual unit quotes.</small>
         {b.amenities&&b.amenities.length>0&&<small>{b.amenities.slice(0,4).join(' · ')}</small>}
        </div>
        <ScoreBadge score={b.spatial} variant="area"/>
