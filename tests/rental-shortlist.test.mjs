@@ -40,6 +40,12 @@ test('Shortlist validator rejects bad coordinates, unsafe listing URLs and dupli
  assert.equal(cleaned.find(x=>x.id==='other').url,undefined);
  assert.equal(shortlist.apartmentUrl('https://apartments.com/abc'),'https://apartments.com/abc');
  assert.equal(shortlist.apartmentUrl('https://notapartments.com/abc'),undefined);
+ const direct=shortlist.providerHandoff('Willow Apartments','123 Market St, Phoenix, AZ',base.url);
+ assert.equal(direct.exact,true);assert.equal(direct.url,base.url);
+ const search=shortlist.providerHandoff('Willow Apartments','123 Market St, Phoenix, AZ',undefined);
+ assert.equal(search.exact,false);
+ assert.ok(search.url.startsWith('https://www.google.com/search?q='));
+ assert.match(decodeURIComponent(search.url),/site:apartments\.com Willow Apartments/);
 });
 test('Rental map hides amenity markers, allows scrolling and recovers after tab resume',()=>{
  const map=readFileSync('src/components/GoogleMap.tsx','utf8');
