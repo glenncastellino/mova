@@ -89,5 +89,6 @@ test('Google server Places, geocoding and routes stay credential-gated and truth
  assert.match(places,/GOOGLE_PLACES_UPSTREAM/);
  assert.match(reverse,/googleReverseCity/);
  assert.match(routes,/GOOGLE_ROUTES_API_KEY\|\|process.env.GOOGLE_MAPS_SERVER_API_KEY/);
- assert.match(planner,/The RealtyAPI key must be a Cloudflare Worker runtime Secret/);
+ assert.match(planner,/We could not load apartment listings right now/);
+ assert.doesNotMatch(planner,/The RealtyAPI key must be a Cloudflare Worker runtime Secret/);
 });

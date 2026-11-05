@@ -17,7 +17,7 @@ type Trip='oneway'|'roundtrip';
 const usd=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
 function FlightSearchLink({from,to,date,adults,children}:{from:string;to:string;date:string;adults:number;children:number}){
  const query='Flights from '+from+' to '+to+' on '+date+' for '+adults+' adults'+(children?' and '+children+' children':'');
- return <a href={'https://www.google.com/search?q='+encodeURIComponent(query)} target="_blank" rel="noopener noreferrer" className="flight-external-text">Search flights for selected date <ArrowUpRight size={15}/></a>;
+ return <a href={'https://www.google.com/search?q='+encodeURIComponent(query)} target="_blank" rel="noopener noreferrer" className="flight-external-text">Search this route on Google <ArrowUpRight size={15}/></a>;
 }
 export default function FlightPlanner({origin,destination,arrival,adults,children}:{origin?:GeocodeResult|null;destination:GeocodeResult;arrival:string;adults:number;children:number}){
  const availableFrom=useMemo(()=>nearbyAirports(origin,7),[origin?.lat,origin?.lon]);
@@ -143,7 +143,7 @@ export default function FlightPlanner({origin,destination,arrival,adults,childre
  }
  const fareByDate=useMemo(()=>new Map(fares.map(f=>[f.date,f])),[fares]);
 
- return <section id="flights" className="section"><div className="section-title"><div><div className="eyebrow">01 / YOUR JOURNEY</div><h2>Plan your flight to your new city.</h2><p>Compare actual searched prices across dates before booking.</p></div></div>
+ return <section id="flights" className="section"><div className="section-title"><div><div className="eyebrow">01 / YOUR JOURNEY</div><h2>Find your flight to your new city.</h2><p>Compare available flight options across dates, then verify prices and baggage before booking.</p></div></div>
   <div className="card flight-panel">
    {!origin&&<p className="soft-note">To select nearby departure airports, add your origin city using <strong>Edit plan</strong>. You can still plan a move without flights.</p>}
    <div className="flight-route">

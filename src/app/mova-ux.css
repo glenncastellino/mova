@@ -1,0 +1,248 @@
+/*
+ * MOVA UX refinement layer — 2026-11-05.
+ * Presentation only: no API, state, planning, ranking or persistence changes.
+ * Loaded after globals.css so existing functionality keeps its styles as fallback.
+ */
+:root {
+  --ink:#192c31;
+  --muted:#566b64;
+  --accent:#b84a2f;
+  --green:#0e6052;
+  --bg:#f8f9f6;
+  --mova-text-subtle:#586b64;
+  --mova-stroke:#dce7df;
+  --mova-focus:#0e7059;
+  --mova-surface:#fff;
+  --mova-surface-soft:#f2f7f2;
+  --mova-radius:18px;
+  --mova-shadow:0 10px 30px rgba(20,52,40,.07);
+  --mova-ease:cubic-bezier(.22,1,.36,1);
+}
+html{scroll-padding-top:100px}
+body{line-height:1.55}
+.app-frame{min-width:0}
+.app-frame p{overflow-wrap:break-word}
+.app-frame .onboard-top p,
+.app-frame .section-title p,
+.app-frame .form-head p,
+.app-frame .mova-rent-disclosure,
+.app-frame .soft-note,
+.app-frame .flight-notice,
+.app-frame .flight-options-tip,
+.app-frame .moving-disclaimer,
+.app-frame .moving-provider-caveat,
+.app-frame .tax-disclaimer,
+.app-frame .mova-chat-disclosure{color:var(--mova-text-subtle);line-height:1.6}
+.app-frame .onboard-top p{font-size:clamp(14px,1.3vw,16px);max-width:630px}
+.app-frame .section-title p{font-size:14px;max-width:650px}
+.app-frame .eyebrow,.app-frame .mova-overline,.app-frame .rental-priority-eyebrow,
+.app-frame .results-sidebar-heading,.app-frame .flight-options-eyebrow{
+  color:#8a503f;font-size:11px;letter-spacing:.09em;line-height:1.4
+}
+.app-frame .caption,.app-frame .tax-disclaimer,.app-frame .flight-notice{font-size:12px}
+.app-frame .normal-field,.app-frame .location-field>label,
+.app-frame .work-arrangement-title,.app-frame .flight-route label,
+.app-frame .flight-settings label,.app-frame .tax-controls label{
+  color:#2c4a40;font-size:13px;font-weight:700
+}
+.app-frame :is(button,input,select,textarea,a,[role="option"]):focus-visible{
+  outline:3px solid var(--mova-focus);outline-offset:3px
+}
+.app-frame :is(input,select,textarea):focus:not(:focus-visible){outline:none}
+.app-frame :is(button,a){-webkit-tap-highlight-color:transparent}
+.app-frame a:not([class]):hover{text-decoration:underline;text-underline-offset:3px}
+.app-frame .app-header{background:rgba(250,252,248,.96);border-bottom:1px solid #dfe9df}
+.app-frame .header-edit{min-height:44px;font-size:13px;transition:background .18s ease,border-color .18s ease}
+.app-frame .header-edit:hover{background:#eef6ef;border-color:#a8cabb}
+.app-frame .brand-beta{color:#934b36;border-color:#d69f8c}
+.app-frame .onboard-top{padding-bottom:34px}
+.app-frame .onboard-top h1{letter-spacing:-.055em;text-wrap:balance}
+.app-frame .onboard-card,.app-frame .card{
+  border-color:#dee8df;box-shadow:var(--mova-shadow)
+}
+.app-frame .onboard-card{padding:clamp(20px,3vw,34px)}
+.app-frame .onboard-preview{overflow:hidden}
+.app-frame .form-group{gap:20px}
+.app-frame .location-input,.app-frame .input-shell{
+  border-color:#bbcfc2;min-height:54px;transition:box-shadow .16s ease,border-color .16s ease
+}
+.app-frame .location-input:focus-within,.app-frame .input-shell:focus-within{
+  border-color:#0e7059;box-shadow:0 0 0 3px rgba(14,112,89,.16)
+}
+.app-frame :is(.location-input input,.input-shell input){font-size:16px}
+.app-frame .location-input input::placeholder,
+.app-frame .input-shell input::placeholder{color:#6e7e76;opacity:1}
+.app-frame .origin-controls,.app-frame .origin-message{font-size:12px;color:#586b64}
+.app-frame .location-action{color:#0e6052;font-size:13px;min-height:40px}
+.app-frame .search-popover{
+  border:1px solid #cbded2;border-radius:14px;
+  box-shadow:0 18px 44px rgba(18,48,36,.15);overflow:hidden
+}
+.app-frame .suggestion{min-height:46px}
+.app-frame .suggestion.active,.app-frame .suggestion:hover{background:#eaf6ee;color:#114c3b}
+.app-frame .suggest-muted,.app-frame .suggest-credit{color:#53695e;font-size:12px;line-height:1.5}
+.app-frame .party-panel>div:first-child>p{font-size:13px;color:#586b64;line-height:1.55}
+.app-frame .counter-actions{gap:8px}
+.app-frame .counter-actions button{
+  width:44px;height:44px;min-width:44px;min-height:44px;
+  border-radius:12px;transition:background .16s ease,border-color .16s ease
+}
+.app-frame .counter-actions button:not(:disabled):hover{background:#eaf6ee;border-color:#8ebca6}
+.app-frame .work-options label{min-height:48px;font-size:13px}
+.app-frame .work-remote-note{font-size:13px;color:#456456}
+.app-frame .primary-btn{
+  min-height:48px;transition:background .18s ease,box-shadow .18s ease,transform .18s var(--mova-ease);
+  box-shadow:0 5px 13px rgba(14,96,82,.13)
+}
+.app-frame .primary-btn:not(:disabled):hover{
+  transform:translateY(-1px);box-shadow:0 10px 22px rgba(14,96,82,.18)
+}
+.app-frame .primary-btn:not(:disabled):active{transform:translateY(0)}
+.app-frame .outline-btn{min-height:44px;transition:border-color .18s ease,background .18s ease}
+.app-frame .outline-btn:hover{background:#eff8f1;border-color:#9bbda9}
+.app-frame .form-error{border:1px solid #e9b3a7;border-radius:12px;padding:12px 14px;line-height:1.45}
+.app-frame .privacy-foot{color:#50685a;font-size:12px;line-height:1.5}
+.app-frame .plan-hero{border-radius:24px;overflow:hidden}
+.app-frame .destination-hero-summary{font-size:15px;line-height:1.65}
+.app-frame .destination-hero-detail small{font-size:12px}
+.app-frame .metric{border:1px solid #e0e9e0;border-radius:17px;min-width:0}
+.app-frame .metric>span{font-size:12px;color:#4b6258}
+.app-frame .metric strong{overflow-wrap:anywhere;line-height:1.18}
+.app-frame .metric small{font-size:12px;line-height:1.45;color:#546d60}
+.app-frame .results-sidebar{border-color:#dce9de;box-shadow:var(--mova-shadow)}
+.app-frame .results-sidebar-heading{padding-top:12px;color:#597367}
+.app-frame .results-tab{
+  min-height:64px;border-radius:14px;transition:background .18s ease,border-color .18s ease,transform .18s var(--mova-ease)
+}
+.app-frame .results-tab:hover{background:#f0f7f0;transform:translateX(2px)}
+.app-frame .results-tab.is-active{border-color:#80b5a1;background:#e4f4ea;color:#124c3c}
+.app-frame .results-tab-text strong{font-size:14px}
+.app-frame .results-tab-text small{color:#536b5c;font-size:12px;line-height:1.35}
+.app-frame .results-tab-order{color:#60776b;font-size:11px}
+.app-frame .results-sidebar-foot{color:#566e60;font-size:12px}
+.app-frame .results-content .section{min-width:0;animation:mova-content-in .22s var(--mova-ease) both}
+@keyframes mova-content-in{from{opacity:.55;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.app-frame .section-title h2{line-height:1.16;letter-spacing:-.04em;text-wrap:balance}
+.app-frame .results-content .section-title{margin-bottom:22px}
+.app-frame .results-content .section-title h2{font-size:clamp(26px,2.7vw,35px)}
+.app-frame .rental-priority-header p,.app-frame .rental-priority-header,
+.app-frame .mova-match-title p{color:#536b5d}
+.app-frame .rental-priority-chip{min-height:43px;font-size:13px}
+.app-frame .rental-priority-progress{font-size:12px;color:#335d4a}
+.app-frame .mova-match-panel{border-color:#bed9c7}
+.app-frame .mova-match-button{min-height:50px}
+.app-frame .mova-search-provider{font-size:12px;color:#536b5d}
+.app-frame .mova-housing-clean .mova-curated-map-layout{box-shadow:0 14px 42px rgba(22,61,43,.1)}
+.app-frame .mova-curated-map-container{isolation:isolate}
+.app-frame .mova-community-card,.app-frame .spatial-rental-card{
+  transition:border-color .18s ease,box-shadow .18s ease,transform .18s var(--mova-ease)
+}
+.app-frame .mova-community-card:hover,.app-frame .spatial-rental-card:hover{
+  box-shadow:0 14px 30px rgba(28,70,48,.12);border-color:#9ac3a8
+}
+.app-frame .mova-community-card.is-selected,.app-frame .spatial-rental-card.is-selected{
+  outline:2px solid #2a8060;outline-offset:0
+}
+.app-frame .mova-community-card p,.app-frame .mova-community-card small,
+.app-frame .spatial-rental-card small{line-height:1.5}
+.app-frame .mova-community-rent strong{font-size:clamp(18px,2vw,23px)}
+.app-frame .mova-map-expand{min-height:44px}
+.app-frame .mova-save-heart{width:44px!important;height:44px!important}
+.app-frame .mova-nearby-shortlist-list{scroll-padding-inline:12px}
+.app-frame .mova-nearby-apartment-chip{min-height:56px}
+.app-frame .mova-nearby-place-card .mova-nearby-place-info span:last-child{font-size:12px;color:#556d5f}
+.app-frame .mova-nearby-place-card .mova-nearby-place-category{font-size:11px;color:#8a513b}
+.app-frame .mova-nearby-maps-link{min-height:44px}
+.app-frame .flight-panel,.app-frame .landing-primary,.app-frame .landing-cost,
+.app-frame .monthly-card,.app-frame .upfront-card{border-radius:20px}
+.app-frame .flight-route label,.app-frame .flight-settings label{font-size:13px}
+.app-frame .flight-route select,.app-frame .flight-settings select,.app-frame .flight-settings input{font-size:15px;min-height:48px}
+.app-frame .flight-strip button{min-height:94px;border-color:#cbdccf;transition:border-color .18s,background .18s,transform .18s}
+.app-frame .flight-strip button:hover:not(:disabled){background:#f0f8f2;border-color:#75a993;transform:translateY(-1px)}
+.app-frame .flight-strip button.chosen{background:#e5f4ea;border-color:#2a8060;box-shadow:inset 0 0 0 1px #2a8060}
+.app-frame .flight-strip button span,.app-frame .flight-strip button small{font-size:12px}
+.app-frame .flight-strip button strong{font-size:14px}
+.app-frame .flight-option-clickable{min-height:96px}
+.app-frame .moving-size-tile,.app-frame .moving-method-card{transition:background .18s,border-color .18s,box-shadow .18s}
+.app-frame .moving-provider-card p,.app-frame .moving-provider-card small,
+.app-frame .moving-cost-copy p{color:#50695e;line-height:1.55}
+.app-frame .bridge-context,.app-frame .early-key-compare{border-radius:16px}
+.app-frame .scenario-buttons button{min-height:44px}
+.app-frame .advanced-dates input,.app-frame .rate-row input,.app-frame .storage-input input{min-height:44px;font-size:15px}
+.app-frame .tax-controls select,.app-frame .tax-controls input[type=number]{min-height:46px;font-size:14px}
+.app-frame .tax-breakdown span{font-size:12px;color:#50675a}
+.app-frame .money-row{line-height:1.45}
+.app-frame .money-row small{color:#526a5d;font-size:12px;line-height:1.4}
+.app-frame .mova-chat-launcher{min-height:50px;transition:background .18s,box-shadow .18s,transform .18s}
+.app-frame .mova-chat-launcher:hover{transform:translateY(-1px)}
+.app-frame .mova-chat-panel{border-color:#bbd6c4;box-shadow:0 22px 65px rgba(17,57,40,.22);animation:mova-chat-in .18s var(--mova-ease)}
+@keyframes mova-chat-in{from{opacity:.65;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.app-frame .mova-chat-answer,.app-frame .mova-chat-user{font-size:13px}
+.app-frame .mova-chat-welcome p,.app-frame .mova-chat-suggestions button{font-size:13px}
+.app-frame .mova-chat-source{font-size:11px;color:#397758}
+.app-frame .mova-chat-disclosure{font-size:12px;color:#526b5e;line-height:1.5}
+.app-frame .mova-chat-input input{font-size:16px;min-height:44px}
+.app-frame .mova-chat-close{min-width:44px;min-height:44px}
+.app-frame .mova-chat-input button{width:44px;height:44px}
+.app-frame footer p,.app-frame .app-version{font-size:12px;color:#546b5d}
+.app-frame .results-mobile-selector{display:none}
+@media(max-width:760px){
+  .app-frame .results-layout{margin-top:19px}
+  .app-frame .results-mobile-selector{
+    display:block;position:sticky;top:76px;z-index:39;
+    padding:7px 0 9px;margin:0 -2px 17px;border:0;border-radius:0;
+    background:rgba(248,249,246,.97);backdrop-filter:blur(12px)
+  }
+  .app-frame .results-mobile-scroll{
+    display:flex;gap:8px;align-items:stretch;overflow-x:auto;
+    overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+    scroll-padding-inline:5px;padding:5px 3px 8px;scrollbar-width:thin
+  }
+  .app-frame .results-mobile-tab{
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;
+    min-height:46px;padding:10px 14px;white-space:nowrap;
+    color:#315e49;background:#fff;border:1px solid #cbded0;
+    border-radius:999px;font-size:13px;font-weight:700;scroll-snap-align:start;
+    transition:background .17s,border-color .17s,box-shadow .17s
+  }
+  .app-frame .results-mobile-tab.is-active{
+    background:#145d48;color:#fff;border-color:#145d48;
+    box-shadow:0 4px 12px rgba(20,93,72,.15)
+  }
+  .app-frame .results-mobile-tab:not(.is-active):hover{background:#e9f5ec;border-color:#8cbea2}
+  .app-frame .metrics-row{gap:10px}
+  .app-frame .metric{padding:17px 14px}
+  .app-frame .mova-chat-container{bottom:calc(14px + env(safe-area-inset-bottom));left:14px}
+}
+@media(max-width:660px){
+  .app-frame .results-mobile-selector{top:64px}
+  .app-frame .onboard-top h1{font-size:clamp(34px,10vw,43px)}
+  .app-frame .onboard-top p{font-size:14px}
+  .app-frame .onboard-card{padding:22px 17px}
+  .app-frame .form-head h2{font-size:24px}
+  .app-frame .party-two{gap:9px}
+  .app-frame .counter{min-height:82px}
+  .app-frame .counter-actions button{width:44px;height:44px;min-width:44px}
+  .app-frame .metrics-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app-frame .metric strong{font-size:clamp(16px,5vw,20px)}
+  .app-frame .metric small{font-size:11px}
+  .app-frame .mova-nearby-place-card .mova-nearby-maps-link{min-height:44px}
+  .app-frame .flight-panel{padding:17px 15px}
+  .app-frame .mova-chat-panel{max-height:calc(100dvh - 115px)}
+}
+@media(max-width:380px){
+  .app-frame .party-two{grid-template-columns:1fr}
+  .app-frame .metric{padding:14px 11px}
+  .app-frame .mova-nearby-place-card .mova-nearby-maps-link{min-width:44px;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  .app-frame *, .app-frame *::before, .app-frame *::after{
+    animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important
+  }
+  .app-frame .results-tab:hover,.app-frame .primary-btn:hover,
+  .app-frame .mova-chat-launcher:hover,.app-frame .flight-strip button:hover{
+    transform:none!important
+  }
+}

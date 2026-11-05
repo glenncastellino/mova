@@ -23,11 +23,15 @@ export default function ResultsNavigation({active,onChange}:{active:ResultsSecti
       </nav>
       <p className="results-sidebar-foot">Choose a section to focus on one part of your move at a time.</p>
     </aside>
-    <div className="results-mobile-selector">
-      <label htmlFor="results-section-select">Explore your plan</label>
-      <select id="results-section-select" value={active} onChange={e=>onChange(e.target.value as ResultsSection)}>
-        {resultsSections.map(({id,name})=><option value={id} key={id}>{name}</option>)}
-      </select>
-    </div>
+    <nav className="results-mobile-selector" aria-label="Move plan sections">
+      <div className="results-mobile-scroll">
+        {resultsSections.map(({id,name,icon:Icon})=><button
+          type="button" key={id}
+          className={'results-mobile-tab'+(active===id?' is-active':'')}
+          aria-current={active===id?'page':undefined}
+          onClick={()=>onChange(id)}
+        ><Icon size={16} aria-hidden="true"/><span>{name}</span></button>)}
+      </div>
+    </nav>
   </>;
 }
