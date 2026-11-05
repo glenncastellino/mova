@@ -12,6 +12,7 @@ function load(path){
  new Function('module','exports','require',js)(m,m.exports,id=>{
   if(id==='./planning')return load('src/lib/planning.ts');
   if(id==='./bedrooms')return load('src/lib/bedrooms.ts');
+  if(id==='./net')return {cached:async(_key,_ttl,fn)=>fn(),isCoordinate:()=>true,requestJson:async()=>({})};
   return require(id);
  });
  return m.exports;
