@@ -59,7 +59,7 @@ test('rental selection exposes real listed availability or explicitly missing da
 test('preferences do not masquerade as trained ML scores',()=>{
  const ui=readFileSync('src/components/RentalPreferences.tsx','utf8');
  const plan=readFileSync('src/components/Planner.tsx','utf8');
- assert.match(ui,/RENTAL_CRITERIA\.map/);
+ assert.match(ui,/RENTAL_CRITERIA\.filter/);
  assert.match(readFileSync('src/components/SpatialResults.tsx','utf8'),/Google Places/);
  assert.match(ui,/const MAX=5/);
  assert.match(ui,/Your first choice has the highest priority/i);
