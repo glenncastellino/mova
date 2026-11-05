@@ -85,6 +85,9 @@ export default function Planner(){
  const [marketBuildings,setMarketBuildings]=useState<RealtyBuilding[]>([]);
  const [zillowMode,setZillowMode]=useState<ZillowSearchMode>('ai');
  const [rentalSource,setRentalSource]=useState<'apartments'|'zillow'>('zillow');
+ const [measureCommute,setMeasureCommute]=useState(false);
+ const [commuteTimes,setCommuteTimes]=useState<Record<string,{minutes:number;distanceKm:number|null}>>({});
+ const [commuteEvidence,setCommuteEvidence]=useState('');
  const [zillowUnmapped,setZillowUnmapped]=useState<UnmappedZillowListing[]>([]);
  const [zillowDiagnostics,setZillowDiagnostics]=useState<ZillowDiagnostics|null>(null);
  const [zillowPrompt,setZillowPrompt]=useState('');
@@ -126,9 +129,9 @@ export default function Planner(){
    rentTier,preferences:rentalPreferences,minimumBedrooms:minBedrooms(bedroomChoice),bedroomChoice,
    housingLow:guidance.low,housingHigh:guidance.high,pois:spatialPois,
    queriedKinds:spatialKinds,poiCenter:spatialCenter||plan.city,
-   coverageRadiusKm:spatialCoverageKm,googleCoverage:googleZones
+   coverageRadiusKm:spatialCoverageKm,googleCoverage:googleZones,commuteTimes
  }:null,[plan,rentTier,rentalPreferences,guidance.beds,guidance.low,guidance.high,
-   spatialPois,spatialKinds,spatialCenter,spatialCoverageKm,googleZones,bedroomChoice]);
+   spatialPois,spatialKinds,spatialCenter,spatialCoverageKm,googleZones,commuteTimes,bedroomChoice]);
  const spatialRentals=useMemo(()=>plan&&matchRequested&&spatialOptions?
    rankSpatialRentals(allRentals,spatialOptions):[],[plan,matchRequested,allRentals,spatialOptions]);
  const spatialBuildings=useMemo(()=>plan&&matchRequested&&spatialOptions?
@@ -173,13 +176,13 @@ export default function Planner(){
     setRentState(d.status==='not_configured'?'missing':'live');
     if(d.status==='not_configured')setRentError(d.message||'RealtyAPI Worker credential unavailable.');
     setRentalNotice(d.notice||d.message||'');
-    return {hasCandidates:locations.length>0,points:locations};
+    return {hasCandidates:locations.length>0,points:locations,rentals:d.listings||[]};
   }catch(e){
     setRentals([]);setMarketBuildings([]);setZillowUnmapped([]);setZillowDiagnostics(null);
     rentalsLoadedFor.current='';setMatchProvider(provider==='apartments'?'Apartments.com via RealtyAPI':'Zillow via RealtyAPI');
     setRentState('error');setRentError(e instanceof Error?e.message:'Rental provider search failed.');
     setRentalNotice('Rental provider search failed; try the other source.');
-    return {hasCandidates:false,points:[] as Coord[]};
+    return {hasCandidates:false,points:[] as Coord[],rentals:[] as Rental[]};
   }
  },[]);
  const loadPlaces=useCallback(async(x:{lat:number;lon:number},kind:string,setter:(p:Place[])=>void,radius=3800)=>{
@@ -191,15 +194,16 @@ export default function Planner(){
   setMatchBusy(true);setMatchRequested(false);setSelectedId('');setMatchNotice('');
   const rentalKey=[plan.city.lat.toFixed(4),plan.city.lon.toFixed(4),plan.city.label,bedroomChoice,zillowMode,rentalSource].join('|');
   const selectedKinds=rentalPreferences.map(p=>p.key).filter(k=>k!=='commute') as Exclude<RentalCriterion,'commute'>[];
-  const poiKey=[rentalKey,selectedKinds.slice().sort().join(',')].join(':');
+  const poiKey=[rentalKey,selectedKinds.slice().sort().join(','),measureCommute?'driving':'proxy'].join(':');
   try{
    const matchingManual=manual.filter(r=>bedroomIsMatch(r.bedrooms,bedroomChoice));
-   let points:Coord[]=[...rentals,...marketBuildings,...matchingManual].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
+   let candidateRentals:Rental[]=rentals;
+    let points:Coord[]=[...rentals,...marketBuildings,...matchingManual].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
    let hasCandidates=points.length>0;
    if(rentalsLoadedFor.current!==rentalKey||rentState==='error'||rentState==='missing'){
     rentalsLoadedFor.current=rentalKey;
     const loaded=await loadRentals(plan.city,plan.city.label,bedroomChoice,zillowMode,rentalSource);
-    hasCandidates=loaded.hasCandidates||matchingManual.length>0;points=[...loaded.points,...matchingManual];
+    hasCandidates=loaded.hasCandidates||matchingManual.length>0;points=[...loaded.points,...matchingManual];candidateRentals=loaded.rentals;
     setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);
    }
    if(hasCandidates)setMatchRequested(true);
@@ -211,6 +215,26 @@ export default function Planner(){
    }
    if(lastMatchPlace.current===poiKey)return;
    lastMatchPlace.current=poiKey;
+   setCommuteTimes({});setCommuteEvidence('');
+   const workCoords=plan.office;
+   if(measureCommute&&effectiveWorkMode(plan)!=='remote'&&workCoords&&
+       rentalPreferences.some(p=>p.key==='commute')){
+    const homes=[...candidateRentals,...matchingManual]
+     .filter(r=>bedroomIsMatch(r.bedrooms,bedroomChoice)).slice(0,12);
+    if(homes.length){
+     try{
+      const result=await dataJson<{routes:Record<string,{minutes:number;distanceKm:number|null}>;requested:number;measured:number}>('/api/spatial/commutes',{
+       method:'POST',headers:{'Content-Type':'application/json'},
+       body:JSON.stringify({office:{lat:workCoords.lat,lon:workCoords.lon},
+        rentals:homes.map(({id,lat,lon})=>({id,lat,lon}))})
+      });
+      setCommuteTimes(result.routes||{});
+      setCommuteEvidence(result.measured+' of '+result.requested+' homes have Google driving-time estimates. Other homes use straight-line distance.');
+     }catch{
+      setCommuteEvidence('Google driving-time service unavailable. Straight-line commute scores are only proxies.');
+     }
+    }
+   }
    if(!selectedKinds.length){
     setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);setSpatialCoverageKm(0);
     setSpatialCenter(plan.city);setMatchPlacesAvailable(false);
@@ -401,6 +425,12 @@ export default function Planner(){
           rentalsLoadedFor.current='';lastMatchPlace.current='';
          }}>Zillow <small>individual listings</small></button>
        </div>
+       {canCommute(plan)&&rentalPreferences.some(p=>p.key==='commute')&&
+        <label className="mova-commute-measure">
+         <input type="checkbox" checked={measureCommute} disabled={matchBusy}
+          onChange={e=>{setMeasureCommute(e.target.checked);setMatchRequested(false);lastMatchPlace.current='';}}/>
+         <span><strong>Use driving time in recommendations</strong><small>Optional: Google Routes measures up to 12 homes when you press Find matching homes. Each route can incur an API charge.</small></span>
+        </label>}
        <div className="mova-match-panel card mova-search-clean">
        <div className="mova-match-title"><Sparkles size={20}/>
         <div><strong>Find your Mova Match</strong><p>Compare real rental locations with what matters to you.</p></div>
@@ -413,6 +443,7 @@ export default function Planner(){
         </button>
         <span className="mova-search-provider">{rentalSource==='apartments'?'Apartments.com':'Zillow'} via RealtyAPI · Google Places</span>
        </div>
+       {commuteEvidence&&<p className="mova-commute-evidence" role="status">{commuteEvidence}</p>}
        {matchBusy&&<p role="status" className="mova-search-status">Finding rentals and checking nearby places…</p>}
        {matchRequested&&<div className="mova-search-summary" role="status">
         <strong>{displayRentals.length} priced unit listings</strong>
