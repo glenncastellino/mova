@@ -84,7 +84,7 @@ export default function Planner(){
  const [rentalNotice,setRentalNotice]=useState('');
  const [marketBuildings,setMarketBuildings]=useState<RealtyBuilding[]>([]);
  const [zillowMode,setZillowMode]=useState<ZillowSearchMode>('ai');
- const [rentalSource,setRentalSource]=useState<'apartments'|'zillow'>('apartments');
+ const [rentalSource,setRentalSource]=useState<'apartments'|'zillow'>('zillow');
  const [zillowUnmapped,setZillowUnmapped]=useState<UnmappedZillowListing[]>([]);
  const [zillowDiagnostics,setZillowDiagnostics]=useState<ZillowDiagnostics|null>(null);
  const [zillowPrompt,setZillowPrompt]=useState('');
