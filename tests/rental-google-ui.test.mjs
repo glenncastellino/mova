@@ -79,7 +79,7 @@ test('Google maps are the sole embedded map in rentals, nearby and bridge views'
  assert.match(google,/maps.googleapis.com\/maps\/api\/js/);
  assert.match(google,/map-credit/);
  assert.match(google,/onSelect\(r.id\)/);
- assert.match(google,/Google Maps could not load/);
+ assert.match(google,/Map did not load|Retry map/);
 });
 test('Google server Places, geocoding and routes stay credential-gated and truthful',()=>{
  assert.match(places,/GOOGLE_MAPS_SERVER_API_KEY/);
