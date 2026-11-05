@@ -64,8 +64,11 @@ try{
  const names=()=>page.locator('.spatial-rental-card h3').allTextContents();
  await search();
  assert.deepEqual(await names(),['Alpha Grocery Home','Beta Park Home'],'Grocery priority must rank nearby grocery first');
+ assert.equal(await page.locator('.spatial-rental-card .mova-rental-gallery').count(),2,'Each priced card has a truthful photo or empty-state container');
+ assert.match(await page.locator('.spatial-rental-card').first().innerText(),/Advertised rent · other fees may apply/);
+ assert.equal(await page.getByRole('button',{name:/Apartments.com community details/}).count(),1,'User can choose a second provider');
  const leads=page.locator('.spatial-building-section');
- await leads.locator('summary').click();
+ if(await leads.getAttribute('open')===null)await leads.locator('summary').click();
  assert.equal(await leads.locator('.spatial-building-card').count(),1,'Only 2-bed unpriced leads should pass bedroom filter');
  assert.match(await leads.innerText(),/Two Bed Community/);
  assert.doesNotMatch(await leads.innerText(),/Three Bed Community/);
