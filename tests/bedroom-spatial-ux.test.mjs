@@ -134,6 +134,6 @@ test('rental page recommends space from household and does not expose redundant 
  assert.match(planner,/<RentalPreferences/);
  assert.doesNotMatch(planner,/Search another way|measureCommute/);
  assert.match(cards,/mova-community-card/);
- assert.match(cards,/View on Apartments.com/);
+ assert.match(cards,/View listing/);
  assert.doesNotMatch(cards,/View Zillow details/);
 });
