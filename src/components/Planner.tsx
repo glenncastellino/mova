@@ -405,6 +405,7 @@ export default function Planner(){
       <div className="spatial-map-controls">
  <label className="check-box"><input type="checkbox" checked={showSpatialLayers} onChange={e=>setShowSpatialLayers(e.target.checked)}/> Show nearby place categories on map</label>
  {matchRequested&&<small>{spatialPois.length.toLocaleString()} mapped places · {spatialKinds.length} categories · up to {spatialCoverageKm} km coverage</small>}
+ {matchRequested&&spatialPois.length>0&&<SpatialMetricLegend/>}
  </div>
  <div className="housing-layout"><div className="map-container">{GOOGLE?<GoogleMap apiKey={GOOGLE} center={center} office={planOffice} rentals={displayRentals} buildings={matchRequested?(matchMethod==='weighted'?spatialBuildings:buildingDiscoveries).slice(0,35):[]}
  places={matchRequested?apartmentPlaces:[]} spatialPois={matchRequested?mapSpatialPois:[]} selected={selectedId} onSelect={setSelectedId}/>:<div className="google-map-unconfigured"><MapPin size={35}/><h3>Google Maps integration is ready</h3><p>Add your restricted Google Maps browser key in Cloudflare to show interactive rental pins and places.</p><a href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore the area in Google Maps <ArrowUpRight size={15}/></a></div>}<div className="map-bubble"><MapPin size={14}/> Zillow rental pins · colored nearby places from mapped geographic sources</div></div><div className="rental-drawer"><div className="drawer-title"><strong>Nearby rentals <span>{displayRentals.length+spatialBuildings.length+zillowUnmapped.length}</span></strong><Caption>{!matchRequested?'Select preferences, then find matches':rentState==='live'?`Listings from ${matchProvider||'provider'}`:rentState==='loading'?'Loading rentals…':rentState==='missing'?'RealtyAPI key missing':'Rental listings unavailable'}</Caption></div>
@@ -423,11 +424,17 @@ export default function Planner(){
        </article>)}
       </div>}
       {matchRequested&&!displayRentals.length&&apartmentPlaces.length>0&&<div className="apartment-explore"><strong>Explore apartment communities</strong><p>Real map locations, not active rental listings. Ask each property about current rents and availability.</p>{apartmentPlaces.slice(0,6).map(p=><a className="apartment-place-row" href={safeUrl(p.website)||googleLocalLink(p.name)} target="_blank" rel="noreferrer" key={p.id}><MapPin size={15}/><span>{p.name}</span><ArrowUpRight size={14}/></a>)}</div>}
-      {displayRentals.map((r,i)=><button key={r.id} className={`rental-row ${selectedId===r.id?'selected':''}`} onClick={()=>{setSelectedId(r.id);setLeaseOverride('')}}><div className="rental-index">{i+1}</div><div className="rental-info"><strong>{r.address}</strong><span>{r.bedrooms==null?'Beds unknown':`${r.bedrooms} bed`} · {r.dist.toFixed(1)} km straight-line to {effectiveWorkMode(plan)==='remote'?'destination center':'work'}</span><small>{r.status==='Zillow rental listing'?'Zillow via RealtyAPI':r.source}{r.availableDate?` · Listed available from ${shortDate(r.availableDate)} (unconfirmed)`:' · Move-in date not provided'}</small>
+      {matchRequested&&matchMethod==='weighted'?
+        <SpatialRentalCards rentals={spatialRentals} selectedId={selectedId}
+          onSelect={id=>{setSelectedId(id);setLeaseOverride('')}} remote={effectiveWorkMode(plan)==='remote'}/>:
+        displayRentals.map((r,i)=><button key={r.id} className={`rental-row ${selectedId===r.id?'selected':''}`} onClick={()=>{setSelectedId(r.id);setLeaseOverride('')}}><div className="rental-index">{i+1}</div><div className="rental-info"><strong>{r.address}</strong><span>{r.bedrooms==null?'Beds unknown':`${r.bedrooms} bed`} · {r.dist.toFixed(1)} km straight-line to {effectiveWorkMode(plan)==='remote'?'destination center':'work'}</span><small>{r.status==='Zillow rental listing'?'Zillow via RealtyAPI':r.source}{r.availableDate?` · Listed available from ${shortDate(r.availableDate)} (unconfirmed)`:' · Move-in date not provided'}</small>
          {'matchScore' in r&&typeof r.matchScore==='number'&&<small className="mova-match-score">Mova Match {r.matchScore}/100 · {Math.round(('featureCoverage' in r&&typeof r.featureCoverage==='number'?r.featureCoverage:0)*100)}% priority evidence</small>}
          {'why' in r&&Array.isArray(r.why)&&<small className="mova-match-reasons">{r.why.slice(0,2).join(' · ')}</small>}
          {'matchScore' in r&&r.matchScore===null&&<small>Insufficient mapped evidence for a reliable suitability score</small>}</div><div className="rental-price"><strong>{fmt(r.price)}</strong><small>/mo</small><ChevronRight size={15}/></div></button>)}
-      {matchRequested&&buildingDiscoveries.length>0&&<div className="mova-discovery-list">
+
+      {matchRequested&&matchMethod==='weighted'?
+        <SpatialBuildingCards buildings={spatialBuildings}/>:
+        matchRequested&&buildingDiscoveries.length>0&&<div className="mova-discovery-list">
         <div className="mova-discovery-head"><strong>More rental properties <span>{buildingDiscoveries.length}</span></strong><small>Price not shown by provider</small></div>
         {buildingDiscoveries.slice(0,30).map((b,i)=><article key={b.id} className="mova-building-card">
           <div className="mova-building-index">{i+1}</div>
@@ -443,6 +450,7 @@ export default function Planner(){
         </article>)}
         {buildingDiscoveries.length>30&&<p className="soft-note">Showing the first 30 of {buildingDiscoveries.length} communities. Refine your search preferences to narrow the list.</p>}
        </div>}
+
       </div></div>
       {selected&&<div className="card selected-home"><div><Eyebrow>CURRENT HOME TO COMPARE</Eyebrow><h3>{selected.address}</h3><p>{fmt(selected.price)} / month · {selected.bedrooms??'?'} beds · {selected.source}</p></div><div className="home-actions">{canCommute(plan)&&plan!.office&&<><label className="small-select">Commute by<select value={mode} onChange={e=>setMode(e.target.value as TravelMode)}><option value="DRIVE">Car</option><option value="TRANSIT">Transit</option><option value="WALK">Walking</option><option value="BICYCLE">Bike</option></select></label><button className="outline-btn" onClick={commute} disabled={routeBusy}>{routeBusy?<LoaderCircle size={15} className="spin"/>:<Navigation size={15}/>} Measure commute</button><a className="outline-btn" href={urlDirections(selected,plan!.office,mode)} target="_blank" rel="noreferrer">Google directions <ExternalLink size={14}/></a></>}{safeUrl(selected.url)&&<a className="outline-btn" href={safeUrl(selected.url)!} target="_blank" rel="noreferrer">Original listing <ExternalLink size={14}/></a>}</div><div className="selected-status">{canCommute(plan)?(route?(route.minutes!=null?`Measured ${route.minutes} min · ${route.distanceKm} km · ${route.source}`:route.warning||'No route available'):'Commute not yet measured; map distance is straight-line.'):'Remote work: no office commute calculated.' } · Confirm all fees, availability and lease terms directly.</div>
       <div className="selected-home-bridge">
