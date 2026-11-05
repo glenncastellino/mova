@@ -85,6 +85,7 @@ export default function Planner(){
  const [zillowDiagnostics,setZillowDiagnostics]=useState<ZillowDiagnostics|null>(null);
  const [zillowPrompt,setZillowPrompt]=useState('');
  const lastMatchPlace=useRef('');
+ const rentalClusterCenter=useRef<Coord|null>(null);
  const rentalsLoadedFor=useRef(''),arrivalLoadedFor=useRef(''),apartmentLoadedFor=useRef('');
  const [ready,setReady]=useState(false);
  const [taxPrefs,setTaxPrefs]=useState<{state:string;filing:FilingStatus;ficaExempt:boolean;monthlyDeductions:string;stateOverride:string}>({state:'',filing:'single',ficaExempt:false,monthlyDeductions:'0',stateOverride:''});
@@ -175,6 +176,14 @@ export default function Planner(){
       diagnostics?:ZillowDiagnostics;searchPrompt?:string|null;
       notice?:string;message?:string}>(`/api/rentals?${q}`);
     setRentals(d.listings||[]);setMarketBuildings(d.buildings||[]);
+    const locations=[...(d.listings||[]),...(d.buildings||[])].filter(p=>
+      Number.isFinite(p.lat)&&Number.isFinite(p.lon));
+    if(locations.length){
+      const mid=Math.floor(locations.length/2);
+      const lat=[...locations].map(p=>p.lat).sort((a,b)=>a-b)[mid];
+      const lon=[...locations].map(p=>p.lon).sort((a,b)=>a-b)[mid];
+      rentalClusterCenter.current={lat,lon};
+    }else rentalClusterCenter.current=null;
     setZillowUnmapped(d.unmapped||[]);setZillowDiagnostics(d.diagnostics||null);
     setZillowPrompt(d.searchPrompt||'');
     setMatchProvider(d.provider==='Zillow'?'Zillow via RealtyAPI':d.source||'RealtyAPI');
@@ -200,7 +209,7 @@ export default function Planner(){
   const geo=workLocation(plan);
   const rentalKey=[plan.city.lat.toFixed(4),plan.city.lon.toFixed(4),plan.city.label,guidance.beds,zillowMode].join('|');
   const kinds=rentalPreferences.filter(x=>x.key!=='commute').map(x=>x.key).sort().join(',');
-  const poiKey=[plan.city.lat.toFixed(2),plan.city.lon.toFixed(2),geo.lat.toFixed(2),geo.lon.toFixed(2),kinds].join(':');
+  const poiKey=[rentalKey,geo.lat.toFixed(2),geo.lon.toFixed(2),kinds].join(':');
   try{
    let hasCandidates=marketBuildings.length>0||rentals.length>0;
    if(rentalsLoadedFor.current!==rentalKey||rentState==='error'||rentState==='missing'){
@@ -222,7 +231,8 @@ export default function Planner(){
      setSpatialCenter(plan.city);setMatchPois([]);
      setMatchPlacesAvailable(false);setMatchNotice('Work proximity uses a straight-line distance. Select another priority for spatial place data.');
     }else{
-     const q=new URLSearchParams({lat:String(plan.city.lat),lon:String(plan.city.lon),
+     const poiQueryCenter=rentalClusterCenter.current||plan.city;
+     const q=new URLSearchParams({lat:String(poiQueryCenter.lat),lon:String(poiQueryCenter.lon),
       radius:'16000',kinds:selectedKinds.join(',')});
      const [osm,google]=await Promise.allSettled([
       dataJson<{status:string;source:string;pois:SpatialPoi[];queriedKinds:RentalCriterion[];
@@ -235,7 +245,7 @@ export default function Planner(){
      const queried=[...new Set([...(o?.queriedKinds||[]),...(g?.successfulKinds||[])])];
      const foundCoverage=Boolean(o||g&&(g.status==='live'||g.status==='partial'));
      setSpatialPois(points);setSpatialKinds(queried);
-     setSpatialCenter(o?plan.city:geo);
+     setSpatialCenter(o?poiQueryCenter:geo);
      setSpatialCoverageKm(o?o.radiusKm:(g?g.interiorRadiusKm:0));
      setMatchPois(g?.pois||[]);setMatchCoverageKm(g?.interiorRadiusKm||0);
      setMatchPlacesAvailable(foundCoverage&&points.length>0);
