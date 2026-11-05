@@ -36,7 +36,10 @@ export function planGoogleSpatialQueries(rawPoints:Coord[],rawKinds:RentalCriter
  while(centers.length<maxCenters){
   const distances=points.map(p=>Math.min(...centers.map(c=>haversine(p,c))));
   const far=Math.max(...distances);
-  if(far<=3.5)break;
+  // Dense cities can exhaust Google's 20-result cap within a few blocks.
+  // Create distinct rental-centered search neighborhoods ~1 km apart so
+  // places are sampled near homes, not just near one broad city centroid.
+  if(far<=1.0)break;
   const point=points[distances.indexOf(far)];
   if(centers.some(c=>haversine(c,point)<.05))break;
   centers.push(point);
