@@ -406,36 +406,52 @@ export default function Planner(){
       <div className="stay-research-links"><a href={googleLocalLink('furnished short term rentals with flexible move in')} target="_blank" rel="noreferrer">Look for flexible move-in rentals <ArrowUpRight size={15}/></a><a href={googleLocalLink('extended stay hotels')} target="_blank" rel="noreferrer">Browse more extended stays <ArrowUpRight size={15}/></a><a href={`https://www.google.com/search?q=${encodeURIComponent('Hotels in '+cityName+' check in '+arrival+' check out '+(landing?.date||arrival)+' for '+groupSize(plan!.household)+' guests total fees')}`} target="_blank" rel="noopener noreferrer">Search hotels for these dates <ArrowUpRight size={15}/></a><span>Check exact dates, household occupancy and full price on provider sites. The map is not a reservation feed.</span></div><div className="stay-grid"><div className="card stay-list"><div className="stay-head"><div><strong>Nearby hotels and extended stays</strong><Caption>Mapped businesses near {effectiveWorkMode(plan)==='remote'?'your destination':'the workplace'}, not verified room offers</Caption></div><Hotel size={19}/></div>{stayPlaces.length?stayPlaces.slice(0,4).map(x=><div className="stay-item" key={x.id}><div className="stay-mini-icon"><Hotel size={16}/></div><div><strong>{x.name}</strong><span>{x.address||'Address unavailable · verify location'}</span></div><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name+' '+cityName)}`} target="_blank" rel="noreferrer" aria-label={`View ${x.name} on Google Maps`}><ArrowUpRight size={17}/></a></div>):<p className="soft-note">No hotel records returned near this location. <a href={googleLocalLink('extended stay hotels')} target="_blank" rel="noreferrer">Search Google Maps ↗</a></p>}</div><div className="card stay-list"><div className="stay-head"><div><strong>Nearby storage businesses</strong><Caption>Listed facilities; rates and unit availability not verified</Caption></div><Truck size={19}/></div>{storagePlaces.length?storagePlaces.slice(0,4).map(x=><div className="stay-item" key={x.id}><div className="stay-mini-icon"><Truck size={16}/></div><div><strong>{x.name}</strong><span>{x.address||'Ask about month-to-month units'}</span></div><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name+' '+cityName)}`} target="_blank" rel="noreferrer" aria-label={`View ${x.name} on Google Maps`}><ArrowUpRight size={17}/></a></div>):<p className="soft-note">No storage facilities returned here. <a href={googleLocalLink('self storage')} target="_blank" rel="noreferrer">Search Google Maps ↗</a></p>}</div></div>
       {GOOGLE&&<div className="bridge-google-map card"><div className="bridge-map-title"><strong>Hotels &amp; storage on Google Maps</strong><span>Locations near your arrival area; prices are not live</span></div><GoogleMap apiKey={GOOGLE} center={plan!.city} rentals={[]} places={[...stayPlaces,...storagePlaces]} onSelect={()=>{}}/></div>}
     </section>}
-    {activeSection==='housing'&&<section className="section" id="housing"><SectionTitle n="03 / FIND YOUR BASE" title="A home that fits your life." description="Not just rent. We consider household needs, your workplace, a sensible exploration range and the other costs of moving."/>
+    {activeSection==='housing'&&<section className="section mova-housing-clean" id="housing">
+      <SectionTitle n="03 / FIND YOUR BASE" title="Find your place." description="Explore Zillow homes ranked by your preferences and nearby Google places."/>
+      <BedroomPicker value={bedroomChoice} onChange={v=>{
+       setBedroomChoice(v);setMatchRequested(false);setSelectedId('');
+       rentalsLoadedFor.current='';lastMatchPlace.current='';setSpatialPois([]);setGoogleZones([]);
+      }}/>
       <RentalPreferences preferences={rentalPreferences} rentTier={rentTier}
-        onChange={setRentalPreferences} onRentTierChange={setRentTier}/>
-      <div className="mova-match-panel card">
-       <div className="mova-match-title"><Sparkles size={21}/><div><strong>Mova Match</strong><p>Spatial Match · Zillow rentals, workplace and nearby grocery, food, shopping, healthcare and parks.</p></div></div>
+       onChange={v=>{setRentalPreferences(v);setMatchRequested(false);lastMatchPlace.current='';}}
+       onRentTierChange={setRentTier}/>
+      <div className="mova-match-panel card mova-search-clean">
+       <div className="mova-match-title"><Sparkles size={20}/>
+        <div><strong>Find your Mova Match</strong><p>Compare real rental locations with what matters to you.</p></div>
+       </div>
        <div className="mova-match-actions">
-        <label className="small-select">Ranking method <select value={matchMethod} onChange={e=>setMatchMethod(e.target.value as MatchMethod)}>
-         <option value="weighted">Spatial accessibility (recommended)</option>
-         <option value="nearest_neighbors">Original matching (compare)</option>
-        </select></label>
-        <label className="small-select">Zillow search
-         <select value={zillowMode} onChange={e=>setZillowMode(e.target.value as ZillowSearchMode)}>
-          <option value="ai">AI search by city</option>
-          <option value="coordinates">Nearby map search</option>
+        <button type="button" className="primary-btn mova-match-button" disabled={matchBusy}
+         onClick={()=>void runMovaMatch()}>
+         {matchBusy?<LoaderCircle size={16} className="spin"/>:<Search size={16}/>}
+         {matchBusy?'Checking nearby places…':matchRequested?'Update matches':'Find matching homes'}
+        </button>
+        <span className="mova-search-provider">Zillow · Google Places</span>
+       </div>
+       {matchBusy&&<p role="status" className="mova-search-status">Finding rentals and checking nearby places…</p>}
+       {matchRequested&&<div className="mova-search-summary" role="status">
+        <strong>{displayRentals.length+spatialBuildings.length} rental locations</strong>
+        <span>·</span><span>{spatialPois.length} Google places</span>
+        <span>·</span><span>{matchPlacesAvailable?'Neighborhood data available':'Place data not yet verified'}</span>
+       </div>}
+       {(matchRequested||matchBusy)&&<details className="mova-search-technical">
+        <summary>Search details</summary>
+        <p>{matchNotice||'Location analysis is in progress.'}</p><p>{rentalNotice}</p>
+        {zillowPrompt&&<p>Zillow search: <code>{zillowPrompt}</code></p>}
+        {zillowDiagnostics&&<p>Provider: {zillowDiagnostics.providerCount} records · mapped {zillowDiagnostics.matched} · missing coordinates {zillowDiagnostics.unmapped} · sales excluded {zillowDiagnostics.excludedForSale} · bedroom exclusions {zillowDiagnostics.excludedTooFewBeds} · choice exclusions {zillowDiagnostics.excludedBedroomChoice??0}.</p>}
+        <p>Google Places: {googleRequests.succeeded}/{googleRequests.requested} requests successful across {googleRequests.centers} neighborhoods.</p>
+       </details>}
+       <details className="mova-search-technical">
+        <summary>Search another way</summary>
+        <label className="small-select">Search method
+         <select value={zillowMode} onChange={e=>{
+          setZillowMode(e.target.value as ZillowSearchMode);setMatchRequested(false);
+          rentalsLoadedFor.current='';lastMatchPlace.current='';
+         }}>
+          <option value="ai">Search by city</option>
+          <option value="coordinates">Search near map center</option>
          </select>
         </label>
-        <button type="button" className="primary-btn mova-match-button" disabled={matchBusy} onClick={()=>void runMovaMatch()}>
-         {matchBusy?<LoaderCircle size={16} className="spin"/>:<Sparkles size={16}/>}
-         {matchBusy?'Finding your matches…':matchRequested?'Refresh my Mova matches':'Find My Mova'}
-        </button>
-       </div>
-       <p className="mova-match-disclaimer">Zillow AI uses the destination city and no salary-derived price ceiling. Nearby map search is a separate option. After changing search mode, click Refresh. Spatial scores use distance decay across mapped places, with explicit evidence and unknowns. No trained ML model is claimed.</p>
-       {matchRequested&&<div className="mova-match-results" role="status">
-        <strong>{displayRentals.length} mapped Zillow homes · {spatialBuildings.length} mapped leads · {zillowUnmapped.length} address-only results</strong>
-        <p>{matchProvider} · {matchPlacesAvailable?'Spatial place data available':'Spatial place coverage limited'}</p>
-        {zillowPrompt&&<p><strong>Exact Zillow AI prompt:</strong> <code>{zillowPrompt}</code></p>}
-        {zillowDiagnostics&&<p><strong>Zillow returned {zillowDiagnostics.providerCount} records</strong>{zillowDiagnostics.rawTotalMatching!=null?` (${zillowDiagnostics.rawTotalMatching} total Zillow matches reported)`:''}. Missing coordinates: {zillowDiagnostics.unmapped}; below bedroom minimum: {zillowDiagnostics.excludedTooFewBeds}; sale: {zillowDiagnostics.excludedForSale}; missing address: {zillowDiagnostics.excludedNoAddress}; outside destination: {zillowDiagnostics.excludedOutsideArea??0}.</p>}
-        <p>{rentalNotice} {matchNotice}</p>
-       </div>}
-       {matchBusy&&<p role="status">Searching Zillow in the destination city, then checking Google Places if mappable homes are found…</p>}
+       </details>
       </div>
       <div className="rental-google-toolbar"><span className="rental-provider-kicker"><MapPin size={14}/> GOOGLE MAPS</span><span>{GOOGLE?'Google Maps · RealtyAPI rental listings':'Map API key needed to display locations here'}</span><a href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore area on Google Maps <ArrowUpRight size={14}/></a></div>
       <div className="spatial-map-controls">
