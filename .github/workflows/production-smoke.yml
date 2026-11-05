@@ -11,8 +11,8 @@ permissions:
 jobs:
   verify-production:
     name: Verify current release is served by Cloudflare
-    runs-on: ubuntu-latest
-    timeout-minutes: 7
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
       - name: Wait for Cloudflare Git deployment and verify exact version
@@ -129,9 +129,9 @@ jobs:
           fi
 
 
-          # v0.14.2: bounded real Zillow -> Google Places -> location evidence verification.
+          # v0.14.2/v0.14.3: bounded real Zillow -> Google Places -> location evidence verification.
           # At most one Zillow search and eight Google Nearby queries; sanitized counts only.
-          if [ "$version" = "0.14.2" ]; then
+          if [ "$version" = "0.14.2" ] || [ "$version" = "0.14.3" ]; then
             echo "Verifying exact 2-bed Zillow matches and real Google places near these rentals."
             code=$(curl -sS --max-time 40 -o /tmp/mova-142-zillow.json -w "%{http_code}" \
               "https://mova.glenncastellino54.workers.dev/api/rentals?lat=34.0522&lon=-118.2437&city=Los%20Angeles%2C%20CA&bedroomChoice=2&bedrooms=2&mode=ai" || true)
@@ -140,7 +140,11 @@ jobs:
             node - <<'NODE'
           const fs=require('fs'),d=JSON.parse(fs.readFileSync('/tmp/mova-142-zillow.json','utf8'));
           const all=[...(d.listings||[]),...(d.buildings||[])];
-          const wrong=all.filter(x=>x.bedrooms!=null&&x.bedrooms!==2);
+          const wrong=all.filter(x=>{
+            if(typeof x.price==='number')return x.bedrooms!==2;
+            const m=/^(\d{1,2})\s+bedrooms?$/i.exec(String(x.bedRange||'').trim());
+            return !m||Number(m[1])!==2;
+          });
           const mapped=all.filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
           console.log('LIVE Zillow size-filter evidence:',JSON.stringify({
             status:d.status,priced:d.listings?.length||0,leads:d.buildings?.length||0,
@@ -178,3 +182,10 @@ jobs:
           }
           NODE
           fi
+      - name: Check live Rentals UI behavior in Chromium with controlled provider fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          MOVA_BASE_URL=https://mova.glenncastellino54.workers.dev node scripts/rental-ui-smoke.mjs

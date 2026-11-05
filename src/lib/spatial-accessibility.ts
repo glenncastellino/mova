@@ -4,7 +4,7 @@ import type {RealtyBuilding} from './realtyapi';
 import type {RankedPreference,RentalCriterion,RentTier} from './rental-preferences';
 import type {MatchPoi} from './mova-match';
 import type {PlaceZone} from './google-spatial';
-import {bedroomIsMatch,type BedroomChoice} from './bedrooms';
+import {bedroomIsMatch,reportedBuildingBedrooms,type BedroomChoice} from './bedrooms';
 
 /** Spatial Match v1. Actual map coordinates + observed places, NOT trained ML. */
 export type SpatialPoi=MatchPoi&{name?:string;source?:'Google Places'};
@@ -190,7 +190,8 @@ export function rankSpatialRentals(rentals:Rental[],options:SpatialOptions):Spat
 }
 export function rankSpatialBuildings(buildings:RealtyBuilding[],options:SpatialOptions):SpatialBuilding[]{
   const prices:number[]=[];
-  return buildings.filter(b=>valid(b)).map(b=>{
+  return buildings.filter(b=>valid(b)&&(!options.bedroomChoice||
+    bedroomIsMatch(reportedBuildingBedrooms(b.bedRange),options.bedroomChoice))).map(b=>{
     const spatial=evaluate({...b,price:null},options,prices);
     return {...b,dist:haversine(b,options.office||options.city),spatial};
   }).sort((a,b)=>(b.spatial.overall??-1)-(a.spatial.overall??-1)||

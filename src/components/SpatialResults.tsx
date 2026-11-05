@@ -44,7 +44,7 @@ function ScoreBadge({score,variant='home'}:{score:SpatialBreakdown;variant?:'hom
  const scored=score.overall!==null;
  return <div className={'spatial-rental-grade'+(!scored?' spatial-grade-pending':'')}>
   <strong>{scored?score.overall:'—'}{scored&&<small>/100</small>}</strong>
-  <span>{scored?(variant==='area'?'Neighborhood fit':score.status==='price_only'?'Rent comparison':'Mova Match'):'Data pending'}</span>
+  <span>{scored?(variant==='area'?'Area access':score.status==='price_only'?'Rent comparison':'Mova Match'):'Not scored'}</span>
  </div>;
 }
 export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals:SpatialRental[];
@@ -57,12 +57,12 @@ export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals
    const topMetrics=score.metrics.filter(m=>m.score!==null&&m.key!=='commute').slice(0,2);
    return <article className={'spatial-rental-card'+(selectedId===r.id?' is-selected':'')} key={r.id}>
     <button type="button" className="spatial-rental-primary" onClick={()=>onSelect(r.id)}
-     aria-label={'View '+r.address+' on Google Maps'}>
+     aria-label={'Select '+r.address+' to view on the map'}>
      <div className="spatial-rental-top">
-      <span className="spatial-rank">{i===0&&score.overall!==null?'Top match':'Home '+(i+1)}</span>
+      <span className="spatial-rank">{i===0&&score.overall!==null?(score.status==='supported'?'Top scored':'Provisional leader'):'Home '+(i+1)}</span>
       <span className="spatial-rental-reliability">
-       {score.overall===null?'Waiting for Google places':
-        score.confidence<.8?'Partial evidence':'Google Places checked'}
+       {score.overall===null?'Not enough place data':
+        score.status==='price_only'?'Rent comparison only':score.confidence<.8?'Partial location data':'Places checked'}
       </span>
      </div>
      <div className="spatial-rental-main">
@@ -98,12 +98,16 @@ export function SpatialBuildingCards({buildings}:{buildings:SpatialBuilding[]}){
  if(!buildings.length)return null;
  return <details className="spatial-building-section">
   <summary><span>More rental leads <strong>{buildings.length}</strong></span>
-   <small>These Zillow properties don't have an individual asking price.</small>
+   <small>Rent or availability not confirmed; check each property.</small>
   </summary>
   <div className="spatial-building-list">
    {buildings.slice(0,30).map(b=>{const open=expanded===b.id;return <article className="spatial-building-card" key={b.id}>
     <div className="spatial-building-top">
-     <div><strong>{b.name}</strong><small>{b.address} · {b.bedRange}</small></div>
+     <div><strong>{b.name}</strong><small>{b.address} · {b.bedRange}</small>
+      <small>Neighborhood access only. Price and unit availability need verification.</small>
+      {safeListingLink(b.url)&&<a className="mova-building-zillow" href={safeListingLink(b.url)!}
+       target="_blank" rel="noopener noreferrer">View Zillow details <ExternalLink size={12}/></a>}
+     </div>
      <ScoreBadge score={b.spatial} variant="area"/>
     </div>
     <button type="button" onClick={()=>setExpanded(open?'':b.id)}>

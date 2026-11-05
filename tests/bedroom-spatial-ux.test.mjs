@@ -17,7 +17,7 @@ function load(path){
  });
  return m.exports;
 }
-const {BEDROOM_CHOICES,bedroomIsMatch,bedroomMode,minBedrooms,suggestedBedroomChoice,bedroomLabel}=load('src/lib/bedrooms.ts');
+const {BEDROOM_CHOICES,bedroomIsMatch,bedroomMode,minBedrooms,suggestedBedroomChoice,bedroomLabel,reportedBuildingBedrooms}=load('src/lib/bedrooms.ts');
 const {rankSpatialRentals,rankSpatialBuildings}=load('src/lib/spatial-accessibility.ts');
 const home=(id,bedrooms,lat=42.36,lon=-71.06)=>({id,address:'Test '+id,price:2100,bedrooms,lat,lon,bathrooms:1,sqft:900,source:'RealtyAPI'});
 const options=(overrides={})=>({
@@ -43,6 +43,15 @@ test('bedroom selector has studio, 1, 2, 3, and clearly labeled 4+ option',()=>{
  assert.equal(bedroomMode('3'),'exact');
  assert.equal(suggestedBedroomChoice(2),'2');
  assert.equal(bedroomLabel(0),'Studio');
+});
+test('building bedroom metadata must report one unambiguous exact count',()=>{
+ assert.equal(reportedBuildingBedrooms('2 bedrooms'),2);
+ assert.equal(reportedBuildingBedrooms('Studio'),null);
+ assert.equal(reportedBuildingBedrooms('1 bedroom'),1);
+ assert.equal(reportedBuildingBedrooms('1 - 3 bedrooms'),null);
+ assert.equal(reportedBuildingBedrooms('Bedrooms not displayed'),null);
+ assert.equal(bedroomIsMatch(reportedBuildingBedrooms('2 bedrooms'),'2'),true);
+ assert.equal(bedroomIsMatch(reportedBuildingBedrooms('3 bedrooms'),'2'),false);
 });
 test('exact user bedroom choices do not silently include larger units or unknown beds',()=>{
  assert.equal(bedroomIsMatch(0,'studio'),true);
@@ -93,6 +102,17 @@ test('real observed Google places near the home change ordering by selected cate
  assert.equal(grocery[0].id,'grocery');
  assert.equal(parks[0].id,'park');
 });
+test('unpriced leads cannot bypass the same bedroom selection as priced homes',()=>{
+ const base={id:'b',name:'Candidate',address:'Example',lat:42.36,lon:-71.06,
+  rentRange:'Price not shown',source:'RealtyAPI',status:'Building range only'};
+ const records=[{...base,id:'two',bedRange:'2 bedrooms'},
+  {...base,id:'three',bedRange:'3 bedrooms'},
+  {...base,id:'unknown',bedRange:'Bedrooms not displayed'},
+  {...base,id:'range',bedRange:'1 - 3 bedrooms'}];
+ assert.deepEqual(rankSpatialBuildings(records,options()).map(x=>x.id),['two']);
+ assert.deepEqual(rankSpatialBuildings(records,options({bedroomChoice:'3'})).map(x=>x.id),['three']);
+ assert.deepEqual(rankSpatialBuildings(records,options({bedroomChoice:'studio'})).map(x=>x.id),[]);
+});
 test('unpriced Zillow buildings do not claim a verified match from office-only data',()=>{
  const b={id:'b1',name:'Home',address:'Test',lat:42.36,lon:-71.06,rentRange:'Price not shown',
   bedRange:'2 bedrooms',source:'RealtyAPI',status:'Building range only'};
@@ -106,6 +126,8 @@ test('Zillow AI prompt handles studio and 4+ bedrooms without inventing a price 
  const route=readFileSync('src/app/api/rentals/route.ts','utf8');
  assert.match(route,/bedroomIsMatch/);
  assert.match(route,/excludedBedroomChoice/);
+ assert.match(route,/reportedBuildingBedrooms\(b.bedRange\)/);
+ assert.match(route,/matchesBuildings\.length/);
  assert.doesNotMatch(route,/haversine\(/);
 });
 test('rental page starts with bedrooms, keeps advanced diagnostics hidden and removes Location only badge',()=>{
@@ -120,4 +142,6 @@ test('rental page starts with bedrooms, keeps advanced diagnostics hidden and re
  assert.doesNotMatch(cards,/Location only/);
  assert.match(cards,/Mova Match/);
  assert.match(cards,/Why this home\?/);
+ assert.match(cards,/View Zillow details/);
+ assert.match(cards,/Price and unit availability need verification/);
 });
