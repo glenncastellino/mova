@@ -72,14 +72,16 @@ test('no automatic RealtyAPI per-building detail credits without explicit enviro
  assert.match(route,/bedroomIsMatch/);
   assert.doesNotMatch(route,/haversine/);
 });
-test('MOVA Rentals displays real building cards and blue building map pins',()=>{
+test('MOVA Rentals consistently renders spatial building leads and map pins',()=>{
  const planner=readFileSync('src/components/Planner.tsx','utf8');
  const google=readFileSync('src/components/GoogleMap.tsx','utf8');
- assert.match(planner,/rankBuildingDiscovery/);
- assert.match(planner,/apartment communities/);
- assert.match(planner,/Price not shown by provider/);
- assert.match(planner,/buildings=\{matchRequested\?\(matchMethod==='weighted'\?spatialBuildings:buildingDiscoveries\)/);
- assert.match(planner,/b\.rentRange/);
+ const cards=readFileSync('src/components/SpatialResults.tsx','utf8');
+ assert.match(planner,/rankSpatialBuildings\(marketBuildings/);
+ assert.match(planner,/<SpatialBuildingCards buildings=\{spatialBuildings\}/);
+ assert.match(planner,/buildings=\{matchRequested\?spatialBuildings\.slice\(0,35\):\[\]\}/);
+ assert.doesNotMatch(planner,/rankBuildingDiscovery/);
+ assert.match(cards,/Rent or availability not confirmed/);
+ assert.match(cards,/View Zillow details/);
  assert.match(google,/for\(const b of buildings\)/);
  assert.match(google,/NOT an exact unit quote/);
 });
