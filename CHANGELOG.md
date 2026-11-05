@@ -1,3 +1,9 @@
+## v0.14.7 — Map popup controls stay open when selecting a rental
+
+- Keep Google Maps apartment InfoWindows open when the map selection changes so the user can click Open listing and Shortlist directly from the map.
+- Add a browser regression test that opens a map marker, verifies its popup remains after React state updates, then shortlists the apartment directly from the popup.
+- v0.14.6 shortlist, Nearby apartment chooser and map recovery features remain unchanged.
+
 ## v0.14.6 — Interactive apartment map, shortlists and apartment-centered Nearby
 
 - Rental map now shows only saved workplace (where relevant) and top ranked Apartments.com rental options; hides grocery, café and other POI pins from Rentals.
