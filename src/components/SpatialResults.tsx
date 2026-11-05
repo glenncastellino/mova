@@ -58,7 +58,7 @@ export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals
       </div>
       <div className="spatial-rental-grade">
        <strong>{score.overall??'—'}<small>/100</small></strong>
-       <span>Spatial fit</span>
+       <span>{score.status==='price_only'?'Price fit only':'Spatial fit'}</span>
       </div>
      </div>
     </button>
