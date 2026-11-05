@@ -45,7 +45,7 @@ test('moving step has no fabricated vendor rates and sends user-entered amount t
  assert.match(ui,/method-wide reference/);
  assert.match(plan,/movingAllowance:movingQuote\?\?suggestedMovingAllowance\?\?undefined/);
  assert.match(plan,/mova-v03/);
- assert.match(plan,/rentalPreferences,rentTier/);
+ assert.match(plan,/rentalPreferences,matchPriorityInitialized:true/);
 });
 test('rental selection exposes real listed availability or explicitly missing date; bridge uses selected rental',()=>{
  const plan=readFileSync('src/components/Planner.tsx','utf8');
@@ -62,11 +62,10 @@ test('preferences do not masquerade as trained ML scores',()=>{
  assert.match(ui,/RENTAL_CRITERIA\.filter/);
  assert.match(readFileSync('src/components/SpatialResults.tsx','utf8'),/Google Places/);
  assert.match(ui,/const MAX=5/);
- assert.match(ui,/Your first choice has the highest priority/i);
+ assert.match(ui,/Pick the places that matter most/i);
  assert.match(ui,/rental-chip-rank/);
- assert.match(ui,/Reset/);
- assert.match(ui,/onRentTierChange\(p.key\)/);
- assert.match(ui,/Separate from lifestyle/);
+ assert.match(ui,/Clear/);
+ assert.doesNotMatch(ui,/onRentTierChange|Separate from lifestyle|RENT PREFERENCE/);
  assert.doesNotMatch(ui,/Importance of/);
  assert.match(plan,/<RentalPreferences/);
  assert.match(plan,/setRentalPreferences\(normalizePreferences/);
