@@ -129,9 +129,9 @@ jobs:
           fi
 
 
-          # v0.14.2/v0.14.3: bounded real Zillow -> Google Places -> location evidence verification.
+          # v0.14.2-0.14.4: bounded real Zillow -> Google Places -> location evidence verification.
           # At most one Zillow search and eight Google Nearby queries; sanitized counts only.
-          if [ "$version" = "0.14.2" ] || [ "$version" = "0.14.3" ]; then
+          if [ "$version" = "0.14.2" ] || [ "$version" = "0.14.3" ] || [ "$version" = "0.14.4" ]; then
             echo "Verifying exact 2-bed Zillow matches and real Google places near these rentals."
             code=$(curl -sS --max-time 40 -o /tmp/mova-142-zillow.json -w "%{http_code}" \
               "https://mova.glenncastellino54.workers.dev/api/rentals?lat=34.0522&lon=-118.2437&city=Los%20Angeles%2C%20CA&bedroomChoice=2&bedrooms=2&mode=ai" || true)
