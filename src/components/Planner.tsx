@@ -209,22 +209,35 @@ export default function Planner(){
    }
    if(lastMatchPlace.current!==poiKey){
     lastMatchPlace.current=poiKey;
-    try{
-     const d=await findGoogleMatchPlaces(geo,rentalPreferences.map(x=>x.key));
-     setMatchPois(d.pois);
-     setMatchCoverageKm(d.interiorRadiusKm);
-     setMatchPlacesAvailable((d.status==='live'||d.status==='partial')&&d.pois.length>0);
-     if(d.status==='unavailable'||d.status==='partial'){
-      if(d.status==='unavailable')lastMatchPlace.current='';
-      setMatchNotice(d.notice);
-     }else if(d.status==='not_needed'){
-      setMatchNotice('No amenity priorities selected; Google Places not needed.');
-     }else{
-      setMatchNotice(d.notice);
-     }
-    }catch(e){
-     setMatchPois([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';
-     setMatchNotice(e instanceof Error?e.message:'Google Places failed. Verify Places API (New) is enabled for the Google Maps browser key.');
+    const selectedKinds=rentalPreferences.map(x=>x.key).filter(k=>k!=='commute') as Exclude<RentalCriterion,'commute'>[];
+    if(!selectedKinds.length){
+     setSpatialPois([]);setSpatialKinds([]);setSpatialCoverageKm(0);
+     setSpatialCenter(plan.city);setMatchPois([]);
+     setMatchPlacesAvailable(false);setMatchNotice('Work proximity uses a straight-line distance. Select another priority for spatial place data.');
+    }else{
+     const q=new URLSearchParams({lat:String(plan.city.lat),lon:String(plan.city.lon),
+      radius:'16000',kinds:selectedKinds.join(',')});
+     const [osm,google]=await Promise.allSettled([
+      dataJson<{status:string;source:string;pois:SpatialPoi[];queriedKinds:RentalCriterion[];
+       radiusKm:number;notice?:string}>(`/api/spatial/places?${q}`),
+      findGoogleMatchPlaces(geo,rentalPreferences.map(x=>x.key))
+     ]);
+     const o=osm.status==='fulfilled'&&osm.value.status==='live'?osm.value:null;
+     const g=google.status==='fulfilled'?google.value:null;
+     const points=dedupeSpatialPois([...(o?.pois||[]),...(g?.pois||[])]);
+     const queried=[...new Set([...(o?.queriedKinds||[]),...(g?.successfulKinds||[])])];
+     const foundCoverage=Boolean(o||g&&(g.status==='live'||g.status==='partial'));
+     setSpatialPois(points);setSpatialKinds(queried);
+     setSpatialCenter(o?plan.city:geo);
+     setSpatialCoverageKm(o?o.radiusKm:(g?g.interiorRadiusKm:0));
+     setMatchPois(g?.pois||[]);setMatchCoverageKm(g?.interiorRadiusKm||0);
+     setMatchPlacesAvailable(foundCoverage&&points.length>0);
+     const notes=[o?('OpenStreetMap: '+o.pois.length+' mapped places'):('Open geographic source unavailable'),
+      g&&g.status==='live'?('Google Places: '+g.pois.length+' points'):
+      g&&g.status==='partial'?'Google Places: partial coverage':
+      'Google Places unavailable; open-data source used where available'];
+     setMatchNotice(notes.join(' · ')+'. Neighborhood scores outside the searched region remain unknown.');
+     if(!foundCoverage)lastMatchPlace.current='';
     }
    }
   }finally{
