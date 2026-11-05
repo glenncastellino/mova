@@ -44,7 +44,7 @@ function ScoreBadge({score,variant='home'}:{score:SpatialBreakdown;variant?:'hom
  const scored=score.overall!==null;
  return <div className={'spatial-rental-grade'+(!scored?' spatial-grade-pending':'')}>
   <strong>{scored?score.overall:'—'}{scored&&<small>/100</small>}</strong>
-  <span>{scored?(variant==='area'?'Neighborhood fit':'Mova Match'):'Data pending'}</span>
+  <span>{scored?(variant==='area'?'Neighborhood fit':score.status==='price_only'?'Rent comparison':'Mova Match'):'Data pending'}</span>
  </div>;
 }
 export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals:SpatialRental[];
