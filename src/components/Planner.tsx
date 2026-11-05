@@ -533,7 +533,7 @@ export default function Planner(){
        <GoogleMap key={cityKey+'-nearby'} apiKey={GOOGLE} center={nearbyCenter}
         buildings={[{id:nearbyApartment.id,name:nearbyApartment.name,address:nearbyApartment.address,
          lat:nearbyApartment.lat,lon:nearbyApartment.lon,bedRange:nearbyApartment.bedLabel,
-         rentRange:nearbyApartment.priceLabel,source:'RealtyAPI',status:'Shortlisted apartment',
+         rentRange:nearbyApartment.priceLabel,source:'RealtyAPI',status:'Building range only',
          url:nearbyApartment.url}]}
         rentals={[]} places={pois} selected={nearbyApartmentId} onSelect={()=>{}}/></div>}
       {poiBusy?<div className="loading-content"><LoaderCircle className="spin"/> Finding places around this apartment…</div>:
