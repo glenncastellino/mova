@@ -1,3 +1,11 @@
+## v0.14.8 — Premium map proportions, apartment pins and Nearby simplification
+
+- Scale the Rentals map to a balanced desktop map-and-results split; use a compact map with an explicit Expand/Compact control on narrow screens.
+- Replace generic Google pins with local SVG apartment price badges, distinct selected/shortlisted states and a workplace marker. Maintain accessible popup listing and shortlist actions.
+- Nearby apartment selection is now a row of buttons showing shortlisted apartments only, not ranked cards.
+- Nearby place cards show category, name, distance and Google Maps listing links; display stylized initials as honest brand placeholders rather than unverified official logos.
+- Preserve Apartments.com, Google Places and the existing spatial ranking algorithm. Add unit and Chromium browser coverage for map and Nearby interactions.
+
 ## v0.14.7 — Map popup controls stay open when selecting a rental
 
 - Keep Google Maps apartment InfoWindows open when the map selection changes so the user can click Open listing and Shortlist directly from the map.
