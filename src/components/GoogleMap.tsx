@@ -233,7 +233,11 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
   }
   return()=>{markers.current.forEach(m=>m.setMap(null));markers.current=[];
    infos.current.forEach(i=>i.close());infos.current=[]};
- },[ready,mapKey,rentals,buildings,places,spatialPois,selected,onSelect,rentalMode,shortlistedIds,onShortlist,office]);
+ // A marker click updates selectedId. Rebuilding markers for that state update would
+ // immediately close the just-opened InfoWindow, making listing/shortlist buttons unusable.
+ // Selection still pans the existing map in its own effect; marker colors refresh with data/shortlist.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[ready,mapKey,rentals,buildings,places,spatialPois,onSelect,rentalMode,shortlistedIds,onShortlist,office]);
  return <div className={'live-map-shell google-map-shell'+(rentalMode?' mova-rentals-map-shell':'')}>
   <div ref={node} className="live-map" role="region"
    aria-label={rentalMode?'Interactive map of recommended apartments and workplace':'Interactive Google Maps view of nearby places'}/>
