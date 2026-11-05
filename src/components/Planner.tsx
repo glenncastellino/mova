@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {ArrowRight,ArrowUpRight,Banknote,BriefcaseBusiness,CalendarClock,CalendarDays,CarFront,Check,ChevronDown,ChevronRight,Clock3,Coffee,Compass,ExternalLink,House,Hotel,Info,LoaderCircle,MapPin,Menu,Minus,Navigation,Plus,RefreshCw,Search,ShieldAlert,ShoppingBasket,Sparkles,Store,TrainFront,Truck,Users,Wallet,X} from 'lucide-react';
+import {ArrowRight,ArrowUpRight,Banknote,BriefcaseBusiness,Heart,CalendarClock,CalendarDays,CarFront,Check,ChevronDown,ChevronRight,Clock3,Coffee,Compass,ExternalLink,House,Hotel,Info,LoaderCircle,MapPin,Menu,Minus,Navigation,Plus,RefreshCw,Search,ShieldAlert,ShoppingBasket,Sparkles,Store,TrainFront,Truck,Users,Wallet,X} from 'lucide-react';
 import type {Coord,GeocodeResult,Place,Rental,TravelMode} from '@/lib/types';
 import {addDays,currency,haversine,shortDate} from '@/lib/planning';
 import {housingGuidance,leaseModel,relocationCosts,recommendArrival,compareEarlyKeys,bedroomsSuggested,type Household,groupSize} from '@/lib/relocation';
@@ -18,9 +18,10 @@ type RentalDiagnostics={providerCount:number;matched:number;unmapped:number;excl
 import {findGoogleSpatialInBrowser} from '@/lib/google-spatial-browser';
 import type {GoogleSpatialResult,PlaceZone} from '@/lib/google-spatial';
 import {rankSpatialRentals,rankSpatialBuildings,dedupeSpatialPois,type SpatialPoi} from '@/lib/spatial-accessibility';
-import {SpatialRentalCards,SpatialBuildingCards,SpatialMetricLegend} from './SpatialResults';
+import {SpatialRentalCards,SpatialBuildingCards} from './SpatialResults';
 import type {RentalCriterion} from '@/lib/rental-preferences';
 import type {RealtyBuilding} from '@/lib/realtyapi';
+import {SHORTLIST_KEY,fromBuilding,fromRental,normalizeShortlist,toggleShortlist,type ShortlistedApartment} from '@/lib/rental-shortlist';
 import DestinationHero from './DestinationHero';
 import ResultsNavigation,{type ResultsSection} from './ResultsNavigation';
 import AskMovaChat,{type Advice,type ChatEntry} from './AskMovaChat';
@@ -73,12 +74,14 @@ export default function Planner(){
  const [googleRequests,setGoogleRequests]=useState({requested:0,succeeded:0,failed:0,centers:0});
  const [spatialCoverageKm,setSpatialCoverageKm]=useState(0);
  const [spatialCenter,setSpatialCenter]=useState<Coord|null>(null);
- const [showSpatialLayers,setShowSpatialLayers]=useState(true);
  const [matchPlacesAvailable,setMatchPlacesAvailable]=useState(false);
  const [matchProvider,setMatchProvider]=useState('RealtyAPI');
  const [matchNotice,setMatchNotice]=useState('');
  const [rentalNotice,setRentalNotice]=useState('');
  const [marketBuildings,setMarketBuildings]=useState<RealtyBuilding[]>([]);
+ const [savedApartments,setSavedApartments]=useState<ShortlistedApartment[]>([]);
+ const [shortlistReady,setShortlistReady]=useState(false);
+ const [nearbyApartmentId,setNearbyApartmentId]=useState('');
  const [unmappedRentals,setUnmappedRentals]=useState<UnmappedRental[]>([]);
  const [rentalDiagnostics,setRentalDiagnostics]=useState<RentalDiagnostics|null>(null);
  const lastMatchPlace=useRef('');
@@ -101,6 +104,14 @@ export default function Planner(){
      setRentalPreferences(normalizePreferences(s.rentalPreferences));
     }}catch{}setReady(true)},[]);
  useEffect(()=>{if(ready)try{localStorage.setItem('mova-v03',JSON.stringify({plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,matchPriorityInitialized:true}));localStorage.removeItem('movewise-v03')}catch{}},[plan,manual,taxPrefs,movingService,movingQuote,movingLoad,movingPickupDate,rentalPreferences,ready]);
+ useEffect(()=>{try{const raw=localStorage.getItem(SHORTLIST_KEY);if(raw){const s=JSON.parse(raw) as unknown;
+  const obj=s&&typeof s==='object'&&!Array.isArray(s)?s as {items?:unknown;activeNearbyId?:unknown}:{items:s};
+  setSavedApartments(normalizeShortlist(obj.items));
+  if(typeof obj.activeNearbyId==='string')setNearbyApartmentId(obj.activeNearbyId.slice(0,180));
+ }}catch{}finally{setShortlistReady(true)}},[]);
+ useEffect(()=>{if(!shortlistReady)return;try{localStorage.setItem(SHORTLIST_KEY,
+  JSON.stringify({items:savedApartments,activeNearbyId:nearbyApartmentId}))}catch{}
+ },[shortlistReady,savedApartments,nearbyApartmentId]);
  const taxState=taxPrefs.state||(plan?(canCommute(plan)?plan.office?.regionCode:plan.city.regionCode)||plan.city.regionCode||'':'');
  const taxResult=useMemo(()=>{if(!plan)return null;try{return estimateTakehome2026({gross:plan.salary,state:taxState,filing:taxPrefs.filing,ficaExempt:taxPrefs.ficaExempt,monthlyDeductions:Number(taxPrefs.monthlyDeductions||0),stateAnnualOverride:taxPrefs.stateOverride.trim()?Number(taxPrefs.stateOverride):null})}catch{return null}},[plan?.salary,taxState,taxPrefs]);
  const estimatedNet=taxResult?.monthlyNet??taxResult?.netBeforeState;
@@ -126,17 +137,30 @@ export default function Planner(){
  const spatialBuildings=useMemo(()=>plan&&matchRequested&&spatialOptions?
    rankSpatialBuildings(marketBuildings,spatialOptions):[],[plan,matchRequested,marketBuildings,spatialOptions]);
  const displayRentals=matchRequested?spatialRentals:[];
- const mapSpatialPois=useMemo(()=>{
-  if(!showSpatialLayers||!plan)return [];
-  const mid=selected||spatialRentals[0]||spatialBuildings[0]||plan.city;
-  return [...new Set(spatialPois.map(p=>p.kind))].flatMap(kind=>
-   spatialPois.filter(p=>p.kind===kind)
-    .sort((a,b)=>haversine(a,mid)-haversine(b,mid)).slice(0,14)).slice(0,110);
- },[spatialPois,showSpatialLayers,plan,selected,spatialRentals,spatialBuildings]);
  const planCenter=plan?workLocation(plan):null;
  const planOffice=canCommute(plan)?plan?.office:undefined;
  const center=plan?.city||{lat:33.4484,lon:-112.074};
- const nearbyCenter=selected||planCenter;
+ const cityKey=plan?.city.label||'';
+ const shortlist=useMemo(()=>savedApartments.filter(a=>a.cityKey===cityKey),[savedApartments,cityKey]);
+ const shortlistIds=useMemo(()=>shortlist.map(a=>a.id),[shortlist]);
+ const nearbyApartment=shortlist.find(a=>a.id===nearbyApartmentId)||null;
+ const nearbyCenter=nearbyApartment?{lat:nearbyApartment.lat,lon:nearbyApartment.lon}:null;
+ const toggleApartment=useCallback((id:string)=>{
+  if(!cityKey)return;
+  const building=spatialBuildings.find(a=>a.id===id);
+  const rental=spatialRentals.find(a=>a.id===id);
+  if(!building&&!rental)return;
+  const item=building?fromBuilding(building,cityKey):fromRental(rental!,cityKey);
+  const existed=savedApartments.some(a=>a.id===id&&a.cityKey===cityKey);
+  setSavedApartments(items=>toggleShortlist(items,item));
+  if(existed&&nearbyApartmentId===id){setNearbyApartmentId('');setPois([])}
+ },[cityKey,spatialBuildings,spatialRentals,savedApartments,nearbyApartmentId]);
+ const exploreApartment=(id:string)=>{
+  if(!shortlist.some(a=>a.id===id))return;
+  setNearbyApartmentId(id);setPois([]);setLocalError('');
+  setActiveSection('local');
+  requestAnimationFrame(()=>document.getElementById('results-start')?.scrollIntoView({behavior:'smooth',block:'start'}));
+ };
  const poiCounts=useMemo(()=>({[poiKind]:pois.length,hotel:stayPlaces.length,storage:storagePlaces.length}),[poiKind,pois,stayPlaces,storagePlaces]);
  const showPlanning=Boolean(plan&&viewPlan&&!editing);
  const cityName=plan?.city.city||plan?.city.label.split(',')[0]||'your new city';
@@ -252,7 +276,7 @@ export default function Planner(){
   }finally{setMatchRequested(true);setMatchBusy(false)}
  };
  useEffect(()=>{if(!plan||!showPlanning)return;const place=workLocation(plan);const key=String(place.lat)+','+String(place.lon);if(activeSection==='landing'&&arrivalLoadedFor.current!==key){arrivalLoadedFor.current=key;void loadPlaces(place,'hotel',setStayPlaces,6500);void loadPlaces(place,'storage',setStoragePlaces,6500)}},[plan,showPlanning,activeSection,loadPlaces]);
- useEffect(()=>{if(!nearbyCenter||!showPlanning||activeSection!=='local')return;let ignore=false;setPoiBusy(true);setLocalError('');dataJson<{results:Place[];source?:string}>(`/api/places?lat=${nearbyCenter.lat}&lon=${nearbyCenter.lon}&kind=${poiKind}&radius=3500`).then(d=>{if(!ignore){setPois(d.results||[]);setPoiSource(d.source||'Location provider')}}).catch(e=>{if(!ignore){setPois([]);setPoiSource('');setLocalError(e instanceof Error?e.message:'Nearby locations unavailable')}}).finally(()=>{if(!ignore)setPoiBusy(false)});return()=>{ignore=true}},[nearbyCenter?.lat,nearbyCenter?.lon,poiKind,showPlanning,activeSection]);
+ useEffect(()=>{if(!nearbyCenter||!showPlanning||activeSection!=='local'){setPois([]);return}let ignore=false;setPoiBusy(true);setLocalError('');dataJson<{results:Place[];source?:string}>(`/api/places?lat=${nearbyCenter.lat}&lon=${nearbyCenter.lon}&kind=${poiKind}&radius=3500`).then(d=>{if(!ignore){setPois(d.results||[]);setPoiSource(d.source||'Location provider')}}).catch(e=>{if(!ignore){setPois([]);setPoiSource('');setLocalError(e instanceof Error?e.message:'Nearby locations unavailable')}}).finally(()=>{if(!ignore)setPoiBusy(false)});return()=>{ignore=true}},[nearbyCenter?.lat,nearbyCenter?.lon,poiKind,showPlanning,activeSection]);
  const geocode=async(label:string,selection:GeocodeResult|null,signal?:AbortSignal)=>selection?.label===label?selection:(await dataJson<{result:GeocodeResult}>(`/api/geocode?q=${encodeURIComponent(label)}`,{signal})).result;
  const detectOrigin=()=>{
   setOriginMessage('');
