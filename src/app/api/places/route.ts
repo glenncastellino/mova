@@ -5,7 +5,7 @@ import {getGooglePlaceTypes} from '@/lib/places-taxonomy';
 
 export const runtime='nodejs';
 /** Google Maps Places (New) is the only MOVA places provider.
- * No silent OpenStreetMap/Overpass fallback.
+ * Never falls back to any different third-party data provider.
  */
 export async function GET(req:NextRequest){
  const p=req.nextUrl.searchParams,kind=p.get('kind')||'grocery',
