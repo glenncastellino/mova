@@ -639,3 +639,72 @@
 .mova-unmapped-card{grid-template-columns:minmax(0,1fr) minmax(100px,125px)}
 @media(max-width:550px){.mova-unmapped-card{grid-template-columns:minmax(0,1fr)}
 .mova-unmapped-card .mova-building-price{grid-column:1}}
+
+
+/* MOVA Spatial Match v1 — evidence-first, responsive Zillow result experience */
+.spatial-map-controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 15px;margin-top:8px;border:1px solid #d4e4da;border-radius:14px;background:#f7fbf8}
+.spatial-map-controls small{font-size:.75rem;color:#506b62;line-height:1.4}
+.spatial-map-legend{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;width:100%;font-size:.71rem;color:#587168}
+.spatial-map-legend strong{color:#23483d;margin-right:5px}
+.spatial-map-legend span{display:inline-flex;align-items:center;gap:5px}
+.spatial-map-legend i{display:inline-block;flex-shrink:0;width:9px;height:9px;border-radius:50%}
+.spatial-map-legend small{display:block;width:100%;font-size:.67rem}
+.spatial-rental-grid{display:flex;flex-direction:column;gap:13px;padding:12px 0}
+.spatial-rental-card{overflow:hidden;border:1px solid #dce6df;border-radius:18px;background:#fff;box-shadow:0 5px 16px rgba(22,63,44,.045);transition:border-color .15s,box-shadow .15s}
+.spatial-rental-card.is-selected{border-color:#177b61;box-shadow:0 0 0 2px rgba(23,123,97,.12)}
+.spatial-rental-primary{display:block;text-align:left;width:100%;background:none;border:0;padding:14px;cursor:pointer;font:inherit;color:inherit}
+.spatial-rental-primary:focus-visible,.spatial-rental-bottom button:focus-visible{outline:2px solid #10674e;outline-offset:2px}
+.spatial-rental-top,.spatial-rental-bottom{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.spatial-rank{font-size:.69rem;letter-spacing:.045em;text-transform:uppercase;color:#226d58;font-weight:800}
+.spatial-reliability{display:inline-flex;align-items:center;gap:4px;padding:5px 8px;border-radius:25px;background:#fff4e5;color:#805519;font-size:.68rem;font-weight:750}
+.spatial-reliability.strong{background:#e4f4ed;color:#17674c}
+.spatial-rental-main{display:flex;align-items:stretch;gap:12px;padding-top:12px}
+.spatial-rental-photo{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;text-align:center;flex:0 0 80px;min-height:103px;background:linear-gradient(145deg,#deeee6,#e4f0f2);color:#38816a;border-radius:11px}
+.spatial-rental-photo span{font-size:.58rem;font-weight:650;line-height:1.4;max-width:70px}
+.spatial-rental-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;justify-content:center}
+.spatial-rental-copy h3{font-size:.88rem;line-height:1.38;font-weight:800;margin:0;overflow-wrap:anywhere;color:#163f32}
+.spatial-rental-copy p,.spatial-rental-copy small{font-size:.72rem;line-height:1.45;color:#5f746c;margin:0}
+.spatial-rental-copy>strong{color:#123f30;font-size:1.08rem}
+.spatial-rental-copy>strong small{font-size:.68rem;font-weight:450}
+.spatial-rental-grade{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;flex:0 0 66px;text-align:center;border-left:1px solid #e7eee9;padding-left:10px}
+.spatial-rental-grade>strong{font-size:1.55rem;letter-spacing:-.06em;color:#166e53;line-height:1}
+.spatial-rental-grade>strong small{font-size:.65rem;letter-spacing:0;color:#779188}
+.spatial-rental-grade>span{font-size:.65rem;color:#60786d}
+.spatial-rental-bottom{padding:9px 14px;border-top:1px solid #eef3ef}
+.spatial-rental-bottom button,.spatial-building-card>button{border:0;background:none;color:#17795d;font-size:.75rem;font-weight:750;display:inline-flex;align-items:center;gap:4px;padding:4px;cursor:pointer}
+.spatial-rental-bottom a{display:inline-flex;align-items:center;gap:5px;text-decoration:underline;text-underline-offset:2px;font-size:.73rem;color:#17795d}
+.spatial-breakdown{border-top:1px solid #dce8e0;padding:15px 14px 17px;background:#f9fcf9}
+.spatial-breakdown-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+.spatial-breakdown-head>div{display:flex;flex-direction:column;gap:4px}
+.spatial-breakdown-head strong{color:#204b3c;font-size:.81rem}
+.spatial-breakdown-head small{color:#708078;font-size:.69rem;line-height:1.4}
+.spatial-breakdown-head>span{flex-shrink:0;font-size:.65rem;font-weight:650;color:#3c765f}
+.spatial-metric{display:grid;grid-template-columns:minmax(90px,1fr) minmax(60px,100px) 55px;gap:7px 11px;align-items:center;padding:9px 0;border-bottom:1px solid #e9eee9}
+.spatial-metric-name{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.spatial-metric-name span:not(.spatial-color-dot){font-weight:680;font-size:.74rem}
+.spatial-metric-name small{font-size:.63rem;color:#839087}
+.spatial-color-dot{width:9px;height:9px;flex-shrink:0;border-radius:50%}
+.spatial-metric-track{height:7px;border-radius:7px;background:#e6ede8;overflow:hidden}
+.spatial-metric-track>div{height:100%;border-radius:7px}
+.spatial-metric>strong{font-size:.72rem;text-align:right;color:#315348}
+.spatial-metric-explain{font-size:.67rem;color:#697e72;grid-column:1/-1;line-height:1.45}
+.spatial-score-foot{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:.66rem;line-height:1.5;color:#687a70}
+.spatial-score-foot strong{color:#38574b}
+.spatial-missing{font-size:.74rem;color:#68776f}
+.spatial-building-section{padding-top:15px}
+.spatial-building-section h3{color:#214c3c;font-size:.91rem;margin-bottom:12px}
+.spatial-building-section h3 small{font-size:.67rem;display:block;color:#668174;font-weight:450;padding-top:3px}
+.spatial-building-card{border:1px solid #dce7df;border-radius:14px;padding:14px;background:#fff;margin-bottom:9px}
+.spatial-building-top{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.spatial-building-top>div:first-child{display:flex;flex-direction:column;gap:5px;min-width:0}
+.spatial-building-top span{font-size:.65rem;color:#42836a}
+.spatial-building-top strong{font-size:.81rem;color:#285640;overflow-wrap:anywhere}
+.spatial-building-top small{font-size:.71rem;color:#637c6c}
+.spatial-building-card>.spatial-breakdown{margin:12px -14px -14px;border-radius:0 0 14px 14px}
+@media(max-width:660px){.spatial-rental-primary{padding:11px}
+.spatial-rental-photo{flex-basis:58px;min-height:90px}.spatial-rental-photo span{display:none}
+.spatial-rental-grade{flex-basis:52px;padding-left:6px}.spatial-rental-grade>strong{font-size:1.3rem}
+.spatial-rental-main{gap:7px}.spatial-rental-copy h3{font-size:.79rem}
+.spatial-breakdown-head{flex-direction:column}.spatial-map-controls{padding:10px}
+.spatial-metric{grid-template-columns:minmax(95px,1fr) 65px 50px;gap:6px}
+}
