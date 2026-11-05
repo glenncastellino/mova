@@ -24,7 +24,7 @@ function PhotoGallery({photos,name,provider}:{photos?:string[];name:string;provi
  return <div className="mova-rental-gallery">
   {clean.length>0&&!error?
    <img src={clean[current]} alt={'Property photograph of '+name} loading="lazy"
-    onError={()=>setError(true)} />:
+    onError={()=>{if(current<clean.length-1)setIndex(current+1);else setError(true)}} />:
    <div className="mova-rental-no-photo"><ImageOff size={24}/><span>Photo not provided</span></div>}
   <span className="mova-photo-credit">{provider} listing</span>
   {clean.length>1&&!error&&<>
@@ -60,7 +60,7 @@ function Scorecard({score,hasPrice}:{score:SpatialBreakdown;hasPrice:boolean}){
    {hasPrice?<span>Affordability fit: <strong>{score.priceScore===null?'Not available':score.priceScore+'/100'}</strong></span>:
     <span>Unit price unavailable. Do not treat building starting rents as unit quotes.</span>}
    <span>Scores are transparent, uncalibrated decision aids—not predictions of satisfaction or quality.</span>
-   <span>Nearby distances are straight-line; Google results can be incomplete.</span>
+   <span>Nearby distances are straight-line; Google results can be incomplete. Measured driving routes: Powered by Google, ©2026 Google.</span>
   </div>
  </div>;
 }
@@ -134,7 +134,7 @@ export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals
 export function SpatialBuildingCards({buildings}:{buildings:SpatialBuilding[]}){
  const [expanded,setExpanded]=useState('');
  if(!buildings.length)return null;
- return <details className="spatial-building-section">
+ return <details className="spatial-building-section" open>
   <summary><span>More rental communities <strong>{buildings.length}</strong></span>
    <small>Rent or availability not confirmed. Explore properties.</small>
   </summary>
