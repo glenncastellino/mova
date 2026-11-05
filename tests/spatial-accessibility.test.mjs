@@ -17,7 +17,7 @@ function load(path){
 const {rankSpatialRentals,rankSpatialBuildings,decayAccessibility,dedupeSpatialPois,SPATIAL_CATEGORIES}=load('src/lib/spatial-accessibility.ts');
 const home=(id,lat,lon,price=1800)=>({id,address:id+' Street',lat,lon,price,bedrooms:2,
  bathrooms:1,sqft:900,source:'RealtyAPI',status:'Zillow rental listing'});
-const poi=(id,kind,lat,lon,source='OpenStreetMap')=>({id,kind,lat,lon,source});
+const poi=(id,kind,lat,lon,source='Google Places')=>({id,kind,lat,lon,source});
 const origin={lat:33.45,lon:-112.08};
 const options=(overrides={})=>({
  city:origin,office:origin,remote:false,rentTier:'mid_market',
@@ -82,10 +82,10 @@ test('bedrooms and invalid location are respected without losing eligible Zillow
  const invalid=home('invalid',90.2,-112.08);
  assert.deepEqual(rankSpatialRentals([tooSmall,invalid,home('fine',33.45,-112.08)],options()).map(x=>x.id),['fine']);
 });
-test('Google and OpenStreetMap duplicate venues are not counted twice',()=>{
- const deduped=dedupeSpatialPois([poi('osm','grocery',33.4501,-112.0801),
-  poi('google','grocery',33.45011,-112.08012,'Google Places'),
-  poi('other','food',33.4501,-112.0801)]);
+test('Google duplicate Place IDs are counted once across search neighborhoods',()=>{
+ const deduped=dedupeSpatialPois([poi('Google-01','grocery',33.4501,-112.0801),
+  poi('Google-01','grocery',33.45011,-112.08012),
+  poi('Other-01','food',33.4501,-112.0801)]);
  assert.equal(deduped.length,2);
  assert.equal(deduped.find(x=>x.kind==='grocery').source,'Google Places');
 });
