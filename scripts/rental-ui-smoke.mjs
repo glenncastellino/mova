@@ -120,10 +120,10 @@ try{
  await page.getByRole('button',{name:/Explore shortlist/}).click();
  assert.equal(await page.locator('.mova-nearby-choice').count(),2,'Saved apartments appear in Nearby');
  assert.equal(placeRequests.length,0,'Nearby Places does not query before choosing an apartment');
- await page.locator('.mova-explore-choice').first().click();
+ await page.locator('.mova-nearby-choice').filter({hasText:'The Marketside Apartments'}).locator('.mova-explore-choice').click();
  await page.locator('.local-place').first().waitFor({state:'visible',timeout:15000});
  assert.equal(placeRequests.at(-1).lat,buildings[0].lat,'Nearby query centered on selected Marketside apartment');
- await page.locator('.mova-explore-choice').nth(1).click();
+ await page.locator('.mova-nearby-choice').filter({hasText:'The Parkside Apartments'}).locator('.mova-explore-choice').click();
  await page.locator('.local-place').first().waitFor({state:'visible',timeout:15000});
  await page.waitForFunction(()=>document.querySelectorAll('.mova-nearby-choice.is-active').length===1);
  assert.equal(placeRequests.at(-1).lat,buildings[1].lat,'Switching apartments changes nearby search location');
