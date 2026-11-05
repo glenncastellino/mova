@@ -27,8 +27,8 @@ function position(location?:LatLng):{lat:number;lon:number}|null{
   const lon=typeof location.lng==='function'?location.lng():location.lng;
   return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat,lon}:null;
 }
-export function eligibleGoogleMatchKinds(keys:readonly RentalCriterion[]):MatchPoi['kind'][]{
-  return [...new Set(keys.filter((key):key is MatchPoi['kind']=>key!=='commute'&&
+export function eligibleGoogleMatchKinds(keys:readonly RentalCriterion[]):SpatialPoi['kind'][]{
+  return [...new Set(keys.filter((key):key is SpatialPoi['kind']=>key!=='commute'&&
     Boolean(getGooglePlaceTypes(key))))].slice(0,5);
 }
 export async function findGoogleMatchPlaces(center:Coord,keys:readonly RentalCriterion[]):Promise<MatchPlacesResponse>{
