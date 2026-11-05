@@ -192,12 +192,13 @@ export default function Planner(){
   const selectedKinds=rentalPreferences.map(p=>p.key).filter(k=>k!=='commute') as Exclude<RentalCriterion,'commute'>[];
   const poiKey=[rentalKey,selectedKinds.slice().sort().join(',')].join(':');
   try{
-   let points:Coord[]=[...rentals,...marketBuildings,...manual].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
+   const matchingManual=manual.filter(r=>bedroomIsMatch(r.bedrooms,bedroomChoice));
+   let points:Coord[]=[...rentals,...marketBuildings,...matchingManual].filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
    let hasCandidates=points.length>0;
    if(rentalsLoadedFor.current!==rentalKey||rentState==='error'||rentState==='missing'){
     rentalsLoadedFor.current=rentalKey;
     const loaded=await loadRentals(plan.city,plan.city.label,bedroomChoice,zillowMode);
-    hasCandidates=loaded.hasCandidates||manual.length>0;points=[...loaded.points,...manual];
+    hasCandidates=loaded.hasCandidates||matchingManual.length>0;points=[...loaded.points,...matchingManual];
     setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);
    }
    if(hasCandidates)setMatchRequested(true);
@@ -384,7 +385,7 @@ export default function Planner(){
        rentalsLoadedFor.current='';lastMatchPlace.current='';setSpatialPois([]);setGoogleZones([]);
       }}/>
       <RentalPreferences preferences={rentalPreferences} rentTier={rentTier} disabled={matchBusy}
-       onChange={v=>{setRentalPreferences(v);setMatchRequested(false);lastMatchPlace.current='';}}
+       onChange={v=>{setRentalPreferences(v);setMatchRequested(false);setSelectedId('');lastMatchPlace.current='';}}
        onRentTierChange={setRentTier}/>
       <div className="mova-match-panel card mova-search-clean">
        <div className="mova-match-title"><Sparkles size={20}/>
@@ -416,7 +417,7 @@ export default function Planner(){
         <summary>Search another way</summary>
         <label className="small-select">Search method
          <select value={zillowMode} disabled={matchBusy} onChange={e=>{
-          setZillowMode(e.target.value as ZillowSearchMode);setMatchRequested(false);
+          setZillowMode(e.target.value as ZillowSearchMode);setMatchRequested(false);setSelectedId('');
           rentalsLoadedFor.current='';lastMatchPlace.current='';
          }}>
           <option value="ai">Search by city</option>
