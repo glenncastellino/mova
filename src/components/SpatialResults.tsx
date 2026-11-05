@@ -32,6 +32,7 @@ function Scorecard({score,hasPrice}:{score:SpatialBreakdown;hasPrice:boolean}){
    {hasPrice?<span><strong>Price-fit: {score.priceScore??'Unknown'}/100</strong> · Based on chosen rent style and salary guidance</span>:
     <span>Price-fit: unknown · Zillow has not provided a numeric price</span>}
    <span>{score.sources.length?'Sources: '+score.sources.join(' · '):'No complete amenity evidence for this property'}</span>
+   <span>With lifestyle evidence: 80% selected priorities + 20% price fit. Missing categories are excluded, not treated as poor neighborhoods.</span>
    <span>Proximity is calculated from coordinates; driving, transit and walking times require routing.</span>
   </div>
  </div>
