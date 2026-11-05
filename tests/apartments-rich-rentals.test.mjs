@@ -94,7 +94,7 @@ test('Apartments.com community cards display source-backed ranges and explain ne
  assert.match(ui,/function PhotoGallery/);
  assert.match(ui,/Apartment preview/);
  assert.match(ui,/mova-community-card/);
- assert.match(ui,/View on Apartments.com/);
+ assert.match(ui,/View listing/);
  assert.match(ui,/Why this area\?/);
  assert.match(planner,/mova-recommended-space/);
  assert.doesNotMatch(planner,/setBedroomChoice|rentalSource|measureCommute|Search another way/);
