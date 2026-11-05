@@ -41,11 +41,11 @@ test('old saves migrate without rankable rent or unsupported guessed characteris
  assert.equal(prefs.validRentTier('premium'),true);
 });
 test('price style is a separate selection with NO rank, while lifestyle has five chips',()=>{
- assert.match(ui,/PRICE STYLE/);
- assert.match(ui,/Not ranked/);
- assert.match(ui,/Budget-friendly/);
- assert.match(ui,/Balanced price/);
- assert.match(ui,/Luxury/);
+ assert.match(ui,/RENT PREFERENCE/);
+ assert.match(ui,/Separate from lifestyle/);
+ assert.match(ui,/Best value/);
+ assert.match(ui,/Balanced/);
+ assert.match(ui,/Premium/);
  assert.match(ui,/onRentTierChange\(p.key\)/);
  assert.match(ui,/LIFESTYLE &amp; LOCATION/);
  assert.match(ui,/RENTAL_CRITERIA.map/);
@@ -62,7 +62,7 @@ test('price style influences transparent list ordering regardless of ranked prio
  assert.match(planner,/rentTier==='premium'/);
  assert.doesNotMatch(planner,/pricePriority&&rentTier/);
  assert.match(planner,/rentalRank\(a.price/);
- assert.match(ui,/No trained preference model is active/);
+ assert.match(ui,/your first choice has the highest priority/i);
 });
 test('all displayed location chips map to canonical Google Places kinds or Routes',()=>{
  const {GOOGLE_PLACE_TYPES}=load('src/lib/places-taxonomy.ts');
