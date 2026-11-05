@@ -4,6 +4,7 @@ import type {RealtyBuilding} from './realtyapi';
 import type {RankedPreference,RentalCriterion,RentTier} from './rental-preferences';
 import type {MatchPoi} from './mova-match';
 import type {PlaceZone} from './google-spatial';
+import {bedroomIsMatch,type BedroomChoice} from './bedrooms';
 
 /** Spatial Match v1. Actual map coordinates + observed places, NOT trained ML. */
 export type SpatialPoi=MatchPoi&{name?:string;source?:'Google Places'};
@@ -22,7 +23,7 @@ export type SpatialRental=Rental&{dist:number;matchScore:number|null;featureCove
 export type SpatialBuilding=RealtyBuilding&{dist:number;spatial:SpatialBreakdown};
 export type SpatialOptions={
   city:Coord;office?:Coord;remote:boolean;rentTier:RentTier;
-  preferences:RankedPreference[];minimumBedrooms:number;housingLow:number;housingHigh:number;
+  preferences:RankedPreference[];minimumBedrooms:number;bedroomChoice?:BedroomChoice;housingLow:number;housingHigh:number;
   pois:SpatialPoi[];queriedKinds:RentalCriterion[];poiCenter:Coord;
   coverageRadiusKm:number;googleCoverage?:PlaceZone[];
 };
@@ -152,7 +153,8 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
 export function rankSpatialRentals(rentals:Rental[],options:SpatialOptions):SpatialRental[]{
   if(!valid(options.city))return [];
   const eligible=rentals.filter(r=>valid(r)&&Number.isFinite(r.price)&&r.price>0&&
-    (r.bedrooms===null||r.bedrooms>=options.minimumBedrooms));
+    (options.bedroomChoice?bedroomIsMatch(r.bedrooms,options.bedroomChoice):
+      (r.bedrooms===null||r.bedrooms>=options.minimumBedrooms)));
   const prices=eligible.map(r=>r.price);
   return eligible.map(r=>{
     const spatial=evaluate(r,options,prices);
