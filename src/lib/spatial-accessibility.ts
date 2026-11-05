@@ -33,7 +33,7 @@ export function dedupeSpatialPois(points:SpatialPoi[]):SpatialPoi[]{
  const seen=new Map<string,SpatialPoi>();
  for(const p of points){
   if(!valid(p)||!p.kind)continue;
-  const key=p.kind+':'+Math.round(p.lat*2000)+':'+Math.round(p.lon*2000);
+  const key=p.kind+':'+p.id;
   const old=seen.get(key);
   if(!old||p.source==='Google Places'&&old.source!=='Google Places')seen.set(key,p);
  }
