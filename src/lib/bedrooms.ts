@@ -29,3 +29,13 @@ export function bedroomMode(choice:BedroomChoice):'exact'|'minimum'{
 export function bedroomLabel(beds:number|null|undefined):string{
  return beds==null?'Bedrooms unreported':beds===0?'Studio':beds===1?'1 bed':beds+' beds';
 }
+
+/** A building is a bedroom match only when the provider reports one exact count.
+ * Do not turn ranges or missing bedroom details into confirmed matches. */
+export function reportedBuildingBedrooms(value:unknown):number|null{
+ if(typeof value!=='string')return null;
+ const match=/^(\d{1,2})\s+bedrooms?$/i.exec(value.trim());
+ if(!match)return null;
+ const count=Number(match[1]);
+ return count<=20?count:null;
+}
