@@ -812,3 +812,67 @@
  .mova-housing-clean .spatial-rental-grade{flex-basis:62px}
  .mova-search-summary{gap:4px 7px}
 }
+
+
+/* MOVA-76: source-backed photo cards, aligned with Zillow-style visual hierarchy. */
+.mova-rental-source-switch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 16px}
+.mova-rental-source-switch>span{font-weight:800;font-size:.79rem;color:#3a5f51;margin-right:4px}
+.mova-rental-source-switch>button{border:1px solid #dbe7e0;background:#fff;border-radius:12px;padding:9px 14px;font-weight:850;font-size:.81rem;color:#496358;line-height:1.2;text-align:left}
+.mova-rental-source-switch>button small{display:block;font-size:.62rem;font-weight:500;color:#789083;margin-top:4px}
+.mova-rental-source-switch>button.active{border-color:#188564;background:#eaf7ef;box-shadow:inset 0 0 0 1px #188564;color:#146e52}
+.mova-housing-clean .housing-layout{grid-template-columns:1.05fr 1fr;min-height:620px}
+.mova-housing-clean .housing-layout .map-container,.mova-housing-clean .housing-layout .google-map-shell{min-height:620px}
+.mova-housing-clean .rental-drawer{max-height:660px;background:#fbfdfb}
+.mova-housing-clean .spatial-rental-grid{gap:17px;padding:12px}
+.mova-housing-clean .spatial-rental-card{border:1px solid #e3eae5;border-radius:18px;background:#fff;box-shadow:0 6px 24px rgba(23,54,42,.08)}
+.mova-housing-clean .spatial-rental-primary{padding:14px 17px}
+.mova-rental-gallery{position:relative;aspect-ratio:16/8.6;background:#e8f0e9;overflow:hidden;isolation:isolate}
+.mova-rental-gallery>img{display:block;width:100%;height:100%;object-fit:cover}
+.mova-rental-no-photo{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;width:100%;height:100%;background:linear-gradient(130deg,#e5f0e9,#f2f5f1);color:#7a9b8c;font-size:.74rem;font-weight:650}
+.mova-photo-credit{position:absolute;top:10px;left:10px;background:#fffffff2;border-radius:20px;padding:5px 10px;font-size:.68rem;color:#2c6351;font-weight:800}
+.mova-photo-count{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#112f2dd9;color:white;border-radius:20px;padding:4px 10px;font-size:.69rem}
+.mova-photo-arrow{position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:33px;height:33px;border:0;border-radius:50%;background:#ffffffd9;color:#1e5342;box-shadow:0 2px 7px #0002;z-index:2}
+.mova-photo-arrow.prev{left:9px}.mova-photo-arrow.next{right:9px}
+.mova-housing-clean .spatial-rental-copy h3{font-size:1rem;color:#203c32}
+.mova-housing-clean .spatial-rental-main{gap:12px;padding-top:11px}
+.mova-housing-clean .spatial-rental-copy>strong{font-size:1.45rem;letter-spacing:-.045em;color:#162f27;margin-top:3px}
+.mova-card-address{display:flex;align-items:start;gap:5px;overflow-wrap:anywhere}
+.mova-card-address svg{flex:none;margin-top:2px}
+.mova-rent-disclosure{color:#66776c;font-size:.68rem!important}
+.mova-unit-pills{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 2px}
+.mova-unit-pills span{background:#f0f3f1;color:#335647;border-radius:9px;padding:6px 8px;font-size:.72rem;font-weight:750}
+.mova-card-amenities{font-size:.73rem;color:#507261}
+.mova-housing-clean .spatial-rental-tags{padding:12px 0 3px}
+.mova-housing-clean .spatial-rental-bottom{padding:12px 17px}
+.mova-housing-clean .spatial-rental-reliability{font-size:.67rem;color:#7d856f}
+.mova-housing-clean .spatial-rental-grade{flex-basis:75px;flex-shrink:0}
+.mova-housing-clean .spatial-building-list{padding:12px 0 0}
+.mova-housing-clean .spatial-building-card{overflow:hidden;padding:0;border-radius:16px;background:#fff;margin-bottom:13px}
+.mova-building-content{padding:14px}
+.mova-building-price-label{font-size:.98rem!important;color:#163f2c!important}
+.mova-building-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #eef2ed;margin-top:12px;padding-top:10px}
+.mova-building-actions>button{border:0;background:transparent;color:#187357;font-size:.73rem;font-weight:800;display:flex;align-items:center;gap:3px}
+.mova-housing-clean .spatial-building-card .spatial-breakdown{margin:12px -14px -14px}
+.mova-housing-clean .spatial-rental-photo{display:none}
+@media(max-width:950px){
+ .mova-housing-clean .housing-layout{grid-template-columns:minmax(0,1fr)}
+ .mova-housing-clean .housing-layout .map-container,.mova-housing-clean .housing-layout .google-map-shell{min-height:380px}
+ .mova-housing-clean .rental-drawer{max-height:none;border-left:0;border-top:1px solid #e9eee9}
+ .mova-housing-clean .spatial-rental-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .mova-rental-source-switch{gap:6px}
+ .mova-rental-source-switch>span{width:100%}
+ .mova-rental-source-switch>button{flex:1;min-width:0;padding:10px}
+ .mova-housing-clean .housing-layout .map-container,.mova-housing-clean .housing-layout .google-map-shell{min-height:290px}
+ .mova-housing-clean .spatial-rental-grid{grid-template-columns:minmax(0,1fr);padding:10px}
+ .mova-housing-clean .spatial-rental-copy>strong{font-size:1.32rem}
+ .mova-housing-clean .spatial-rental-primary{padding:12px}
+}
+
+.mova-commute-measure{display:flex;align-items:flex-start;gap:11px;border:1px solid #dae8e0;background:#f4faf6;padding:13px;border-radius:13px;margin:10px 0}
+.mova-commute-measure input{margin:3px 0 0;accent-color:#197554;flex:none}
+.mova-commute-measure span{display:flex;flex-direction:column;gap:4px}
+.mova-commute-measure strong{font-size:.79rem;color:#204d3e}
+.mova-commute-measure small{font-size:.69rem;color:#627c6d;line-height:1.5}
+.mova-commute-evidence{font-size:.72rem;line-height:1.5;color:#2c7559;background:#eff8f1;border-radius:8px;padding:9px 12px;margin-top:9px}

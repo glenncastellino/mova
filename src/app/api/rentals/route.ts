@@ -1,4 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
+import {fetchApartmentsRealtyListings} from "@/lib/apartments-realtyapi";
 import {fail,safeNumber,isCoordinate} from "@/lib/net";
 import {fetchZillowRealtyListings,makeZillowAiPrompt,type ZillowSearchMode} from "@/lib/zillow-realtyapi";
 import {bedroomIsMatch,reportedBuildingBedrooms,validBedroomChoice,bedroomMode,minBedrooms,type BedroomChoice} from "@/lib/bedrooms";
@@ -22,6 +23,22 @@ export async function GET(req:NextRequest){
  const city=(p.get("city")||"").trim().slice(0,120);
  if(!city)return fail("Destination city is required.");
  const choice=validBedroomChoice(p.get('bedroomChoice'))?p.get('bedroomChoice') as BedroomChoice:null;
+ const provider=p.get('provider')==='apartments'?'apartments':'zillow';
+ if(provider==='apartments'){
+  const chosen=choice||'1';
+  try{
+   const data=await fetchApartmentsRealtyListings(city,chosen);
+   return NextResponse.json({status:'live',source:'RealtyAPI',provider:'Apartments.com',
+    searchMode:'location',bedroomChoice:chosen,listings:data.listings,buildings:data.buildings,
+    unmapped:data.unmapped,diagnostics:data.diagnostics,
+    updatedAt:new Date().toISOString(),notice:'Apartments.com search via RealtyAPI. Priced, individually identified units are ranked; community rent ranges are leads, not verified quotes.'},
+    {headers:{'Cache-Control':'no-store'}});
+  }catch{
+   return fail('Apartments.com RealtyAPI search failed. Try Zillow, or check the provider quota.',502,
+    {code:'APARTMENTS_UPSTREAM',source:'RealtyAPI',provider:'Apartments.com'});
+  }
+ }
+
  const bedrooms=choice?minBedrooms(choice):Math.round(safeNumber(p.get("bedrooms"),0,9,1));
  const exact=choice?bedroomMode(choice)==='exact':p.get('bedroomMatch')==='exact';
  // Explicitly selected search method; never make a surprise paid second search.

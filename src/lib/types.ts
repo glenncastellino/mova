@@ -4,6 +4,10 @@ export type Rental = Coord & {
   id: string; address:string; price:number; bedrooms:number|null; bathrooms:number|null;
   sqft:number|null; source:"RentCast"|"RealtyAPI"|"Your listing"; status:string; lastSeen?:string;
   agent?:string; contact?:string; url?:string; availableDate?:string;
+  /** Source-backed facts only; never fabricate missing photos, amenities or fee totals. */
+  propertyName?:string; unitLabel?:string; photos?:string[]; amenities?:string[];
+  providerName?:'Zillow'|'Apartments.com'; rentDisclosure?:'asking'|'total';
+  monthlyFees?:number|null; oneTimeFees?:number|null;
 };
 export type Place = Coord & {id:string;name:string;kind:string;address?:string;website?:string};
 export type TravelMode = "DRIVE"|"TRANSIT"|"WALK"|"BICYCLE";

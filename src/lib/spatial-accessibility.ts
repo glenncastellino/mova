@@ -10,7 +10,7 @@ import {bedroomIsMatch,reportedBuildingBedrooms,type BedroomChoice} from './bedr
 export type SpatialPoi=MatchPoi&{name?:string;source?:'Google Places'};
 export type SpatialMetric={
   key:RentalCriterion;label:string;importance:number;
-  score:number|null;nearestKm:number|null;count:number|null;
+  score:number|null;nearestKm:number|null;count:number|null;minutes?:number|null;
   source:string;reason:string;
 };
 export type SpatialBreakdown={
@@ -26,6 +26,7 @@ export type SpatialOptions={
   preferences:RankedPreference[];minimumBedrooms:number;bedroomChoice?:BedroomChoice;housingLow:number;housingHigh:number;
   pois:SpatialPoi[];queriedKinds:RentalCriterion[];poiCenter:Coord;
   coverageRadiusKm:number;googleCoverage?:PlaceZone[];
+  commuteTimes?:Record<string,{minutes:number;distanceKm:number|null}>;
 };
 /** Deduplicate repeated Google Place IDs returned from overlapping rental neighborhoods. */
 export function dedupeSpatialPois(points:SpatialPoi[]):SpatialPoi[]{
@@ -59,16 +60,28 @@ const names:Record<RentalCriterion,string>={commute:'Work commute',
   nightlife:'Nightlife',parks:'Parks & outdoors',schools:'Schools & childcare',
   fitness:'Gyms & fitness',community:'Community',pet_services:'Pet services'};
 type Candidate=Coord&{id:string;price?:number|null;bedrooms?:number|null};
-function getPriceScore(price:number|null,options:SpatialOptions,allPrices:number[]):number|null{
-  if(price===null||!Number.isFinite(price)||price<=0)return null;
-  const affordableHigh=Math.max(500,options.housingHigh);
-  if(options.rentTier==='budget')return clamp(100*(1-price/Math.max(affordableHigh*1.5,800)));
-  if(options.rentTier==='premium'||options.rentTier==='above_average'){
-    const sorted=[...allPrices].sort((a,b)=>a-b);
-    return sorted.length?100*(sorted.filter(x=>x<price).length+0.5*sorted.filter(x=>x===price).length)/sorted.length:50;
-  }
-  const midpoint=(options.housingLow+options.housingHigh)/2;
-  return clamp(100-75*Math.abs(price-midpoint)/Math.max(600,midpoint));
+/**
+ * Affordability is about the user's salary-based housing band, not a market
+ * percentile. Premium NEVER rewards a home just for charging higher rent.
+ * Prices above the upper band remain visible but get an explicit fit penalty.
+ */
+function getPriceScore(price:number|null,options:SpatialOptions,_allPrices:number[]):number|null{
+ if(price===null||!Number.isFinite(price)||price<=0)return null;
+ const high=Math.max(500,options.housingHigh);
+ const low=Math.min(high,Math.max(0,options.housingLow));
+ if(price>high){
+  const excess=(price-high)/high;
+  return Math.round(clamp(60-180*excess));
+ }
+ if(price<=low){
+  if(options.rentTier==='budget')return 100;
+  if(options.rentTier==='premium'||options.rentTier==='above_average')return 88;
+  return 94;
+ }
+ const portion=(price-low)/Math.max(high-low,1);
+ if(options.rentTier==='budget')return Math.round(100-38*portion);
+ if(options.rentTier==='premium'||options.rentTier==='above_average')return Math.round(88-10*portion);
+ return Math.round(94-19*Math.abs(portion-.45));
 }
 /** A neighborhood with 3 choices nearby beats a single nearby option, but gains saturate. */
 export function decayAccessibility(distancesKm:number[],tauKm:number,_legacyRadiusKm:number):number{
@@ -96,13 +109,21 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
   const hasGoogleZones=Array.isArray(options.googleCoverage);
   let limitedKnown=0;
   for(const pref of prefs){
-    let score:number|null=null,nearestKm:number|null=null,count:number|null=null;
+    let score:number|null=null,nearestKm:number|null=null,count:number|null=null,minutes:number|null=null;
     let source='Unavailable',reason='Google Places has no verified coverage for this rental yet';
     if(pref.key==='commute'){
-      if(workDistance!==null){
+      const measured=options.commuteTimes?.[candidate.id];
+      if(measured&&Number.isFinite(measured.minutes)&&measured.minutes>=0){
+        minutes=measured.minutes;
+        nearestKm=typeof measured.distanceKm==='number'?measured.distanceKm:null;
+        score=Math.round(100*Math.exp(-minutes/27));
+        source='Google Routes';
+        reason='Measured driving-time estimate; the route can change with traffic and departure time';
+        sourceSet.add(source);
+      }else if(workDistance!==null){
         nearestKm=round(workDistance);score=Math.round(100*Math.exp(-workDistance/14));
         source='Straight-line proxy';
-        reason='Workplace distance; use Google Routes on the selected rental for measured travel time';
+        reason='Workplace distance; not measured travel time';
       }else reason='No workplace is set';
     }else{
       const zones=hasGoogleZones?options.googleCoverage!.filter(z=>
@@ -142,11 +163,11 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
     }
     if(score!==null){known++;scoreSum+=score*pref.importance;weightSum+=pref.importance}
     metrics.push({key:pref.key,label:names[pref.key],importance:pref.importance,
-      score,nearestKm,count,source,reason});
+      score,nearestKm,count,minutes,source,reason});
   }
   const price=typeof candidate.price==='number'?candidate.price:null;
   const priceScore=getPriceScore(price,options,prices);
-  if(priceScore!==null)sourceSet.add('Zillow via RealtyAPI');
+  if(priceScore!==null)sourceSet.add('RealtyAPI rental listing');
   // Do not present commute-only as a lifestyle match when selected amenity
   // categories still have zero confirmed Google evidence.
   const requestedPlaces=prefs.some(p=>p.key!=='commute');
@@ -191,7 +212,7 @@ export function rankSpatialRentals(rentals:Rental[],options:SpatialOptions):Spat
 export function rankSpatialBuildings(buildings:RealtyBuilding[],options:SpatialOptions):SpatialBuilding[]{
   const prices:number[]=[];
   return buildings.filter(b=>valid(b)&&(!options.bedroomChoice||
-    bedroomIsMatch(reportedBuildingBedrooms(b.bedRange),options.bedroomChoice))).map(b=>{
+    (b.matchesSearch===true||bedroomIsMatch(reportedBuildingBedrooms(b.bedRange),options.bedroomChoice)))).map(b=>{
     const spatial=evaluate({...b,price:null},options,prices);
     return {...b,dist:haversine(b,options.office||options.city),spatial};
   }).sort((a,b)=>(b.spatial.overall??-1)-(a.spatial.overall??-1)||

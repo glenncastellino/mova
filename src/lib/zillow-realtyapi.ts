@@ -59,6 +59,20 @@ const priceInfo=(r:Obj):{amount:number|null;display:string}=>{
   const amount=number(value)??number(display);
   return {amount:amount!==null&&amount>=200&&amount<100000?amount:null,display};
 };
+/** Photos appear under different property envelopes in RealtyAPI search results. */
+const validPhoto=(v:unknown):string|undefined=>{
+ const s=string(v);try{const u=new URL(s);return u.protocol==='https:'?u.toString():undefined}catch{return undefined}
+};
+const photos=(r:Obj):string[]=>{
+ const raw=[r.imgSrc,r.image,r.imageUrl,r.mainPhoto,r.primaryPhoto,r.photos,r.carouselPhotos,r.imageUrls,r.gallery];
+ const out:unknown[]=raw.flatMap(v=>Array.isArray(v)?v:v?[v]:[]);
+ return [...new Set(out.map(v=>{
+  const o=object(v);return validPhoto(first(o.url,o.src,o.imageUrl,o.href,o.photoUrl,v));
+ }).filter((x):x is string=>Boolean(x)))].slice(0,10);
+};
+const propertyName=(r:Obj)=>string(first(r.buildingName,r.propertyName,r.communityName,r.name,r.title));
+const amenityNames=(r:Obj):string[]=>array(first(r.amenityNames,r.amenities,r.features)).map(v=>
+ typeof v==='string'?v:string(first(object(v).name,object(v).label))).filter(Boolean).slice(0,12);
 const sourceUrl=(r:Obj):string|undefined=>{
   const v=string(first(r.detailUrl,r.hdpUrl,r.url,r.propertyUrl,r.listingUrl));
   if(!v)return undefined;
@@ -119,11 +133,16 @@ export function normalizeZillowSearch(payload:unknown,minimumBedrooms:number):Zi
     if(money!==null){
       listings.push({id,address:name,...position,price:money,
         bedrooms:bed,bathrooms:baths,sqft,source:'RealtyAPI',
-        status:'Zillow rental listing',url:link});
+        status:'Zillow rental listing',url:link,providerName:'Zillow',rentDisclosure:'asking',
+        propertyName:propertyName(r)||propertyName(outer)||name,
+        photos:[...new Set([...photos(r),...photos(outer)])],
+        amenities:[...new Set([...amenityNames(r),...amenityNames(outer)])]});
     }else{
       buildings.push({id,name,address:name,...position,rentRange:'Price not displayed',
         bedRange:bed===null?'Bedrooms not displayed':bed+' bedrooms',url:link,
-        source:'RealtyAPI',status:'Building range only'});
+        source:'RealtyAPI',status:'Building range only',providerName:'Zillow',
+        photos:[...new Set([...photos(r),...photos(outer)])],
+        amenities:[...new Set([...amenityNames(r),...amenityNames(outer)])]});
     }
     diagnostics.matched++;
   }
