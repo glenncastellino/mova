@@ -56,7 +56,7 @@ export default function MovingPlanner({
  return <section className="section moving-step" id="moving">
   <div className="section-title moving-hero-title"><div>
    <div className="eyebrow">02 / PLAN YOUR MOVE <span className="moving-hero-badge"><Sparkles size={12}/> MOVA GUIDE</span></div>
-   <h2>Take the right stuff. <em>The right way.</em></h2>
+   <h2>Choose how to move <em>your belongings.</em></h2>
    <p>Tell us what is coming with you. We will narrow the options, surface real providers and show honest cost guides.</p>
   </div></div>
 
@@ -165,7 +165,7 @@ export default function MovingPlanner({
    </div>
 
    <div className="moving-providers-head"><div>
-    <h3>Explore trusted starting points</h3>
+    <h3>Explore moving companies</h3>
     <p>Official company websites. Services may vary by city and availability.</p>
    </div><span className="moving-provider-count">{movingProviders[service].length} OPTIONS</span></div>
    <div className="moving-provider-grid">
