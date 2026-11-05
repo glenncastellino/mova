@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight,ArrowUpRight,Banknote,BriefcaseBusiness,CalendarClock,CalendarDays,CarFront,Check,ChevronDown,ChevronRight,Clock3,Coffee,Compass,ExternalLink,House,Hotel,Info,LoaderCircle,MapPin,Menu,Minus,Navigation,Plus,RefreshCw,Search,ShieldAlert,ShoppingBasket,Sparkles,Store,TrainFront,Truck,Users,Wallet,X} from 'lucide-react';
-import type {Coord,GeocodeResult,Place,Rental,RouteResult,TravelMode} from '@/lib/types';
+import type {Coord,GeocodeResult,Place,Rental,TravelMode} from '@/lib/types';
 import {addDays,currency,haversine,shortDate} from '@/lib/planning';
 import {housingGuidance,leaseModel,relocationCosts,recommendArrival,compareEarlyKeys,bedroomsSuggested,type Household,groupSize} from '@/lib/relocation';
 import {canCommute,effectiveWorkMode,workLocation,type WorkMode} from '@/lib/work';
@@ -53,8 +53,6 @@ export default function Planner(){
  const [rentals,setRentals]=useState<Rental[]>([]),[manual,setManual]=useState<Rental[]>([]),[selectedId,setSelectedId]=useState('');
  const [rentState,setRentState]=useState<'idle'|'loading'|'live'|'missing'|'error'>('idle'),[rentError,setRentError]=useState('');
  const [poiKind,setPoiKind]=useState('grocery'),[pois,setPois]=useState<Place[]>([]),[stayPlaces,setStayPlaces]=useState<Place[]>([]),[storagePlaces,setStoragePlaces]=useState<Place[]>([]),[apartmentPlaces,setApartmentPlaces]=useState<Place[]>([]),[poiBusy,setPoiBusy]=useState(false),[localError,setLocalError]=useState(''),[poiSource,setPoiSource]=useState('');
- const [mode,setMode]=useState<TravelMode>('DRIVE');
- const [route,setRoute]=useState<RouteResult|null>(null),[routeBusy,setRouteBusy]=useState(false);
  const [leaseScenario,setLeaseScenario]=useState<'first-of-month'|'immediate'>('first-of-month'),[leaseOverride,setLeaseOverride]=useState(''),[arrivalOverride,setArrivalOverride]=useState('');
  const [nightRate,setNightRate]=useState(135),[storage,setStorage]=useState(false),[storageRate,setStorageRate]=useState(125);
  const [manualOpen,setManualOpen]=useState(false),[manualDraft,setManualDraft]=useState({address:'',price:'',beds:'1',available:'',url:''}),[manualCoord,setManualCoord]=useState<GeocodeResult|null>(null),[manualError,setManualError]=useState('');
@@ -255,7 +253,6 @@ export default function Planner(){
  };
  useEffect(()=>{if(!plan||!showPlanning)return;const place=workLocation(plan);const key=String(place.lat)+','+String(place.lon);if(activeSection==='landing'&&arrivalLoadedFor.current!==key){arrivalLoadedFor.current=key;void loadPlaces(place,'hotel',setStayPlaces,6500);void loadPlaces(place,'storage',setStoragePlaces,6500)}},[plan,showPlanning,activeSection,loadPlaces]);
  useEffect(()=>{if(!nearbyCenter||!showPlanning||activeSection!=='local')return;let ignore=false;setPoiBusy(true);setLocalError('');dataJson<{results:Place[];source?:string}>(`/api/places?lat=${nearbyCenter.lat}&lon=${nearbyCenter.lon}&kind=${poiKind}&radius=3500`).then(d=>{if(!ignore){setPois(d.results||[]);setPoiSource(d.source||'Location provider')}}).catch(e=>{if(!ignore){setPois([]);setPoiSource('');setLocalError(e instanceof Error?e.message:'Nearby locations unavailable')}}).finally(()=>{if(!ignore)setPoiBusy(false)});return()=>{ignore=true}},[nearbyCenter?.lat,nearbyCenter?.lon,poiKind,showPlanning,activeSection]);
- useEffect(()=>{setRoute(null)},[selectedId,mode,plan]);
  const geocode=async(label:string,selection:GeocodeResult|null,signal?:AbortSignal)=>selection?.label===label?selection:(await dataJson<{result:GeocodeResult}>(`/api/geocode?q=${encodeURIComponent(label)}`,{signal})).result;
  const detectOrigin=()=>{
   setOriginMessage('');
@@ -290,16 +287,10 @@ export default function Planner(){
    if(workMode==='workplace'&&o&&haversine(c,o)>135){setError('Your workplace appears far from your chosen city. Please check the two locations.');return}
    const next:Plan={city:c,office:o,savedWorkplace:draft.office,workMode,origin,salary,startDate:draft.start,arrival:recommendArrival(draft.start),household};
    await new Promise(resolve=>setTimeout(resolve,850));
-   setPlan(next);setViewPlan(true);setEditing(false);setSelectedId('');setRentals([]);setMarketBuildings([]);setMatchRequested(false);setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';setRentState('idle');setRoute(null);setArrivalOverride('');setLeaseOverride('');setChatMessages([]);setChatOpen(false);setActiveSection('flights');setMovingQuote(null);rentalsLoadedFor.current='';arrivalLoadedFor.current='';setPois([]);
+   setPlan(next);setViewPlan(true);setEditing(false);setSelectedId('');setRentals([]);setMarketBuildings([]);setMatchRequested(false);setSpatialPois([]);setGoogleZones([]);setSpatialKinds([]);setMatchPlacesAvailable(false);lastMatchPlace.current='';setRentState('idle');setArrivalOverride('');setLeaseOverride('');setChatMessages([]);setChatOpen(false);setActiveSection('flights');setMovingQuote(null);rentalsLoadedFor.current='';arrivalLoadedFor.current='';setPois([]);
    setTimeout(()=>jump('overview'),80);
   }catch(e){setError(controller.signal.aborted?'Location verification timed out. Your information is saved on this page; try again.':e instanceof Error?e.message:'Location verification failed. Try again.')}
   finally{clearTimeout(timer);setCreating(false)}
- };
- const commute=async()=>{
-  if(!selected||!plan||!canCommute(plan)||!plan.office)return;setRouteBusy(true);
-  try{setRoute(await dataJson<RouteResult>(`/api/routes?lat=${selected.lat}&lon=${selected.lon}&workLat=${plan.office.lat}&workLon=${plan.office.lon}&mode=${mode}`))}
-  catch(e){setRoute({minutes:null,distanceKm:null,source:'Unavailable',warning:e instanceof Error?e.message:'Unable to calculate route'})}
-  finally{setRouteBusy(false)}
  };
  const insertManual=async(e:React.FormEvent)=>{
   e.preventDefault();setManualError('');const price=Number(manualDraft.price);
@@ -432,7 +423,18 @@ export default function Planner(){
       {matchRequested&&<SpatialRentalCards rentals={spatialRentals} selectedId={selectedId}
        onSelect={id=>{setSelectedId(id);setLeaseOverride('')}} remote={effectiveWorkMode(plan)==='remote'}/>} 
       </div></div>
-      {selected&&<div className="card selected-home"><div><Eyebrow>CURRENT HOME TO COMPARE</Eyebrow><h3>{selected.address}</h3><p>{fmt(selected.price)} / month · {selected.bedrooms??'?'} beds · {selected.source}</p></div><div className="home-actions">{canCommute(plan)&&plan!.office&&<><label className="small-select">Commute by<select value={mode} onChange={e=>setMode(e.target.value as TravelMode)}><option value="DRIVE">Car</option><option value="TRANSIT">Transit</option><option value="WALK">Walking</option><option value="BICYCLE">Bike</option></select></label><button className="outline-btn" onClick={commute} disabled={routeBusy}>{routeBusy?<LoaderCircle size={15} className="spin"/>:<Navigation size={15}/>} Measure commute</button><a className="outline-btn" href={urlDirections(selected,plan!.office,mode)} target="_blank" rel="noreferrer">Google directions <ExternalLink size={14}/></a></>}{safeUrl(selected.url)&&<a className="outline-btn" href={safeUrl(selected.url)!} target="_blank" rel="noreferrer">Original listing <ExternalLink size={14}/></a>}</div><div className="selected-status">{canCommute(plan)?(route?(route.minutes!=null?`Measured ${route.minutes} min · ${route.distanceKm} km · ${route.source}`:route.warning||'No route available'):'Open Google Maps for directions.'):'Remote work: no office commute calculated.' } · Confirm all fees, availability and lease terms directly.</div>
+      {selected&&<div className="card selected-home">
+       <div><Eyebrow>CURRENT HOME TO COMPARE</Eyebrow><h3>{selected.address}</h3>
+        <p>{fmt(selected.price)} / month · {selected.bedrooms??'?'} beds · {selected.source}</p>
+       </div>
+       <div className="home-actions">
+        {canCommute(plan)&&plan!.office&&<a className="outline-btn"
+         href={urlDirections(selected,plan!.office,'DRIVE')} target="_blank" rel="noreferrer">
+         Google Maps directions <ExternalLink size={14}/></a>}
+        {safeUrl(selected.url)&&<a className="outline-btn" href={safeUrl(selected.url)!}
+         target="_blank" rel="noreferrer">See property details <ExternalLink size={14}/></a>}
+       </div>
+       <div className="selected-status">View property details and move-in requirements on the provider website.</div>
       <div className="selected-home-bridge">
        <div><strong>{selected.availableDate?'Listed available from '+shortDate(selected.availableDate):'Move-in availability not published'}</strong>
         <p>{selected.availableDate
