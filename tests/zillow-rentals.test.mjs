@@ -88,15 +88,15 @@ test('coordinates mode calls Zillow /search/bycoordinates with For_Rent, but nev
   assert.equal(u.searchParams.get('radius'),'20');
  }finally{if(old===undefined)delete process.env.REALTYAPI_KEY;else process.env.REALTYAPI_KEY=old;}
 });
-test('MOVA Rentals API sources only Zillow through RealtyAPI and preserves secure diagnostics',()=>{
+test('MOVA Rentals API sources only Apartments.com and keeps provider secret secure',()=>{
  const route=readFileSync('src/app/api/rentals/route.ts','utf8');
- assert.match(route,/fetchZillowRealtyListings/);
- assert.match(route,/provider:"Zillow"/);
- assert.match(route,/p.get\("status"\)==="1"/);
- assert.doesNotMatch(route,/fetchRealtyListings\(|apartments\.realtyapi\.io|api\.rentcast\.io/);
+ assert.match(route,/fetchApartmentsRealtyListings/);
+ assert.match(route,/provider:'Apartments.com'/);
+ assert.match(route,/p.get\('status'\)==='1'/);
+ assert.doesNotMatch(route,/fetchZillowRealtyListings|fetchRealtyListings\(|api\.rentcast\.io/);
  const ui=readFileSync('src/components/Planner.tsx','utf8');
- assert.match(ui,/Zillow via RealtyAPI/);
- assert.match(ui,/Zillow via RealtyAPI/);
+ assert.match(ui,/Apartments.com/);
+ assert.doesNotMatch(ui,/Zillow via RealtyAPI|Search another way/);
 });
 test('Zillow listing prices can be used beyond the Google Places scoring circle',()=>{
  const engine=readFileSync('src/lib/mova-match.ts','utf8');
