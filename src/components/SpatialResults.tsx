@@ -44,7 +44,7 @@ function ScoreBadge({score,variant='home'}:{score:SpatialBreakdown;variant?:'hom
  const scored=score.overall!==null;
  return <div className={'spatial-rental-grade'+(!scored?' spatial-grade-pending':'')}>
   <strong>{scored?score.overall:'—'}{scored&&<small>/100</small>}</strong>
-  <span>{scored?(variant==='area'?'Neighborhood fit':score.status==='price_only'?'Rent comparison':'Mova Match'):'Data pending'}</span>
+  <span>{scored?(variant==='area'?'Area access':score.status==='price_only'?'Rent comparison':'Mova Match'):'Not scored'}</span>
  </div>;
 }
 export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals:SpatialRental[];
@@ -98,12 +98,16 @@ export function SpatialBuildingCards({buildings}:{buildings:SpatialBuilding[]}){
  if(!buildings.length)return null;
  return <details className="spatial-building-section">
   <summary><span>More rental leads <strong>{buildings.length}</strong></span>
-   <small>These Zillow properties don't have an individual asking price.</small>
+   <small>Rent or availability not confirmed; check each property.</small>
   </summary>
   <div className="spatial-building-list">
    {buildings.slice(0,30).map(b=>{const open=expanded===b.id;return <article className="spatial-building-card" key={b.id}>
     <div className="spatial-building-top">
-     <div><strong>{b.name}</strong><small>{b.address} · {b.bedRange}</small></div>
+     <div><strong>{b.name}</strong><small>{b.address} · {b.bedRange}</small>
+      <small>Neighborhood access only. Price and unit availability need verification.</small>
+      {safeListingLink(b.url)&&<a className="mova-building-zillow" href={safeListingLink(b.url)!}
+       target="_blank" rel="noopener noreferrer">View Zillow details <ExternalLink size={12}/></a>}
+     </div>
      <ScoreBadge score={b.spatial} variant="area"/>
     </div>
     <button type="button" onClick={()=>setExpanded(open?'':b.id)}>
