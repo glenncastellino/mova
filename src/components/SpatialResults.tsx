@@ -158,7 +158,7 @@ export function SpatialBuildingCards({buildings}:{buildings:SpatialBuilding[]}){
         {open?'Hide details':'Why this area?'} {open?<ChevronUp size={15}/>:<ChevronDown size={15}/>}
        </button>
        {listing&&<a className="mova-building-zillow" href={listing} target="_blank"
-        rel="noopener noreferrer">View on {provider} <ExternalLink size={12}/></a>}
+        rel="noopener noreferrer">{provider==='Zillow'?'View Zillow details':'View Apartments.com details'} <ExternalLink size={12}/></a>}
       </div>
       {open&&<Scorecard score={b.spatial} hasPrice={false}/>}
      </div>
