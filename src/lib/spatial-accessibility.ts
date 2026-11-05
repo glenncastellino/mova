@@ -3,6 +3,7 @@ import type {Coord,Rental} from './types';
 import type {RealtyBuilding} from './realtyapi';
 import type {RankedPreference,RentalCriterion,RentTier} from './rental-preferences';
 import type {MatchPoi} from './mova-match';
+import type {PlaceZone} from './google-spatial';
 
 /** Spatial Match v1. Actual map coordinates + observed places, NOT trained ML. */
 export type SpatialPoi=MatchPoi&{name?:string;source?:'Google Places'|'OpenStreetMap'};
@@ -23,7 +24,7 @@ export type SpatialOptions={
   city:Coord;office?:Coord;remote:boolean;rentTier:RentTier;
   preferences:RankedPreference[];minimumBedrooms:number;housingLow:number;housingHigh:number;
   pois:SpatialPoi[];queriedKinds:RentalCriterion[];poiCenter:Coord;
-  coverageRadiusKm:number;
+  coverageRadiusKm:number;googleCoverage?:PlaceZone[];
 };
 /** Merge Google and OSM observations by category and approximate 45m cell.
  * Prevent duplicate POIs from inflating gravity accessibility when two sources overlap.
@@ -71,8 +72,10 @@ function getPriceScore(price:number|null,options:SpatialOptions,allPrices:number
   return clamp(100-75*Math.abs(price-midpoint)/Math.max(600,midpoint));
 }
 /** A neighborhood with 3 choices nearby beats a single nearby option, but gains saturate. */
-export function decayAccessibility(distancesKm:number[],tauKm:number,maxRadiusKm:number):number{
-  const potential=distancesKm.filter(d=>Number.isFinite(d)&&d>=0&&d<=maxRadiusKm)
+export function decayAccessibility(distancesKm:number[],tauKm:number,_legacyRadiusKm:number):number{
+  // No hard distance exclusion: distant places contribute progressively less.
+  // Google Places query result limits are reflected in the evidence confidence.
+  const potential=distancesKm.filter(d=>Number.isFinite(d)&&d>=0)
     .reduce((sum,d)=>sum+Math.exp(-d/tauKm),0);
   return Math.round(clamp(100*(1-Math.exp(-potential/0.95))));
 }
@@ -83,33 +86,49 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
   const metrics:SpatialMetric[]=[];
   const prefs=options.preferences.slice(0,5).filter(p=>!(options.remote&&p.key==='commute'));
   let scoreSum=0,weightSum=0,known=0;
-  const poiCoverage=valid(options.poiCenter)&&options.coverageRadiusKm>0&&
-    haversine(candidate,options.poiCenter)<=Math.max(0,options.coverageRadiusKm-3);
+  // When provided, Google Places per-neighborhood coverage supersedes the old
+  // single-circle scoring gate. No apartments are removed for office distance.
+  const hasGoogleZones=Array.isArray(options.googleCoverage);
+  let limitedKnown=0;
   for(const pref of prefs){
     let score:number|null=null,nearestKm:number|null=null,count:number|null=null;
-    let source='Unavailable',reason='No verified geographic coverage for this location';
+    let source='Unavailable',reason='Google Places has no verified coverage for this rental yet';
     if(pref.key==='commute'){
       if(workDistance!==null){
         nearestKm=round(workDistance);score=Math.round(100*Math.exp(-workDistance/14));
         source='Straight-line proxy';
-        reason='Distance to workplace; Google Routes measurement is available after selection';
+        reason='Workplace distance; use Google Routes on the selected rental for measured travel time';
       }else reason='No workplace is set';
-    }else if(poiCoverage&&queried.has(pref.key)){
-      const spec=SPATIAL_CATEGORIES[pref.key];
-      const near=options.pois.filter(p=>p.kind===pref.key&&valid(p))
-        .map(p=>({d:haversine(candidate,p),source:p.source||'OpenStreetMap'}));
-      const distances=near.map(p=>p.d);
-      const nearest=distances.length?Math.min(...distances):null;
-      nearestKm=nearest===null?null:round(nearest);
-      count=distances.filter(d=>d<=spec.radius).length;
-      score=decayAccessibility(distances,spec.tau,spec.radius*1.7);
-      const sources=[...new Set(near.filter(p=>p.d<=spec.radius*1.7).map(p=>p.source))];
-      source=sources.length?sources.join(' + '):'Open geographic coverage';
-      reason=count+' mapped '+names[pref.key].toLowerCase()+' locations within '+spec.radius+' km';
-      if(sources.length)sources.forEach(x=>sourceSet.add(x));
-    }else if(!poiCoverage){
-      reason='Outside the queried place-data coverage; not scored as zero';
-    }else reason='This place category was not returned by a successful data search';
+    }else{
+      const zones=hasGoogleZones?options.googleCoverage!.filter(z=>
+        z.kind===pref.key&&haversine(candidate,z.center)<=z.radiusKm+.05):[];
+      const legacyCoverage=!hasGoogleZones&&valid(options.poiCenter)&&
+        options.coverageRadiusKm>0&&haversine(candidate,options.poiCenter)<=options.coverageRadiusKm;
+      const covered=hasGoogleZones?zones.length>0:legacyCoverage&&queried.has(pref.key);
+      if(covered){
+        const spec=SPATIAL_CATEGORIES[pref.key];
+        const near=options.pois.filter(p=>p.kind===pref.key&&valid(p));
+        const distances=near.map(p=>haversine(candidate,p));
+        const closest=distances.length?Math.min(...distances):null;
+        nearestKm=closest===null?null:round(closest);
+        count=distances.filter(d=>d<=spec.radius).length;
+        const limited=zones.some(z=>z.limited);
+        source=hasGoogleZones?'Google Places (New)':'Mapped geographic source';
+        if(hasGoogleZones&&zones.every(z=>z.limited)&&!count){
+          // Search hit the 20-place API cap. Absence of nearby places CANNOT
+          // be inferred from an incomplete sample of the city's POIs.
+          reason='Google returned 20 places per search area but not enough nearby evidence; cannot score absence';
+        }else{
+          score=decayAccessibility(distances,spec.tau,spec.radius*1.7);
+          reason=count+' Google mapped '+names[pref.key].toLowerCase()+
+            ' locations within '+spec.radius+' km'+(limited?' (20-result sample)':'');
+          sourceSet.add(source);
+          if(limited)limitedKnown++;
+        }
+      }else if(hasGoogleZones){
+        reason='No successful Google Places query covers this rental for '+names[pref.key].toLowerCase();
+      }else reason='The selected place category has no successful lookup';
+    }
     if(score!==null){known++;scoreSum+=score*pref.importance;weightSum+=pref.importance}
     metrics.push({key:pref.key,label:names[pref.key],importance:pref.importance,
       score,nearestKm,count,source,reason});
@@ -122,7 +141,7 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
   const overall=categoryScore!==null
     ?priceScore!==null?0.8*categoryScore+0.2*priceScore:categoryScore
     :prefs.length?null:priceScore;
-  const confidence=prefs.length?coverage*(options.pois.some(p=>p.source==='OpenStreetMap')?0.85:1):1;
+  const confidence=prefs.length?coverage*(1-(limitedKnown/Math.max(known,1))*0.12):1;
   const status=categoryScore===null?'price_only':coverage>=.8?'supported':'partial';
   return {overall:overall===null?null:Math.round(clamp(overall)),confidence:round(confidence),
     status,priceScore:priceScore===null?null:Math.round(priceScore),metrics,
@@ -135,7 +154,7 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
 export function rankSpatialRentals(rentals:Rental[],options:SpatialOptions):SpatialRental[]{
   if(!valid(options.city))return [];
   const eligible=rentals.filter(r=>valid(r)&&Number.isFinite(r.price)&&r.price>0&&
-    (r.bedrooms===null||r.bedrooms>=options.minimumBedrooms)&&haversine(r,options.city)<=60);
+    (r.bedrooms===null||r.bedrooms>=options.minimumBedrooms));
   const prices=eligible.map(r=>r.price);
   return eligible.map(r=>{
     const spatial=evaluate(r,options,prices);
@@ -150,7 +169,7 @@ export function rankSpatialRentals(rentals:Rental[],options:SpatialOptions):Spat
 }
 export function rankSpatialBuildings(buildings:RealtyBuilding[],options:SpatialOptions):SpatialBuilding[]{
   const prices:number[]=[];
-  return buildings.filter(b=>valid(b)&&haversine(b,options.city)<=60).map(b=>{
+  return buildings.filter(b=>valid(b)).map(b=>{
     const spatial=evaluate({...b,price:null},options,prices);
     return {...b,dist:haversine(b,options.office||options.city),spatial};
   }).sort((a,b)=>(b.spatial.overall??-1)-(a.spatial.overall??-1)||
