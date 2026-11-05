@@ -184,7 +184,7 @@ jobs:
           fi
           # v0.14.5: validate only the new Apartments.com source, then Google Places
           # near actual communities. One bounded RealtyAPI query; no Zillow request.
-          if [ "$version" = "0.14.5" ] || [ "$version" = "0.14.6" ]; then
+          if [ "$version" = "0.14.5" ] || [ "$version" = "0.14.6" ] || [ "$version" = "0.14.7" ]; then
             echo "Verifying Apartments.com communities in Phoenix for 1 bedroom."
             code=$(curl -sS --max-time 50 -o /tmp/mova-145-apartments.json -w "%{http_code}" \
               "https://mova.glenncastellino54.workers.dev/api/rentals?lat=33.4484&lon=-112.0740&city=Phoenix%2C%20AZ&bedroomChoice=1" || true)
