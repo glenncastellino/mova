@@ -77,7 +77,7 @@ test('MOVA Rentals displays real building cards and blue building map pins',()=>
  assert.match(planner,/rankBuildingDiscovery/);
  assert.match(planner,/apartment communities/);
  assert.match(planner,/Price not shown by provider/);
- assert.match(planner,/buildings=\{matchRequested\?buildingDiscoveries/);
+ assert.match(planner,/buildings=\{matchRequested\?\(matchMethod==='weighted'\?spatialBuildings:buildingDiscoveries\)/);
  assert.match(planner,/b\.rentRange/);
  assert.match(google,/for\(const b of buildings\)/);
  assert.match(google,/NOT an exact unit quote/);
