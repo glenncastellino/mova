@@ -419,15 +419,29 @@ export default function Planner(){
         <span>·</span><span>{matchPlacesAvailable?'Ranked for your priorities':'Explore the communities below'}</span>
        </div>}
        {matchRequested&&matchNotice&&!matchPlacesAvailable&&<p className="mova-search-status">{matchNotice}</p>}
+       {matchRequested&&<div className="mova-shortlist-strip" role="status">
+        <div><Heart size={17} fill={shortlist.length?'currentColor':'none'}/><strong>{shortlist.length} shortlisted</strong>
+        <span>Save your favorites, then explore what life looks like around each one.</span></div>
+        <button type="button" onClick={()=>changeSection('local')} disabled={!shortlist.length}>
+         Explore shortlist <ArrowRight size={15}/></button>
+       </div>}
       </div>
-      <div className="rental-google-toolbar"><span className="rental-provider-kicker"><MapPin size={14}/> GOOGLE MAPS</span><span>{GOOGLE?'Rental locations on Google Maps':'Map is unavailable'}</span><a href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore area on Google Maps <ArrowUpRight size={14}/></a></div>
-      <div className="spatial-map-controls">
- <label className="check-box"><input type="checkbox" checked={showSpatialLayers} onChange={e=>setShowSpatialLayers(e.target.checked)}/> Show nearby place categories on map</label>
- {matchRequested&&<small>{spatialPois.length.toLocaleString()} nearby places from Google</small>}
- {matchRequested&&spatialPois.length>0&&<SpatialMetricLegend kinds={spatialKinds}/>}
- </div>
- <div className="housing-layout"><div className="map-container">{GOOGLE?<GoogleMap apiKey={GOOGLE} center={center} office={planOffice} rentals={displayRentals} buildings={matchRequested?spatialBuildings.slice(0,35):[]}
- places={matchRequested?apartmentPlaces:[]} spatialPois={matchRequested?mapSpatialPois:[]} selected={selectedId} onSelect={setSelectedId}/>:<div className="google-map-unconfigured"><MapPin size={35}/><h3>Google Maps integration is ready</h3><p>Add your restricted Google Maps browser key in Cloudflare to show interactive rental pins and places.</p><a href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore the area in Google Maps <ArrowUpRight size={15}/></a></div>}<div className="map-bubble"><MapPin size={14}/> Homes and nearby places</div></div><div className="rental-drawer"><div className="drawer-title"><strong>Your apartment matches <span>{displayRentals.length+spatialBuildings.length+unmappedRentals.length}</span></strong><Caption>{!matchRequested?'Your recommended home size is ready':rentState==='live'?`From ${matchProvider||'Apartments.com'}`:rentState==='loading'?'Loading rentals…':rentState==='missing'?'RealtyAPI key missing':'Rental listings unavailable'}</Caption></div>
+      <div className="rental-google-toolbar mova-clean-map-toolbar">
+        <div className="mova-map-toolbar-left"><span className="rental-provider-kicker"><MapPin size={14}/> APARTMENT MAP</span>
+         <strong>Places worth a closer look</strong>
+         <span>Drag to explore · scroll or pinch to zoom</span>
+        </div>
+        <div className="mova-map-toolbar-legend"><span><i className="mova-legend-dot work"/> Workplace</span><span><i className="mova-legend-dot home"/> Apartments</span><span><i className="mova-legend-dot saved"/> Saved</span></div>
+       </div>
+       <div className="housing-layout mova-curated-map-layout"><div className="map-container mova-curated-map-container">
+        {GOOGLE?<GoogleMap key={cityKey+'-housing'} apiKey={GOOGLE} center={center} office={planOffice}
+         rentalMode rentals={displayRentals} buildings={matchRequested?spatialBuildings.slice(0,30):[]}
+         places={[]} spatialPois={[]} shortlistedIds={shortlistIds}
+         selected={selectedId} onSelect={setSelectedId} onShortlist={toggleApartment}/>:
+         <div className="google-map-unconfigured"><MapPin size={35}/><h3>Map is unavailable</h3>
+          <p>Google Maps needs an enabled browser key. Your apartment list is still available.</p></div>}
+        <div className="map-bubble mova-minimal-map-bubble"><MapPin size={14}/> {matchRequested?Math.min(30,spatialBuildings.length+displayRentals.length)+' apartment options':'Your new city'} · {planOffice?'Workplace marked':'Explore your area'}</div>
+       </div><div className="rental-drawer"><div className="drawer-title"><strong>Your apartment matches <span>{displayRentals.length+spatialBuildings.length+unmappedRentals.length}</span></strong><Caption>{!matchRequested?'Your recommended home size is ready':rentState==='live'?`From ${matchProvider||'Apartments.com'}`:rentState==='loading'?'Loading rentals…':rentState==='missing'?'RealtyAPI key missing':'Rental listings unavailable'}</Caption></div>
       {(rentState==='error'||rentState==='missing')&&rentError&&<p className="soft-note" role="alert">{rentError}</p>}
       {!matchRequested&&!matchBusy&&<div className="rentals-empty"><Sparkles size={28}/><h3>Your next home starts here</h3><p>Your home size is recommended. Choose your neighborhood priorities, then explore matches.</p></div>}
       {matchRequested&&!displayRentals.length&&!spatialBuildings.length&&!unmappedRentals.length&&<div className="rentals-empty"><House size={28}/><h3>{rentState==='missing'?'RealtyAPI not connected':'No mappable rentals returned'}</h3><p>{rentState==='missing'?'The RealtyAPI key must be a Cloudflare Worker runtime Secret named REALTYAPI_KEY. The Google Maps key only supplies the map and places.':'Try another destination or browse more options directly on Apartments.com.'}</p><a className="outline-btn" href={googleLocalLink('apartments for rent')} target="_blank" rel="noreferrer">Explore apartments on Google Maps <ArrowUpRight size={15}/></a></div>}
@@ -443,9 +457,11 @@ export default function Planner(){
        </article>)}
       </details>}
       {matchRequested&&!displayRentals.length&&apartmentPlaces.length>0&&<div className="apartment-explore"><strong>Explore apartment communities</strong><p>Real map locations, not active rental listings. Ask each property about current rents and availability.</p>{apartmentPlaces.slice(0,6).map(p=><a className="apartment-place-row" href={safeUrl(p.website)||googleLocalLink(p.name)} target="_blank" rel="noreferrer" key={p.id}><MapPin size={15}/><span>{p.name}</span><ArrowUpRight size={14}/></a>)}</div>}
-      {matchRequested&&<SpatialBuildingCards buildings={spatialBuildings} selectedId={selectedId} onSelect={setSelectedId}/>}
+      {matchRequested&&<SpatialBuildingCards buildings={spatialBuildings} selectedId={selectedId} onSelect={setSelectedId}
+        shortlistedIds={shortlistIds} onShortlist={toggleApartment} onExploreNearby={exploreApartment}/>}
       {matchRequested&&<SpatialRentalCards rentals={spatialRentals} selectedId={selectedId}
-       onSelect={id=>{setSelectedId(id);setLeaseOverride('')}} remote={effectiveWorkMode(plan)==='remote'}/>} 
+       onSelect={id=>{setSelectedId(id);setLeaseOverride('')}} remote={effectiveWorkMode(plan)==='remote'}
+        shortlistedIds={shortlistIds} onShortlist={toggleApartment} onExploreNearby={exploreApartment}/>} 
       </div></div>
       {selected&&<div className="card selected-home">
        <div><Eyebrow>CURRENT HOME TO COMPARE</Eyebrow><h3>{selected.address}</h3>
