@@ -73,7 +73,7 @@ test('all displayed location chips map to canonical Google Places kinds or Route
 });
 test('Google maps are the sole embedded map in rentals, nearby and bridge views',()=>{
  assert.doesNotMatch(planner,/<LiveMap/);
- assert.match(planner,/<GoogleMap apiKey=\{GOOGLE\} center=\{center\}/);
+ assert.match(planner,/<GoogleMap key=\{cityKey\+'-housing'\} apiKey=\{GOOGLE\} center=\{center\}/);
  assert.match(planner,/nearby-google-map/);
  assert.match(planner,/bridge-google-map/);
  assert.match(google,/maps.googleapis.com\/maps\/api\/js/);
