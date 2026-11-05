@@ -55,18 +55,18 @@ test('Google Places browser fallback fails clearly when Places New library is no
   ()=>findGoogleSpatialInBrowser([{lat:33.45,lon:-112.08}],['grocery']),/not enabled/)}
  finally{globalThis.window=prev}
 });
-test('RealtyAPI Zillow inventory remains the only rental data source',()=>{
+test('RealtyAPI Apartments.com is the only rental search in the MOVA endpoint',()=>{
  const route=readFileSync('src/app/api/rentals/route.ts','utf8');
- assert.match(route,/fetchZillowRealtyListings/);
+ assert.match(route,/fetchApartmentsRealtyListings/);
  assert.match(route,/REALTYAPI_KEY/);
- assert.match(route,/p.get\("status"\)==="1"/);
- assert.doesNotMatch(route,/RENTCAST_API_KEY|api\.rentcast\.io/);
- assert.match(route,/source:"RealtyAPI"/);
+ assert.match(route,/p.get\('status'\)==='1'/);
+ assert.match(route,/provider:'Apartments.com'/);
+ assert.doesNotMatch(route,/fetchZillowRealtyListings|RENTCAST_API_KEY/);
 });
-test('Google paid searches only start after Zillow has mappable candidates',()=>{
+test('Google Places is only fetched if Apartments.com returns mappable candidates',()=>{
  const planner=readFileSync('src/components/Planner.tsx','utf8');
  assert.match(planner,/const loaded=await loadRentals/);
  assert.match(planner,/if\(!hasCandidates\)/);
- assert.match(planner,/No mapped Zillow rentals\. Google Places lookup was not run/);
+ assert.match(planner,/No Apartments.com communities found/);
  assert.match(planner,/findGoogleSpatialInBrowser/);
 });
