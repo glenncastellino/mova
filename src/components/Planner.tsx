@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight,ArrowUpRight,Banknote,BriefcaseBusiness,CalendarClock,CalendarDays,CarFront,Check,ChevronDown,ChevronRight,Clock3,Coffee,Compass,ExternalLink,House,Hotel,Info,LoaderCircle,MapPin,Menu,Minus,Navigation,Plus,RefreshCw,Search,ShieldAlert,ShoppingBasket,Sparkles,Store,TrainFront,Truck,Users,Wallet,X} from 'lucide-react';
-import type {GeocodeResult,Place,Rental,RouteResult,TravelMode} from '@/lib/types';
+import type {Coord,GeocodeResult,Place,Rental,RouteResult,TravelMode} from '@/lib/types';
 import {addDays,currency,haversine,shortDate} from '@/lib/planning';
 import {housingGuidance,leaseModel,relocationCosts,recommendArrival,compareEarlyKeys,type Household,groupSize} from '@/lib/relocation';
 import {canCommute,effectiveWorkMode,rentalRank,workLocation,type WorkMode} from '@/lib/work';
@@ -16,6 +16,9 @@ import {rankMovaHomes,type MatchMethod,type MatchPoi} from '@/lib/mova-match';
 import type {UnmappedZillowListing,ZillowDiagnostics,ZillowSearchMode} from '@/lib/zillow-realtyapi';
 import {findGoogleMatchPlaces} from '@/lib/google-match-places';
 import {rankBuildingDiscovery} from '@/lib/building-match';
+import {rankSpatialRentals,rankSpatialBuildings,dedupeSpatialPois,type SpatialPoi} from '@/lib/spatial-accessibility';
+import {SpatialRentalCards,SpatialBuildingCards,SpatialMetricLegend} from './SpatialResults';
+import type {RentalCriterion} from '@/lib/rental-preferences';
 import type {RealtyBuilding} from '@/lib/realtyapi';
 import DestinationHero from './DestinationHero';
 import ResultsNavigation,{type ResultsSection} from './ResultsNavigation';
@@ -66,6 +69,11 @@ export default function Planner(){
  const [matchBusy,setMatchBusy]=useState(false);
  const [matchMethod,setMatchMethod]=useState<MatchMethod>('weighted');
  const [matchPois,setMatchPois]=useState<MatchPoi[]>([]);
+ const [spatialPois,setSpatialPois]=useState<SpatialPoi[]>([]);
+ const [spatialKinds,setSpatialKinds]=useState<RentalCriterion[]>([]);
+ const [spatialCoverageKm,setSpatialCoverageKm]=useState(0);
+ const [spatialCenter,setSpatialCenter]=useState<Coord|null>(null);
+ const [showSpatialLayers,setShowSpatialLayers]=useState(true);
  const [matchPlacesAvailable,setMatchPlacesAvailable]=useState(false);
  const [matchCoverageKm,setMatchCoverageKm]=useState(8);
  const [matchProvider,setMatchProvider]=useState('RealtyAPI');
@@ -121,7 +129,20 @@ export default function Planner(){
    method:matchMethod,
  }):[],[plan,matchRequested,allRentals,rentTier,rentalPreferences,guidance.low,guidance.high,guidance.beds,
    matchPois,matchCoverageKm,matchPlacesAvailable,matchMethod]);
- const displayRentals=matchRequested?(rentalPreferences.length?matchedRentals:shownRentals):[];
+ const spatialOptions=useMemo(()=>plan?{
+   city:plan.city,office:plan.office,remote:effectiveWorkMode(plan)==='remote',
+   rentTier,preferences:rentalPreferences,minimumBedrooms:guidance.beds,
+   housingLow:guidance.low,housingHigh:guidance.high,pois:spatialPois,
+   queriedKinds:spatialKinds,poiCenter:spatialCenter||plan.city,
+   coverageRadiusKm:spatialCoverageKm
+ }:null,[plan,rentTier,rentalPreferences,guidance.beds,guidance.low,guidance.high,
+   spatialPois,spatialKinds,spatialCenter,spatialCoverageKm]);
+ const spatialRentals=useMemo(()=>plan&&matchRequested&&spatialOptions?
+   rankSpatialRentals(allRentals,spatialOptions):[],[plan,matchRequested,allRentals,spatialOptions]);
+ const spatialBuildings=useMemo(()=>plan&&matchRequested&&spatialOptions?
+   rankSpatialBuildings(marketBuildings,spatialOptions):[],[plan,matchRequested,marketBuildings,spatialOptions]);
+ const displayRentals=matchRequested?(matchMethod==='weighted'?spatialRentals:(
+   rentalPreferences.length?matchedRentals:shownRentals)):[];
  const buildingDiscoveries=useMemo(()=>plan&&matchRequested?rankBuildingDiscovery(marketBuildings,{
    center:workLocation(plan),office:plan.office,remote:effectiveWorkMode(plan)==='remote',
    preferences:rentalPreferences,pois:matchPois,placeDataAvailable:matchPlacesAvailable,
