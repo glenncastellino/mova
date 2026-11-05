@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import {MapPin,ChevronDown,ChevronUp,ChevronLeft,ChevronRight,ExternalLink,House,Navigation,ImageOff} from 'lucide-react';
+import {MapPin,ChevronDown,ChevronUp,ChevronLeft,ChevronRight,ExternalLink,House,Navigation,ImageOff,Heart,ArrowUpRight} from 'lucide-react';
 import type {SpatialRental,SpatialBuilding,SpatialBreakdown} from '@/lib/spatial-accessibility';
 import {SPATIAL_CATEGORIES} from '@/lib/spatial-accessibility';
 import {currency} from '@/lib/planning';
@@ -69,18 +69,25 @@ function ScoreBadge({score,variant='home'}:{score:SpatialBreakdown;variant?:'hom
   <span>{scored?(variant==='area'?'Area access':score.status==='price_only'?'Rent comparison':'Mova Match'):'Not scored'}</span>
  </div>;
 }
-export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals:SpatialRental[];
- selectedId:string;onSelect:(id:string)=>void;remote:boolean}){
+export function SpatialRentalCards({rentals,selectedId,onSelect,remote,shortlistedIds=[],onShortlist,onExploreNearby}:{rentals:SpatialRental[];
+ selectedId:string;onSelect:(id:string)=>void;remote:boolean;shortlistedIds?:string[];
+ onShortlist?:(id:string)=>void;onExploreNearby?:(id:string)=>void}){
  const [expanded,setExpanded]=useState('');
  if(!rentals.length)return null;
  return <div className="spatial-rental-grid" aria-label="Rentals ranked by user-defined affordability and nearby location priorities">
   {rentals.map((r,i)=>{
    const open=expanded===r.id,score=r.spatial,listing=safeListingLink(r.url);
+   const saved=shortlistedIds.includes(r.id);
    const provider=providerOf(r.providerName),name=r.propertyName||r.address;
    const topMetrics=score.metrics.filter(m=>m.score!==null&&m.key!=='commute')
     .sort((a,b)=>b.importance-a.importance).slice(0,2);
    return <article className={'spatial-rental-card'+(selectedId===r.id?' is-selected':'')} key={r.id}>
-    <PhotoGallery photos={r.photos} name={name} provider={provider}/>
+    <div className="mova-gallery-wrap">
+     <PhotoGallery photos={r.photos} name={name} provider={provider}/>
+     {onShortlist&&<button type="button" className={'mova-save-heart'+(saved?' is-saved':'')}
+      aria-label={saved?'Remove '+name+' from shortlist':'Shortlist '+name}
+      aria-pressed={saved} onClick={()=>onShortlist(r.id)}><Heart size={18} fill={saved?'currentColor':'none'}/></button>}
+    </div>
     <button type="button" className="spatial-rental-primary" onClick={()=>onSelect(r.id)}
      aria-label={'Select '+name+' at '+r.address+' to view on the map'}>
      <div className="spatial-rental-top">
@@ -119,8 +126,10 @@ export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals
       aria-controls={'spatial-explain-'+r.id.replace(/[^A-Za-z0-9_-]/g,'-')}>
       {open?'Hide details':'Why this home?'} {open?<ChevronUp size={15}/>:<ChevronDown size={15}/>}
      </button>
-     {listing&&<a href={listing} target="_blank" rel="noopener noreferrer">
-      View on {provider} <ExternalLink size={13}/></a>}
+     <a href={listing||'https://www.apartments.com/'} target="_blank" rel="noopener noreferrer">
+      {listing?'View listing':'Browse Apartments.com'} <ExternalLink size={13}/></a>
+     {saved&&onExploreNearby&&<button type="button" onClick={()=>onExploreNearby(r.id)}>
+      Explore nearby <ArrowUpRight size={14}/></button>}
     </div>
     {open&&<div id={'spatial-explain-'+r.id.replace(/[^A-Za-z0-9_-]/g,'-')}>
      <Scorecard score={score} hasPrice={true}/>
@@ -129,20 +138,21 @@ export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals
   })}
  </div>;
 }
-export function SpatialBuildingCards({buildings,selectedId,onSelect}:{buildings:SpatialBuilding[];selectedId?:string;onSelect?:(id:string)=>void}){
+export function SpatialBuildingCards({buildings,selectedId,onSelect,shortlistedIds=[],onShortlist,onExploreNearby}:{buildings:SpatialBuilding[];selectedId?:string;
+ onSelect?:(id:string)=>void;shortlistedIds?:string[];onShortlist?:(id:string)=>void;onExploreNearby?:(id:string)=>void}){
  const [expanded,setExpanded]=useState('');
  if(!buildings.length)return null;
  return <section className="mova-community-section" aria-label="Apartment communities ranked by neighborhood preferences">
   <div className="mova-community-section-head">
-   <div><span className="mova-overline">THE SHORTLIST</span>
-    <h3>Your neighborhood matches</h3>
+   <div><span className="mova-overline">MATCHES FOR YOUR MOVE</span>
+    <h3>Recommended apartments</h3>
     <p>Explore what fits your lifestyle. Open Apartments.com for floorplans and current offers.</p>
    </div>
    <span className="mova-result-count">{buildings.length} places</span>
   </div>
   <div className="mova-community-list">
    {buildings.slice(0,30).map((b,i)=>{
-    const open=expanded===b.id,provider=providerOf(b.providerName);
+    const open=expanded===b.id,provider=providerOf(b.providerName),saved=shortlistedIds.includes(b.id);
     const listing=safeListingLink(b.url),rated=b.spatial.overall!==null;
     const range=b.rentRange&&!/not verified|not shown|unavailable|unknown/i.test(b.rentRange)?b.rentRange:null;
     const top=b.spatial.metrics.filter(m=>m.key!=='commute'&&m.score!==null)
@@ -150,7 +160,10 @@ export function SpatialBuildingCards({buildings,selectedId,onSelect}:{buildings:
     return <article className={'mova-community-card'+(selectedId===b.id?' is-selected':'')} key={b.id}>
      <div className="mova-community-media">
       <PhotoGallery photos={b.photos} name={b.name} provider={provider}/>
-      <div className="mova-community-position">#{i+1} on your list</div>
+      <div className="mova-community-position">#{i+1} recommended</div>
+      {onShortlist&&<button type="button" className={'mova-save-heart'+(saved?' is-saved':'')}
+       aria-label={saved?'Remove '+b.name+' from shortlist':'Shortlist '+b.name}
+       aria-pressed={saved} onClick={()=>onShortlist(b.id)}><Heart size={19} fill={saved?'currentColor':'none'}/></button>}
      </div>
      <div className="mova-community-content">
       <div className="mova-community-heading">
@@ -167,9 +180,11 @@ export function SpatialBuildingCards({buildings,selectedId,onSelect}:{buildings:
       </div>}
       <div className="mova-community-actions">
        <a href={listing||'https://www.apartments.com/'} target="_blank" rel="noopener noreferrer"
-        className="mova-community-primary">{listing?'View on Apartments.com':'Browse Apartments.com'} <ExternalLink size={15}/></a>
+        className="mova-community-primary">{listing?'View listing':'Browse Apartments.com'} <ExternalLink size={15}/></a>
        {onSelect&&<button type="button" onClick={()=>onSelect(b.id)}
         className="mova-community-map-btn"><MapPin size={15}/> Show on map</button>}
+       {saved&&onExploreNearby&&<button type="button" className="mova-community-nearby"
+        onClick={()=>onExploreNearby(b.id)}>Explore nearby <ArrowUpRight size={15}/></button>
        <button type="button" onClick={()=>setExpanded(open?'':b.id)}
         aria-expanded={open} className="mova-community-why">
         {open?'Hide match details':'Why this area?'} {open?<ChevronUp size={14}/>:<ChevronDown size={14}/>}
