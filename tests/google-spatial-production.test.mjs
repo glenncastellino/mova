@@ -11,6 +11,7 @@ function load(path){
  const m={exports:{}};loaded.set(path,m.exports);
  new Function('module','exports','require',code)(m,m.exports,id=>{
   if(id==='./planning')return load('src/lib/planning.ts');
+  if(id==='./bedrooms')return load('src/lib/bedrooms.ts');
   if(id==='./places-taxonomy')return load('src/lib/places-taxonomy.ts');
   return require(id);
  });return m.exports;
