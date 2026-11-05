@@ -166,8 +166,8 @@ export function SpatialBuildingCards({buildings,selectedId,onSelect}:{buildings:
        {top.map(m=><span key={m.key}><i style={{background:colorFor(m.key)}}/>{m.label}: {m.score}/100</span>)}
       </div>}
       <div className="mova-community-actions">
-       {listing&&<a href={listing} target="_blank" rel="noopener noreferrer"
-        className="mova-community-primary">View on Apartments.com <ExternalLink size={15}/></a>}
+       <a href={listing||'https://www.apartments.com/'} target="_blank" rel="noopener noreferrer"
+        className="mova-community-primary">{listing?'View on Apartments.com':'Browse Apartments.com'} <ExternalLink size={15}/></a>
        {onSelect&&<button type="button" onClick={()=>onSelect(b.id)}
         className="mova-community-map-btn"><MapPin size={15}/> Show on map</button>}
        <button type="button" onClick={()=>setExpanded(open?'':b.id)}
