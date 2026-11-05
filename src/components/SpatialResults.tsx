@@ -68,7 +68,7 @@ function ScoreBadge({score,variant='home'}:{score:SpatialBreakdown;variant?:'hom
  const scored=score.overall!==null;
  return <div className={'spatial-rental-grade'+(!scored?' spatial-grade-pending':'')}>
   <strong>{scored?score.overall:'—'}{scored&&<small>/100</small>}</strong>
-  <span>{scored?(variant==='area'?'Area access':score.status==='price_only'?'Rent comparison':'MOVA fit'):'Not scored'}</span>
+  <span>{scored?(variant==='area'?'Area access':score.status==='price_only'?'Rent comparison':'Mova Match'):'Not scored'}</span>
  </div>;
 }
 export function SpatialRentalCards({rentals,selectedId,onSelect,remote}:{rentals:SpatialRental[];
@@ -136,7 +136,7 @@ export function SpatialBuildingCards({buildings}:{buildings:SpatialBuilding[]}){
  if(!buildings.length)return null;
  return <details className="spatial-building-section">
   <summary><span>More rental communities <strong>{buildings.length}</strong></span>
-   <small>Unit price or availability not verified. Explore properties.</small>
+   <small>Rent or availability not confirmed. Explore properties.</small>
   </summary>
   <div className="spatial-building-list">
    {buildings.slice(0,30).map(b=>{const open=expanded===b.id,provider=providerOf(b.providerName);
