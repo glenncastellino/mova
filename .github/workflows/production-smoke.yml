@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify-production:
     name: Verify current release is served by Cloudflare
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
