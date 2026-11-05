@@ -100,3 +100,32 @@ test('Rich cards allow source-backed photo galleries, original links, and explai
  assert.match(planner,/rentalSource==='zillow'/);
  assert.match(route,/fetchApartmentsRealtyListings/);
 });
+
+test('Opt-in Google driving times change ranking only with actual measured route evidence',()=>{
+ const p=load('src/lib/planning.ts',{});
+ const engine=load('src/lib/spatial-accessibility.ts',{'./planning':p,'./bedrooms':bedroom});
+ const a={id:'A',address:'Home A',lat:33.45,lon:-112.08,price:1500,bedrooms:2,bathrooms:2,sqft:900,source:'RealtyAPI',status:'listed'};
+ const b={...a,id:'B',address:'Home B',lat:33.46,lon:-112.08};
+ const opts={city:{lat:33.45,lon:-112.08},office:{lat:33.4501,lon:-112.0801},remote:false,
+  rentTier:'mid_market',preferences:[{key:'commute',importance:5}],
+  minimumBedrooms:2,bedroomChoice:'2',housingLow:1300,housingHigh:1700,
+  pois:[],queriedKinds:[],poiCenter:{lat:33.45,lon:-112.08},coverageRadiusKm:0};
+ const proxy=engine.rankSpatialRentals([a,b],opts);
+ assert.equal(proxy[0].id,'A');
+ assert.equal(proxy[0].spatial.metrics[0].source,'Straight-line proxy');
+ const measured=engine.rankSpatialRentals([a,b],{...opts,commuteTimes:{
+  A:{minutes:46,distanceKm:29},B:{minutes:8,distanceKm:7}}});
+ assert.equal(measured[0].id,'B','actual route should outrank nearby as-crow-flies home');
+ assert.equal(measured[0].spatial.metrics[0].source,'Google Routes');
+ assert.equal(measured[0].spatial.metrics[0].minutes,8);
+});
+test('Commute matrix is opt-in, bounded to 12 rentals and does not expose credentials',()=>{
+ const route=readFileSync('src/app/api/spatial/commutes/route.ts','utf8');
+ const planner=readFileSync('src/components/Planner.tsx','utf8');
+ assert.match(route,/raw.length>12/);
+ assert.match(route,/X-Goog-FieldMask/);
+ assert.match(planner,/measureCommute&&effectiveWorkMode\(plan\)!=='remote'/);
+ assert.match(planner,/Each route can incur an API charge/);
+ assert.match(planner,/slice\(0,12\)/);
+ assert.doesNotMatch(planner,/GOOGLE_ROUTES_API_KEY/);
+});
