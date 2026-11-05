@@ -3,6 +3,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import type {Coord,Rental,Place} from '@/lib/types';
 import type {RealtyBuilding} from '@/lib/realtyapi';
 import {currency} from '@/lib/planning';
+import {providerHandoff} from '@/lib/rental-shortlist';
 import type {SpatialPoi} from '@/lib/spatial-accessibility';
 import {SPATIAL_CATEGORIES} from '@/lib/spatial-accessibility';
 
@@ -70,7 +71,7 @@ function makeInfo(title:string,details:string,link?:string,save?:{saved:boolean;
  const actions=document.createElement('div');actions.className='mova-map-popup-actions';
  if(link){
   const anchor=document.createElement('a');anchor.href=link;anchor.rel='noopener noreferrer';
-  anchor.target='_blank';anchor.textContent=link.includes('apartments.com')?'Open listing ↗':'Google Maps ↗';
+  anchor.target='_blank';anchor.textContent=link.startsWith('https://www.google.com/search?')?'Find Apartments.com listing ↗':link.includes('apartments.com')?'Open listing ↗':'Google Maps ↗';
   actions.appendChild(anchor);
  }
  if(save){
@@ -214,12 +215,12 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
    const saved=shortlistedIds.includes(r.id),focused=r.id===selected;
    const label=rentalMode?String(i+1):r.price>=1000?'$'+(r.price/1000).toFixed(1)+'k':'$'+Math.round(r.price);
    add(r,saved?'♥':label,r.propertyName||r.address,focused?'#173f37':saved?'#dd8e39':'#267c5b',
-    ()=>onSelect(r.id),currency(r.price)+'/month · '+r.address,safeApartmentsLink(r.url),
+    ()=>onSelect(r.id),currency(r.price)+'/month · '+r.address,providerHandoff(r.propertyName||r.address,r.address,r.url).url,
     rentalMode&&onShortlist?{saved,onClick:()=>onShortlist(r.id)}:undefined);
   }
   for(const [i,b] of buildings.entries()){
    const saved=shortlistedIds.includes(b.id),focused=b.id===selected;
-   const link=safeApartmentsLink(b.url);
+   const link=providerHandoff(b.name,b.address,b.url).url;
    add(b,rentalMode?(saved?'♥':String(i+1+rentals.length)):'B',b.name,
     focused?'#173f37':saved?'#dd8e39':'#28795c',
     ()=>onSelect(b.id),
