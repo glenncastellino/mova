@@ -1,5 +1,16 @@
 # MOVA release notes
 
+## v0.14.2 — Rental match reliability, home-size filter, and cleaner UI
+
+- Bedroom size is now the first choice in Rentals: Studio, 1 bed, 2 beds, 3 beds, Other (4+). Explicit sizes match the reported listing bedroom count; 4+ is minimum. Saved with the user's plan. Studio and 4+ use tailored Zillow AI prompts. Unknown-bedroom leads are not misrepresented as exact matches.
+- All three parts (Zillow search, spatial scored homes, and map/leads) honor the bedroom choice, rather than using a silent household-derived minimum. City-radius exclusion removed from the Zillow API.
+- Addressed misleading **Location only / Price fit only** labels. Unpriced rental leads are separated into a collapsible group with an *area match* only when evidence exists, not a fabricated unit price. Homes with only a work-distance signal are not presented as a full lifestyle recommendation if chosen place categories are unverified.
+- Improved Google Places coverage in dense rental clusters by sampling distinct neighborhoods around actual rentals. Observed POIs near a home count as positive evidence even if the query coverage zone did not include it; capped/failed Google results cannot prove a negative. Weighted evidence coverage and neutral shrinkage prevent one isolated positive score from dominating the ranking.
+- Clean Rentals page: minimalist bedroom chips, straightforward price and priority selection, polished property cards, relevant map legend, expandable per-parameter scores, and an optional collapsed diagnostics view instead of the previous technical wall.
+- New regression tests cover exact bedroom sizes, studio and 4+ semantics, no fake full match with missing amenity evidence, priority-sensitive rankings, provider parsing and the information hierarchy. Google Places remains primary and Zillow via RealtyAPI remains sole rental inventory.
+
+---
+
 ## v0.14.1 — Google Places-only recommendation source
 
 - Remove OpenStreetMap/Overpass from MOVA Match and other Nearby Places lookup; Google Places (New) is now the source for grocery, food, shopping, healthcare and other selected priorities.
