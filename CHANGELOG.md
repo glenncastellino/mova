@@ -1,5 +1,16 @@
 # MOVA release notes
 
+## v0.14.0 — MOVA Spatial Match v1
+
+- Rental recommendations use actual spatial coordinates for Zillow rental homes, workplace and mapped amenities. Distance-decay gravity accessibility values multiple close choices, with diminishing returns.
+- New shopping/malls category; user priority weights drive item-level lifestyle scores and separate price fit. Each result displays numeric component scores, weights, nearest distance, mapped place counts, data sources, and evidence coverage; location-only Zillow leads have separate scores.
+- Combines an on-demand bounded OpenStreetMap POI point cloud (with attribution, availability/coverage caveats) with Maps JavaScript Google Places when enabled; no per-apartment Places requests and duplicate observations are suppressed.
+- Google Maps shows dark rental pins and colored POI pins by category, with toggles and a legend; rich responsive rental cards with expandable scorecards.
+- Stores no external POIs long term and makes no POI search before deliberate Find My Mova. Commute is a straight-line ranking proxy; measured Routes is available for selected homes. No trained supervised ML is claimed.
+- Keeps existing MOVA plan, salary guidance, Zillow/RealtyAPI, Google Maps/Routes, other relocation sections and production Cloudflare hosting.
+
+---
+
 ## v0.13.4 — Zillow results and map viewport reliability
 
 - Removed the AI search prompt's automatically generated rent ceiling; sends the concise user-friendly Zillow query “N bedroom homes for rent in CITY”, with salary budget applied in MOVA ranking rather than limiting provider discovery.
