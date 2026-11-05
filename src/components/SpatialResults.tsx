@@ -38,7 +38,7 @@ function PhotoGallery({photos,name,provider}:{photos?:string[];name:string;provi
 function Scorecard({score,hasPrice}:{score:SpatialBreakdown;hasPrice:boolean}){
  return <div className="spatial-breakdown" aria-label="Detailed recommendation evidence">
   <div className="spatial-breakdown-head">
-   <div><strong>Why it ranks here</strong><small>{score.description}</small></div>
+   <div><strong>Why it ranks here</strong><small>Based on the priorities you selected and nearby places.</small></div>
    <span>{percent(score.confidence)}% weighted evidence coverage</span>
   </div>
   {score.metrics.map(metric=><div className="spatial-metric" key={metric.key}>
@@ -49,11 +49,10 @@ function Scorecard({score,hasPrice}:{score:SpatialBreakdown;hasPrice:boolean}){
    <div className="spatial-metric-track" aria-hidden="true">
     {metric.score!==null&&<div style={{width:metric.score+'%',background:colorFor(metric.key)}}/>}
    </div>
-   <strong>{metric.score===null?'Not verified':metric.score+'/100'}</strong>
+   <strong>{metric.score===null?'Not available':metric.score+'/100'}</strong>
    <small className="spatial-metric-explain">{metric.score===null?metric.reason:
-    metric.key==='commute'?metric.source==='Google Routes'?'About '+metric.minutes+' min driving (Google Routes estimate)':
-    'Work is '+metric.nearestKm+' km straight-line away; driving time is unverified':
-    (metric.count??0)+' observed places in reach · nearest sampled '+(metric.nearestKm??'—')+' km'}</small>
+    metric.key==='commute'?'Workplace proximity included in your fit':
+    (metric.count??0)+' nearby '+metric.label.toLowerCase()+' places considered'}</small>
   </div>)}
   <div className="spatial-score-foot">
    {hasPrice?<span>Affordability fit: <strong>{score.priceScore===null?'Not available':score.priceScore+'/100'}</strong></span>:
