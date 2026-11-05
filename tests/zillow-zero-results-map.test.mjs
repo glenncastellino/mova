@@ -57,7 +57,7 @@ test('normalizer accepts data.searchResults, Zillow props and nested results env
 });
 test('front end exposes exact prompt, diagnostic counts, alternate search mode and unmapped cards',()=>{
  const ui=readFileSync('src/components/Planner.tsx','utf8');
- assert.match(ui,/Exact Zillow AI prompt/);
+ assert.match(ui,/Zillow search:/);
  assert.match(ui,/zillowDiagnostics\.providerCount/);
  assert.match(ui,/zillowUnmapped\.map/);
  assert.match(ui,/Nearby map search/);
@@ -74,6 +74,7 @@ test('backend provides reasoned response counters and uses the destination city,
  const route=readFileSync('src/app/api/rentals/route.ts','utf8');
  assert.match(route,/diagnostics:diagnostic/);
  assert.match(route,/searchPrompt:mode==='ai'/);
- assert.match(route,/haversine\(r,\{lat,lon\}\)<=60/);
+ assert.doesNotMatch(route,/haversine\(/);
+ assert.match(route,/bedroomIsMatch/);
  assert.doesNotMatch(route,/high\*1\.8|high\*1\.4/);
 });
