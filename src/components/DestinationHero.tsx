@@ -26,7 +26,7 @@ export default function DestinationHero({city,region='',origin,office,remote,sal
    loading="eager" decoding="async" onLoad={()=>setImageLoaded(true)} onError={()=>setImageLoaded(false)}/>}
   <div className="destination-hero-overlay" aria-hidden="true"/>
   <div className="plan-hero-text destination-hero-content">
-   <div className="hero-kicker"><Sparkles size={15}/> YOUR RELOCATION PLAYBOOK</div>
+   <div className="hero-kicker"><Sparkles size={15}/> YOUR MOVE OVERVIEW</div>
    <h1>Let’s get you settled<br/>in <span>{city}.</span></h1>
    <p className="destination-hero-summary">{origin?'Moving from '+origin+' · ':''}Your first day at work is {formatDate(startDate)}</p>
    <div className="destination-hero-details" aria-label="Your relocation plan details">
