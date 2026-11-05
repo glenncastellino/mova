@@ -1,3 +1,12 @@
+## v0.14.4 — Rich RealtyAPI rental cards and evidence-based recommendations
+
+- Production-ready source-backed property cards with genuine photos when present, amenity details, transparent prices and original provider links.
+- Zillow verified default, Apartments.com experimental selectable provider pending live data-field validation.
+- Corrected premium price score so higher/unaffordable rents are not favored simply for being expensive.
+- Optional (off by default) Google driving time matrix for up to 12 rental candidates, with API-cost disclosure and straight-line fallback.
+- 151 automated tests, Cloudflare build dry-run, controlled Chromium housing flow and real Zillow-to-Google geographical join in production smoke.
+- No fabricated rental availability, listing photos, fees, or safety scores.
+
 # MOVA release notes
 
 ## v0.14.3 — Bedroom accuracy and single Rentals recommendation flow
