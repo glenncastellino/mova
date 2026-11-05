@@ -1,5 +1,15 @@
 # MOVA release notes
 
+## v0.14.3 — Bedroom accuracy and single Rentals recommendation flow
+
+- The live Rentals UI uses one spatial recommendation engine for both map pins and priced results, rather than exposing an inconsistent legacy ranking path.
+- Corrected the rental API parsing of unpriced Zillow building bedroom counts, with the same Studio / 1 / 2 / 3 / 4+ matching rules as priced listings; unknown or ambiguous bedroom ranges are not asserted as exact matches.
+- Clearer distinction between scored priced homes and unpriced area-access leads, including original Zillow links when supplied; fewer cluttered priority controls and better mobile card spacing.
+- Updated regressions and production deployment smoke to validate exact bedroom filters for priced and unpriced results and at least one live Zillow-to-Google-Places geographical join.
+- Rankings are evidence-weighted proximity estimates, not landlord-confirmed availability, travel times or an empirically calibrated recommendation model.
+
+---
+
 ## v0.14.2 — Rental match reliability, home-size filter, and cleaner UI
 
 - Bedroom size is now the first choice in Rentals: Studio, 1 bed, 2 beds, 3 beds, Other (4+). Explicit sizes match the reported listing bedroom count; 4+ is minimum. Saved with the user's plan. Studio and 4+ use tailored Zillow AI prompts. Unknown-bedroom leads are not misrepresented as exact matches.
