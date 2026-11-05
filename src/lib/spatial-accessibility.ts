@@ -72,11 +72,16 @@ function getPriceScore(price:number|null,options:SpatialOptions,allPrices:number
 }
 /** A neighborhood with 3 choices nearby beats a single nearby option, but gains saturate. */
 export function decayAccessibility(distancesKm:number[],tauKm:number,_legacyRadiusKm:number):number{
-  // No hard distance exclusion: distant places contribute progressively less.
-  // Google Places query result limits are reflected in the evidence confidence.
-  const potential=distancesKm.filter(d=>Number.isFinite(d)&&d>=0)
-    .reduce((sum,d)=>sum+Math.exp(-d/tauKm),0);
-  return Math.round(clamp(100*(1-Math.exp(-potential/0.95))));
+  // Two complementary signals: how close the nearest relevant place is, and
+  // how many additional nearby options exist (diminishing returns).
+  // These are uncalibrated product baselines, not fitted user preferences.
+  const distances=distancesKm.filter(d=>Number.isFinite(d)&&d>=0);
+  if(!distances.length)return 0;
+  const closest=Math.min(...distances);
+  const potential=distances.reduce((sum,d)=>sum+Math.exp(-d/tauKm),0);
+  const convenience=Math.exp(-closest/tauKm);
+  const choice=1-Math.exp(-potential/2.5);
+  return Math.round(clamp(100*(0.65*convenience+0.35*choice)));
 }
 function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):SpatialBreakdown{
   const sourceSet=new Set<string>(),queried=new Set(options.queriedKinds);
