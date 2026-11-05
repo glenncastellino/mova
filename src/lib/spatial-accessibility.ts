@@ -121,7 +121,7 @@ function evaluate(candidate:Candidate,options:SpatialOptions,prices:number[]):Sp
   const categoryScore=weightSum?scoreSum/weightSum:null;
   const overall=categoryScore!==null
     ?priceScore!==null?0.8*categoryScore+0.2*priceScore:categoryScore
-    :priceScore!==null?priceScore:null;
+    :prefs.length?null:priceScore;
   const confidence=prefs.length?coverage*(options.pois.some(p=>p.source==='OpenStreetMap')?0.85:1):1;
   const status=categoryScore===null?'price_only':coverage>=.8?'supported':'partial';
   return {overall:overall===null?null:Math.round(clamp(overall)),confidence:round(confidence),
