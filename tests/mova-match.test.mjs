@@ -81,7 +81,7 @@ test('real rental provider integration requires explicit opt-in and caps detail 
 });
 test('Find My Mova waits for button click and retains the existing Google map',()=>{
   const source=readFileSync('src/components/Planner.tsx','utf8');
-  assert.match(source,/Find My Mova/);
+  assert.match(source,/Find matching homes/);
   assert.match(source,/rankMovaHomes\(allRentals/);
   assert.match(source,/rentals=\{displayRentals\}/);
   assert.match(source,/Zillow AI uses the destination city/);
