@@ -30,6 +30,9 @@ import {estimateTakehome2026,STATES,type FilingStatus} from '@/lib/tax2026';
 type Plan={city:GeocodeResult;office?:GeocodeResult;savedWorkplace?:string;workMode?:WorkMode;origin?:GeocodeResult;salary:number;startDate:string;arrival:string;household:Household};
 const TODAY=new Date().toISOString().slice(0,10);
 const GOOGLE=process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY||'';
+// Stable empty collections: changing selection must not rebuild map markers or close the popup.
+const RENTAL_MAP_PLACES:Place[]=[];
+const RENTAL_MAP_POIS:SpatialPoi[]=[];
 const CATEGORIES=[{id:'grocery',name:'Groceries',icon:ShoppingBasket},{id:'cafe',name:'Coffee & food',icon:Coffee},{id:'gym',name:'Fitness',icon:Compass},{id:'parks',name:'Parks',icon:Store},{id:'social',name:'Community',icon:Users},{id:'pharmacy',name:'Pharmacies',icon:House},{id:'childcare',name:'Childcare',icon:Users},{id:'school',name:'Schools',icon:House},{id:'playground',name:'Playgrounds',icon:Compass}];
 function fmt(n:number){return currency(n)}
 function urlDirections(a:{lat:number;lon:number},b:{lat:number;lon:number},mode:TravelMode){return `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lon}&destination=${b.lat},${b.lon}&travelmode=${({DRIVE:'driving',TRANSIT:'transit',WALK:'walking',BICYCLE:'bicycling'} as Record<TravelMode,string>)[mode]}`}
@@ -435,7 +438,7 @@ export default function Planner(){
        <div className="housing-layout mova-curated-map-layout"><div className="map-container mova-curated-map-container">
         {GOOGLE?<GoogleMap key={cityKey+'-housing'} apiKey={GOOGLE} center={center} office={planOffice}
          rentalMode rentals={displayRentals} buildings={matchRequested?spatialBuildings.slice(0,30):[]}
-         places={[]} spatialPois={[]} shortlistedIds={shortlistIds}
+         places={RENTAL_MAP_PLACES} spatialPois={RENTAL_MAP_POIS} shortlistedIds={shortlistIds}
          selected={selectedId} onSelect={setSelectedId} onShortlist={toggleApartment}/>:
          <div className="google-map-unconfigured"><MapPin size={35}/><h3>Map is unavailable</h3>
           <p>Google Maps needs an enabled browser key. Your apartment list is still available.</p></div>}
