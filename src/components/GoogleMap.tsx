@@ -115,7 +115,7 @@ export default function GoogleMap({apiKey,center,office,rentals,buildings=[],pla
    // These are provider-reported BUILDINGS, not verified individual rental units.
    const link='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(b.name+' '+b.address);
    add(b,'B',b.name,'#3869a6',undefined,
-     'Apartment community · '+b.rentRange+' advertised building range, NOT an exact unit quote · '+b.bedRange,link);
+     'Apartment community · '+b.rentRange+' rent range · '+b.bedRange,link);
   }
   // User-selected place categories use distinct pin colors, capped for map responsiveness.
   for(const p of spatialPois.slice(0,110)){
