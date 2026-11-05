@@ -45,5 +45,5 @@ test('Chat opens with usable focus and restores focus to its launcher',()=>{
 test('User-facing rental failure states avoid exposing infrastructure instructions',()=>{
   const plan=read('src/components/Planner.tsx');
   assert.doesNotMatch(plan,/The RealtyAPI key must be a Cloudflare Worker runtime Secret/);
-  assert.match(plan,/We couldn't load apartment listings right now/);
+  assert.match(plan,/We could not load apartment listings right now/);
 });
