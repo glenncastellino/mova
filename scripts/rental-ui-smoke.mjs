@@ -33,7 +33,7 @@ try{
     panTo(p){this.center=p}setCenter(p){this.center=p}setZoom(n){this.zoom=n}fitBounds(b){this.bounds=b}},
    Marker:class{constructor(opts){this.opts=opts;this.currentMap=opts.map;window.__movaFakeMarkers.push(this)}
     setMap(map){this.currentMap=map}addListener(name,callback){this[name]=callback}},
-   InfoWindow:class{constructor(opts){this.opts=opts}open(){}close(){}},
+   InfoWindow:class{constructor(opts){this.opts=opts}open(){document.body.appendChild(this.opts.content)}close(){this.opts.content.remove()}},
    event:{trigger:()=>{}}
   };
   window.google={maps};
@@ -113,7 +113,19 @@ try{
  assert.match(await page.locator('.mova-community-primary').first().getAttribute('href'),/^https:\/\/www\.apartments\.com/);
  await page.locator('.mova-community-map-btn').first().click();
  assert.ok(await page.locator('.mova-community-card').first().evaluate(x=>x.classList.contains('is-selected')));
- await page.locator('.mova-community-card').first().getByRole('button',{name:/Shortlist The Marketside Apartments/}).click();
+ // Opening the map pin must keep its info popup interactive after setting the selected marker.
+ await page.evaluate(()=>{
+  const marker=window.__movaFakeMarkers.find(m=>m.currentMap&&m.opts.title==='The Marketside Apartments');
+  if(!marker||typeof marker.click!=='function')throw Error('Marketside marker unavailable');
+  marker.click();
+ });
+ await page.locator('.mova-map-popup-actions button').waitFor({state:'visible'});
+ await page.waitForTimeout(120);
+ assert.equal(await page.locator('.mova-map-popup-actions button').count(),1,
+  'Selecting a map pin must not immediately destroy the InfoWindow');
+ assert.match(await page.locator('.mova-map-popup-actions a').getAttribute('href'),/^https:\/\/www\.apartments\.com/);
+ await page.locator('.mova-map-popup-actions button').click();
+
  assert.equal(await page.locator('.mova-community-card').first().getByRole('button',{name:/Remove The Marketside Apartments from shortlist/}).getAttribute('aria-pressed'),'true');
  await page.locator('.mova-community-card').nth(1).getByRole('button',{name:/Shortlist The Parkside Apartments/}).click();
  assert.match(await page.locator('.mova-shortlist-strip').innerText(),/2 shortlisted/);
